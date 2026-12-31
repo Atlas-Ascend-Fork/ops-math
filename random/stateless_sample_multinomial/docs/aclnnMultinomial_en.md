@@ -1,6 +1,6 @@
 # aclnnMultinomial
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:59:01.277Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:13:25.029Z pushedAt=2026-12-17T06:38:04.484Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Draws numsamples samples from the input tensor based on the probability distribution of each object, and stores the indices of these samples in the output tensor.
+In the input tensor, numsamples samples are extracted based on the probability of each multinomial distribution, and the indexes of these samples are stored in the output tensor.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnMultinomialGetWorkspaceSize" first to obtain the workspace size required for computation and the executor containing the operator computation process, and then call "aclnnMultinomial" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnMultinomialGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnMultinomial" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnMultinomialGetWorkspaceSize(
@@ -67,95 +67,95 @@ aclnnStatus aclnnMultinomial(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-5agr">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimensions (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">The values in self must be greater than or equal to 0 and must not contain NaN or Inf. The sum of the elements in each row of self (a 1D input is treated as a single row) must be greater than 0. This value range must be ensured by the caller and is not validated by the first-phase API. If a negative value, NaN, or an all-zero row is passed in, the error is exposed as a device-side exception (such as 507018) during stream synchronization instead of a parameter error code. If Inf is passed in, the sampling result is undefined.</td>
-      <td class="tg-0pky">BFLOAT16, FLOAT16, FLOAT, DOUBLE</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">(N, C) or (C), and the dimensions of self and out must be the same.</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor.</td>
+      <td>The value range of self must be greater than or equal to 0 and must not contain NaN or Inf. The sum of the elements in each row of self (a one-dimensional input is treated as a single row) must be greater than 0. The caller guarantees this value range, and the first-phase API does not perform validation. When a negative value, NaN, or an all-zero row is passed in, the error is exposed as a device-side exception (such as 507018) during task synchronization, and no parameter error code is returned. When Inf is passed in, the sampling result is undefined.</td>
+      <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE</td>
+      <td>ND</td>
+      <td>(N, C) or (C), and the dimensions of self and out are consistent.</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">numsamples (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Number of samples drawn from each multinomial distribution.</td>
-      <td class="tg-0pky">numsamples is positive. If replacement is false, numsamples is not greater than C.</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>numsamples (int64_t)</td>
+      <td>Input</td>
+      <td>Number of samples extracted from each multinomial distribution.</td>
+      <td>numsamples is a positive number. When replacement is false, numsamples must not be greater than C.</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">replacement (bool)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Determines whether elements are replaced during sampling.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">BOOL</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>replacement (bool)</td>
+      <td>Input</td>
+      <td>Determines whether elements are sampled with replacement.</td>
+      <td>-</td>
+      <td>BOOL</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">seed (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Seed of the random number generator. It affects the generated random number sequence.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>seed (int64_t)</td>
+      <td>Input</td>
+      <td>Seed of the random number generator, which affects the generated random number sequence.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">offset (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Offset of the random number generator. It affects the position of the generated random number sequence. After the offset is set, the generated random number sequence starts from the specified position.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>offset (int64_t)</td>
+      <td>Input</td>
+      <td>Offset of the random number generator, which affects the position of the generated random number sequence. After the offset is set, the generated random number sequence starts from the specified position.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">out (aclTensor*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Output tensor.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">Shape (N, numsamples) or (numsamples), consistent with the dimensions of self and out.</td>
-      <td class="tg-0lax">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>(N, numsamples) or (numsamples), and the dimensions of self and out are consistent.</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the Device side-requested workspace size.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor(aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, including the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -163,7 +163,7 @@ aclnnStatus aclnnMultinomial(
   - <term>Atlas inference products</term>, <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
   <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: The value of offset must be a multiple of 4.
+  - <term>Ascend 950PR&950DT products</term>: the value of offset must be a multiple of 4.
   <!-- end id8 -->
 
 - **Return value**
@@ -179,7 +179,7 @@ aclnnStatus aclnnMultinomial(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -187,7 +187,7 @@ aclnnStatus aclnnMultinomial(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self or out is a null pointer.</td>
+      <td>The passed-in self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="9">ACLNN_ERR_PARAM_INVALID</td>
@@ -198,7 +198,7 @@ aclnnStatus aclnnMultinomial(
       <td>The data type of out is not INT64.</td>
     </tr>
     <tr>
-      <td>The dimension of self is not 1 or 2.</td>
+      <td>The dimension of self is not 1D or 2D.</td>
     </tr>
     <tr>
       <td>The dimensions of self and out are inconsistent.</td>
@@ -210,13 +210,13 @@ aclnnStatus aclnnMultinomial(
       <td>replacement is false and numsamples is greater than the size of the last dimension of self.</td>
     </tr>
     <tr>
-      <td>The size of the last dimension of self cannot exceed 2^24.</td>
+      <td>The size of the last dimension of self must not exceed 2^24.</td>
     </tr>
     <tr>
-      <td>The last dimension of out must match the size of numsamples.</td>
+      <td>The last dimension of out must be consistent with the size of numsamples.</td>
     </tr>
     <tr>
-      <td>When self is a 2D Tensor, the first dimension of out must be equal to the size of the first dimension of self.</td>
+      <td>When self is a 2D tensor, the first dimension of out must be equal to the size of the first dimension of self.</td>
     </tr>
   </tbody>
   </table>
@@ -240,22 +240,22 @@ aclnnStatus aclnnMultinomial(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory side-requested on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory side-requested on the Device, obtained by the first-phase API aclnnMultinomialGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnMultinomialGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation process.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -268,11 +268,12 @@ aclnnStatus aclnnMultinomial(
 
 - Deterministic computation:
   - aclnnMultinomial defaults to a deterministic implementation.
-- The elements of self must be finite and non-negative (no NaN, Inf, or negative values), and the weight sum of each distribution (each row of self) must be greater than 0. These constraints must be ensured by the caller and are not validated by the first-phase API. If self contains an all-zero row, a negative value, or NaN, the AI CPU operator exits abnormally and the error is exposed as a device-side exception (such as 507018) during stream synchronization.
+- The elements of self must be finite non-negative values (must not be NaN, Inf, or negative numbers), and the sum of the weights of each distribution (each row of self) must be greater than 0. The caller guarantees the preceding constraints, and the first-phase API does not perform validation. When self contains an all-zero row, a negative value, or NaN, the AI CPU operator exits abnormally and the error is exposed as a device-side exception (such as 507018) during task synchronization.
+- The precision of the aclnnMultinomial operator decreases when the input tensor contains a large number of elements (more than 12000000 elements).
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -301,7 +302,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -322,27 +323,27 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {4};
   std::vector<int64_t> outShape = {2};
   void* selfDeviceAddr = nullptr;
@@ -362,27 +363,27 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT64, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the aclnnMultinomial first-phase API.
+  // Call the first-phase API of aclnnMultinomial.
   ret = aclnnMultinomialGetWorkspaceSize(self, numsamples, replacement, seed, offset, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMultinomialGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API aclnnMultinomial.
+  // Call the second-phase API of aclnnMultinomial.
   ret = aclnnMultinomial(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMultinomial failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, copy the result on the device side to the host side, and modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -392,11 +393,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar, and modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release Device resources, and modify it based on the specific API definition.
+  // 7. Release Device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

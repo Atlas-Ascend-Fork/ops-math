@@ -1,6 +1,6 @@
 # aclnnInplaceRandomWithoutFromToTensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:50:18.975Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:10:08.745Z pushedAt=2026-12-17T06:38:04.445Z nl=2 -->
 
 ## Applicable Products
 
@@ -28,9 +28,9 @@
 Unlike "aclnnInplaceRandomTensor", this API does not have the from and to input parameters. By default, it samples integers from the discrete uniform distribution over [0, DTYPE_MAX_VALUE] to fill selfRef.
 DTYPE_MAX_VALUE is the maximum integer that the data type of selfRef can represent consecutively and exactly. For example, if selfRef is of the int32 type, DTYPE_MAX_VALUE is (2^31−1). If selfRef is of the float32 type, DTYPE_MAX_VALUE is (2^24).
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnInplaceRandomWithoutFromToTensorGetWorkspaceSize" API to obtain the workspace size required for calculation and the executor that contains the operator calculation process. Then, call the "aclnnInplaceRandomWithoutFromToTensor" API to perform calculation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnInplaceRandomWithoutFromToTensorGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation flow, and then call the "aclnnInplaceRandomWithoutFromToTensor" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnInplaceRandomWithoutFromToTensorGetWorkspaceSize(
@@ -72,15 +72,15 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension (shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef</td>
       <td>Input/Output</td>
-      <td>Input and output tensors.</td>
-      <td>Empty tensors are supported.</td>
+      <td>Input and output tensor.</td>
+      <td>Supports the empty tensor scenario.</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -89,7 +89,7 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
     <tr>
       <td>seedTensor</td>
       <td>Input</td>
-      <td>Sets the seed value of the random number generator. The seed affects the generated random number sequence.</td>
+      <td>Sets the seed value of the random number generator. It affects the generated random number sequence.</td>
       <td>-</td>
       <td>INT64</td>
       <td>ND</td>
@@ -99,8 +99,8 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
     <tr>
       <td>offsetTensor</td>
       <td>Input</td>
-      <td>Represents the offset of random numbers. It affects the position of the generated random number sequence. After the offset is set, the generated random number sequence starts from the specified position.</td>
-      <td>The accumulated result with the scalar offset is used as the offset of the random number operator.</td>
+      <td>Indicates the offset of the random number. It affects the position of the generated random number sequence. After the offset is set, the generated random number sequence starts from the specified position.</td>
+      <td>The accumulation of the scalar offset is used as the offset of the random number operator.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
     <tr>
       <td>offset</td>
       <td>Input</td>
-      <td>Serves as the accumulation amount of offsetTensor.</td>
+      <td>Used as the accumulation amount of offsetTensor.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Size of the workspace that the user needs to allocate on the Device.</td>
+      <td>Returns the workspace size that the user needs to allocate on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>op executor that contains the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -151,20 +151,20 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>return value</th>
-      <th>error code</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input selfRef is a null pointer.</td>
+      <td>The passed selfRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="1">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="1">161002</td>
-      <td>The data type of selfRef is out of the supported range.</td>
+      <td>The data type of selfRef is not within the supported range.</td>
     </tr>
   </tbody>
   </table>
@@ -188,29 +188,29 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the device, obtained by the first-phase API aclnnInplaceRandomWithoutFromToTensorGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceRandomWithoutFromToTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor. Contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Specifies the Stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: Returned status code. For details, see [aclnn return codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -223,9 +223,9 @@ aclnnStatus aclnnInplaceRandomWithoutFromToTensor(
 
 <!-- end id7 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -254,7 +254,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -268,34 +268,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to allocate device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct the input and output. Custom construction must be based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
@@ -310,37 +310,37 @@ int main() {
   std::vector<int64_t> seedHostData = {0};
   std::vector<int64_t> offsetHostData = {392};
 
-  // Create self aclTensor.
+  // Create the self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create seed aclTensor.
+  // Create the seed aclTensor
   ret = CreateAclTensor(seedHostData, seedShape, &seedDeviceAddr, aclDataType::ACL_INT64, &seed);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create offset aclTensor.
+  // Create the offset aclTensor
   ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offset);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnInplaceRandomWithoutFromToTensor.
+  // Call the first-phase API of aclnnInplaceRandomWithoutFromToTensor
   ret = aclnnInplaceRandomWithoutFromToTensorGetWorkspaceSize(self, seed, offset, offset2, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRandomWithoutFromToTensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnInplaceRandomWithoutFromToTensor.
+  // Call the second-phase API of aclnnInplaceRandomWithoutFromToTensor
   ret = aclnnInplaceRandomWithoutFromToTensor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRandomWithoutFromToTensor failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the value of the output and copy the result from the device to the host. Modify the code based on the API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(selfShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
@@ -350,12 +350,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(seed);
   aclDestroyTensor(offset);
 
-  // 7. Release Device resources. Modify according to the specific API definition.
+  // 7. Release Device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(seedDeviceAddr);
   aclrtFree(offsetDeviceAddr);

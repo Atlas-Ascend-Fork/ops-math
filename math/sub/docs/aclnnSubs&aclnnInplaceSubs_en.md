@@ -1,6 +1,6 @@
 # aclnnSubs&aclnnInplaceSubs
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:26:36.973Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:00:36.484Z pushedAt=2026-12-17T06:38:04.337Z nl=2 -->
 
 ## Applicable Products
 
@@ -36,12 +36,12 @@
   selfRef_{i} = selfRef_{i} - alpha \times other
   $$
 
-## Function Prototype
+## Prototype
 
 - aclnnSubs and aclnnInplaceSubs implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnSubs: Create a new output tensor object to store the computation result.
   - aclnnInplaceSubs: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnSubsGetWorkspaceSize" or "aclnnInplaceSubsGetWorkspaceSize" to obtain the input parameters and calculate the required workspace size based on the computation flow. Then call "aclnnSubs" or "aclnnInplaceSubs" to execute the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnSubsGetWorkspaceSize" or "aclnnInplaceSubsGetWorkspaceSize" to obtain the input parameters and compute the required workspace size according to the computation flow. Then call "aclnnSubs" or "aclnnInplaceSubs" to execute the computation.
 
 ```cpp
 aclnnStatus aclnnSubsGetWorkspaceSize(
@@ -94,85 +94,85 @@ aclnnStatus aclnnInplaceSubs(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">self in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>self in the formula.</td>
+      <td>The data type of self and other must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">other (aclScalar*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">other in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the data type derivation rule with the data type of self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>other (aclScalar*)</td>
+      <td>Input</td>
+      <td>other in the formula.</td>
+      <td>The data type of other and self must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">alpha (aclScalar*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">alpha in the formula.</td>
-      <td class="tg-0pky">The data type must be convertible to the derived data types of self and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>alpha (aclScalar*)</td>
+      <td>Input</td>
+      <td>alpha in the formula.</td>
+      <td>The data type must be convertible to the deduced data type of self and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">out (aclTensor*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">The out in the formula.</td>
-      <td class="tg-0pky">The data type must be convertible from the data types of self and other after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>out in the formula.</td>
+      <td>The data type must be convertible after deduction of self and other (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the size of the Device-allocated workspace.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor that contains the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**:
 
-  aclnnStatus: return status code, see specifically [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -183,35 +183,35 @@ aclnnStatus aclnnInplaceSubs(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
-      <th>Error Codes</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed-in self, other, alpha, or out is a null pointer.</td>
+      <td>When the passed-in self, other, alpha, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type of self is not supported.</td>
+      <td>The data type of self is not in the supported range.</td>
     </tr>
     <tr>
-      <td>self and other do not meet the data type derivation rule.</td>
+      <td>self and other do not satisfy the data type deduction rule.</td>
     </tr>
     <tr>
-      <td>The derived data type cannot convert to the type of the specified output out.</td>
+      <td>The deduced data type cannot be converted to the specified output type of out.</td>
     </tr>
     <tr>
-      <td>alpha cannot convert to the derived data type of self and other.</td>
+      <td>alpha cannot be converted to the deduced data type of self and other.</td>
     </tr>
     <tr>
-      <td>self and out have inconsistent shapes.</td>
+      <td>The shapes of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>self and out have more than 8 dimensions.</td>
+      <td>The dimension of self and out is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -235,29 +235,29 @@ aclnnStatus aclnnInplaceSubs(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Device-allocated workspace memory address.</td>
+      <td>The workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the Device-allocated workspace, obtained by calling the first-phase API aclnnSubsGetWorkspaceSize.</td>
+      <td>The workspace size requested on the Device side, obtained by the first-phase API aclnnSubsGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor that contains the operator computation flow.</td>
+      <td>The op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream that executes the task.</td>
+      <td>The Stream specified for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**:
 
-  aclnnStatus: return status code, see specifically [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## aclnnInplaceSubsGetWorkspaceSize
 
@@ -275,75 +275,75 @@ aclnnStatus aclnnInplaceSubs(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimensions (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">selfRef (aclTensor*)</td>
-      <td class="tg-0pky">Input/Output</td>
-      <td class="tg-0pky">selfRef in the formula.</td>
-      <td class="tg-0pky">The data type and the data type of other must satisfy the data type derivation rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and must be convertible after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>selfRef (aclTensor*)</td>
+      <td>Input/Output</td>
+      <td>selfRef in the formula.</td>
+      <td>The data type of selfRef and other must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and must be convertible after deduction (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">other (aclScalar*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">other in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a> with selfRef, and must be a data type convertible after derivation (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">mutual conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>other (aclScalar*)</td>
+      <td>Input</td>
+      <td>other in the formula.</td>
+      <td>The data type of other and selfRef must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>, and must be convertible after deduction (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">alpha (aclScalar*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">alpha in the formula.</td>
-      <td class="tg-0pky">The data type must be convertible to the derived data type of selfRef and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">mutual derivation relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>alpha (aclScalar*)</td>
+      <td>Input</td>
+      <td>alpha in the formula.</td>
+      <td>The data type must be convertible to the deduced data type of selfRef and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the size of the workspace to be side-applied on the Device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, which contains operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910,310p" id8 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id8 -->
 
 - **Return value**:
 
-  aclnnStatus: return status code, see specifically [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -354,7 +354,7 @@ aclnnStatus aclnnInplaceSubs(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -362,21 +362,21 @@ aclnnStatus aclnnInplaceSubs(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef, other, or alpha is a null pointer.</td>
+      <td>When the passed-in selfRef, other, or alpha is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of selfRef is not within the supported range.</td>
+      <td>The data type of selfRef is not in the supported range.</td>
     </tr>
     <tr>
-      <td>selfRef and other do not meet the data type derivation rule.</td>
+      <td>selfRef and other do not satisfy the data type deduction rule.</td>
     </tr>
     <tr>
-      <td>The derived data type cannot convert to the type of selfRef.</td>
+      <td>The deduced data type cannot be converted to the type of selfRef.</td>
     </tr>
     <tr>
-      <td>alpha cannot convert to the derived data types of selfRef and other.</td>
+      <td>alpha cannot be converted to the deduced data type of selfRef and other.</td>
     </tr>
   </tbody>
   </table>
@@ -400,40 +400,40 @@ aclnnStatus aclnnInplaceSubs(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Device-side-applied workspace memory address.</td>
+      <td>The workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Device-side-applied workspace size, obtained by the first-phase API aclnnInplaceSubsGetWorkspaceSize.</td>
+      <td>The workspace size requested on the Device side, obtained by the first-phase API aclnnInplaceSubsGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor that contains the operator computation flow.</td>
+      <td>The op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>The Stream specified for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**:
 
-  aclnnStatus: return status code. See specifically [aclnn return codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
 - Deterministic computation:
   - aclnnSubs&aclnnInplaceSubs default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -460,7 +460,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -478,33 +478,33 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device side.
+  // Call aclrtMalloc to request Device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to the device-side memory.
+  // Call aclrtMemcpy to copy Host-side data to Device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your own actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct inputs and outputs as required by the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -530,26 +530,26 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Example of calling aclnnSubs
+  // aclnnSubs API call example.
   // 3. Call the CANN operator library API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnSubs.
+  // Call the aclnnSubs first-phase API.
   ret = aclnnSubsGetWorkspaceSize(self, other, alpha, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSubsGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Request Device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnSubs.
+  // Call the aclnnSubs second-phase API.
   ret = aclnnSubs(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSubs failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for task execution to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result on the device-side memory to the host side.
+  // 5. Obtain the output value. Copy the result on the Device-side memory to the Host side.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -559,25 +559,25 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // Example of calling aclnnInplaceSubs
+  // aclnnInplaceSubs API call example.
   // 3. Call the CANN operator library API.
   LOG_PRINT("\ntest aclnnInplaceSubs\n");
-  // Call the first-phase API of aclnnInplaceSubs.
+  // Call the aclnnInplaceSubs first-phase API.
   ret = aclnnInplaceSubsGetWorkspaceSize(self, other, alpha, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceSubsGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnInplaceSubs.
+  // Call the aclnnInplaceSubs second-phase API.
   ret = aclnnInplaceSubs(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceSubs failed. ERROR: %d\n", ret); return ret);
 
-  // 4. Synchronize and wait for the task execution to complete.
+  // 4. Synchronously wait for task execution to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Copy the result in the device memory to the host side.
+  // 5. Copy the result on the Device-side memory to the Host side.
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
@@ -585,13 +585,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify based on the definition of the specific API.
+  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(other);
   aclDestroyScalar(alpha);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify based on the definition of the specific API.
+  // 7. Release Device resources. Modify based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

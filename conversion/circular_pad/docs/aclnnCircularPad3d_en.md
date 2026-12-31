@@ -1,6 +1,6 @@
 # aclnnCircularPad3d
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:02:29.039Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:02:48.654Z pushedAt=2026-12-17T06:38:02.975Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,7 +33,7 @@
                 [3,4,5],
                 [6,7,8]]]])
   - padding([2,2,1,1,1,1])
-  - Output is([[[[7,8,6,7,8,6,7],
+  - Output is ([[[[7,8,6,7,8,6,7],
   [1,2,0,1,2,0,1],
   [4,5,3,4,5,3,4],
   [7,8,6,7,8,6,7],
@@ -51,9 +51,9 @@
   ]]])
   ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnCircularPad3dGetWorkspaceSize" API to obtain the workspace size required for computation and the executor containing the operator computation flow, and then call the "aclnnCircularPad3d" API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnCircularPad3dGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnCircularPad3d" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnCircularPad3dGetWorkspaceSize(
@@ -111,8 +111,8 @@ aclnnStatus aclnnCircularPad3d(
     <tr>
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
-      <td>Dimensions of the input to be padded.</td>
-      <td><ul><li>The data format length is 6, and the values represent the padding amounts for left, right, top, bottom, front, and back in order.</li><li>The first two values of padding must be less than the size of the last dimension of self, the middle two values must be less than the size of the second-to-last dimension of self, and the last two values must be less than the size of the third-to-last dimension of self.</li></ul></td>
+      <td>Dimensions to be padded in the input.</td>
+      <td><ul><li>Length is 6. The values represent the padding values for left, right, top, bottom, front, and back in sequence.</li><li>The first two values of padding correspond to the last dimension of self, the middle two to the second-to-last dimension, and the last two to the third-to-last dimension.</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -121,17 +121,17 @@ aclnnStatus aclnnCircularPad3d(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Padded output result.</td>
-      <td><ul><li>The size of the third-to-last dimension of out equals the size of the third-to-last dimension of self plus the last two values of padding.</li><li>The size of the second-to-last dimension of out equals the size of the second-to-last dimension of self plus the middle two values of padding.</li><li>The size of the last dimension of out equals the size of the last dimension of self plus the first two values of padding.</li></ul></td>
+      <td>Output result after padding.</td>
+      <td><ul><li>The size of the third-to-last dimension of out is equal to the size of the third-to-last dimension of self plus the last two padding values.</li><li>The size of the second-to-last dimension of out is equal to the size of the second-to-last dimension of self plus the middle two padding values.</li><li>The size of the last dimension of out is equal to the size of the last dimension of self plus the first two padding values.</li></ul></td>
       <td>FLOAT16, BFLOAT16, FLOAT32, INT8, INT32</td>
       <td>ND</td>
-      <td>The dimensions are the same as those of self.</td>
+      <td>Dimensions consistent with self</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize(uint64_t*)</td>
+      <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -171,30 +171,27 @@ aclnnStatus aclnnCircularPad3d(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, padding, or out is a null pointer.</td>
+      <td>The passed self, padding, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="7">161002</td>
-      <td>The data type or data format of self or out is out of the supported range.</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>The data type or data format of self or out is not in the supported range.</td>
     </tr>
     <tr>
       <td>The data types of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The input shapes of self, padding, and out are out of the supported range.</td>
+      <td>The input shapes of self, padding, and out are outside the supported range.</td>
     </tr>
     <tr>
-      <td>The 5D self is an empty tensor and a non-batch-size dimension has a size of 0.</td>
+      <td>The five-dimensional self is an empty tensor and a non-batch-size dimension has a size of 0.</td>
     </tr>
     <tr>
-      <td>Empty tensors are not supported for 4D self.</td>
+      <td>A four-dimensional self does not support being an empty tensor.</td>
     </tr>
     <tr>
-      <td>The value of padding is greater than or equal to the size of the corresponding dimension of self.</td>
-    </tr>
-    <tr>
-      <td>The sizes of the last three dimensions of out are not equal to the sizes of the last three dimensions of self plus the corresponding padding.</td>
+      <td>The size of the last three dimensions of out is not equal to the size of the last three dimensions of self plus the corresponding padding.</td>
     </tr>
   </tbody>
   </table>
@@ -218,22 +215,22 @@ aclnnStatus aclnnCircularPad3d(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory allocated on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory allocated on the Device, obtained by the first-phase API aclnnCircularPad3dGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnCircularPad3dGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the computation flow of the operator.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing the task.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -247,14 +244,22 @@ aclnnStatus aclnnCircularPad3d(
 - Deterministic computation:
   - aclnnCircularPad3d defaults to a deterministic implementation.
 
-  - The size of the last dimension of out must satisfy the following constraints for different types:
-    - int8: (0, 98176)
-    - float16/bfloat16: (0, 9088)
-    - int32/float32: (0, 24544)
+<!-- npu="950" id7 -->
+- <term>Ascend 950PR&950DT products</term>: padding can be negative. A negative value indicates cropping, which removes |padding| elements from the corresponding dimension boundary. After cropping, the size of this dimension must be greater than 0. The positive padding on each side must not exceed the corresponding dimension size (allowed to be equal to).
+<!-- end id7 -->
+<!-- npu="A3,910b" id8 -->
+- <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: padding can be negative. A negative value indicates cropping. After cropping, the size of this dimension must be greater than 0. The positive padding on each side must not exceed the corresponding dimension size (allowed to be equal to).
+<!-- end id8 -->
+<!-- npu="A3,910b" id9 -->
+- <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: the size of the last dimension of out must satisfy the following upper limit constraints for different types: int8 is (0, 98304), float16/bfloat16 is (0, 49152), int32/float32 is (0, 24576).
+<!-- end id9 -->
+<!-- npu="950" id10 -->
+- <term>Ascend 950PR&950DT products</term>: the last dimension of out has no such upper limit constraint.
+<!-- end id10 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include "acl/acl.h"
@@ -283,7 +288,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate for resource initialization.
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -297,36 +302,36 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate memory on the device.
+    // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-    // Call aclrtMemcpy to copy host data to the device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call aclCreateTensor to create an aclTensor.
+    // Call the aclCreateTensor API to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. Boilerplate for device/stream initialization. For details, see the acl API manual.
-    // Set deviceId based on the actual device.
+    // 1. Boilerplate. Initialize device/stream. See the acl API manual.
+    // Fill in deviceId based on your own device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Handle the check as needed.
+    // check: handle based on your own needs.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output based on the API definition.
+    // 2. Construct input and output. Need to be based on the API definition.
     std::vector<int64_t> selfShape = {1, 1, 2, 2, 2};
     std::vector<int64_t> outShape = {1, 1, 4, 4, 4};
     void* selfDeviceAddr = nullptr;
@@ -339,17 +344,17 @@ int main() {
     std::vector<int64_t> paddingData = {1, 1, 1, 1, 1, 1};
     std::vector<float> outHostData(GetShapeSize(outShape) * 2, 0);
 
-    // Create the self aclTensor.
+    // Create self aclTensor.
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the padding aclIntArray.
+    // Create padding aclIntArray.
     padding = aclCreateIntArray(paddingData.data(), 6);
     CHECK_RET(padding != nullptr, LOG_PRINT("aclCreateIntArray failed.\n"); return ACL_ERROR_INTERNAL_ERROR;);
-    // Create the out aclTensor.
+    // Create out aclTensor.
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Replace it with the specific API.
+    // 3. Call the CANN operator library API. Need to be modified to the specific API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the first-phase API of aclnnCircularPad3d.
@@ -365,11 +370,11 @@ int main() {
     ret = aclnnCircularPad3d(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCircularPad3d failed. ERROR: %d\n", ret); return ret);
 
-    // 4. Boilerplate: wait for the task execution to complete synchronously.
+    // 4. Boilerplate. Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value and copy the result from the device side to the host side. Modify it based on the specific API definition.
+    // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Need to be modified based on the specific API definition.
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(float),
@@ -380,12 +385,12 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify them based on the actual API definition.
+    // 6. Release aclTensor and aclScalar. Need to be modified based on the specific API definition.
     aclDestroyTensor(self);
     aclDestroyIntArray(padding);
     aclDestroyTensor(out);
 
-    // 7. Release device resources. Modify them based on the actual API definition.
+    // 7. Release device resources. Need to be modified based on the specific API definition.
     aclrtFree(selfDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > 0) {

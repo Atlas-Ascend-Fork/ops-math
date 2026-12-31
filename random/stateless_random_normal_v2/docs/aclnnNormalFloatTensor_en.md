@@ -1,6 +1,6 @@
 # aclnnNormalFloatTensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:52:04.841Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:12:27.018Z pushedAt=2026-12-17T06:38:04.474Z nl=2 -->
 
 ## Applicable Products
 
@@ -8,10 +8,10 @@
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: Not supported
+- <term>Atlas A3 products</term>: Supported
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: Not supported
+- <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
 - <term>Atlas 200I/500 A2 inference products</term>: Not supported
@@ -27,9 +27,9 @@
 
 Function: Returns a tensor of random numbers, each drawn from an independent normal distribution with the given mean (float) and standard deviation (tensor).
 
-## Function Prototype
+## Prototype
 
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnNormalFloatTensorGetWorkspaceSize" API first to obtain the workspace size required for the computation and the executor containing the computation process of the operator, and then call the "aclnnNormalFloatTensor" API to execute the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnNormalFloatTensorGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnNormalFloatTensor" API to perform the computation.
 
 ```Cpp
 aclnnStatus aclnnNormalFloatTensorGetWorkspaceSize(
@@ -72,14 +72,14 @@ aclnnStatus aclnnNormalFloatTensor(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>mean</td>
       <td>Input</td>
-      <td>Mean of the distribution for generating random numbers.</td>
+      <td>Mean of the generated random number distribution.</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>ND</td>
@@ -89,7 +89,7 @@ aclnnStatus aclnnNormalFloatTensor(
     <tr>
       <td>std</td>
       <td>Input</td>
-      <td>Tensor of the standard deviation of the distribution for generating random numbers. The value is an aclTensor on the device.</td>
+      <td>Tensor of the standard deviation of the generated random number distribution, an aclTensor on the Device side.</td>
       <td>Empty tensors are not supported, and the value of each element must be greater than or equal to 0.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnNormalFloatTensor(
       <tr>
       <td>seed</td>
       <td>Input</td>
-      <td>Seed value of the pseudo-random number generator for sampling, a Host-side scalar.</td>
+      <td>Seed value of the sampling pseudo-random number generator, a Host-side scalar.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnNormalFloatTensor(
     <tr>
       <td>offset</td>
       <td>Input</td>
-      <td>Offset of the pseudo-random number generator for sampling. Host-side scalar.</td>
+      <td>Offset of the sampling pseudo-random number generator, a Host-side scalar.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -119,8 +119,8 @@ aclnnStatus aclnnNormalFloatTensor(
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td>Output tensor. Device-side aclTensor.</td>
-      <td>The data type must be the same as that of std. The shape must be the same as the shape of std. If std contains one element and out is an empty tensor with the same dimensions as std, the API returns success directly without performing computation.</td>
+      <td>Output tensor, an aclTensor on the Device side.</td>
+      <td>The data type must be the same as that of std. The shape must be equal to the shape of std. When the number of elements of std is 1, out is an empty tensor, and the dimension is the same as that of std, success is returned directly without performing computation.</td>
       <td>BF16, FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
       <td>0-8</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnNormalFloatTensor(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnNormalFloatTensor(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the operator executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnNormalFloatTensor(
 
 - **Return value**
 
-  aclnnStatus: Return status code. For details, see [aclnn return code](../../../docs/en/context/aclnn_return_code.md)
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -162,8 +162,8 @@ aclnnStatus aclnnNormalFloatTensor(
   </colgroup>
   <thead>
     <tr>
+      <th>Return Code</th>
       <th>Error Code</th>
-      <th>Error code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
@@ -208,22 +208,22 @@ aclnnStatus aclnnNormalFloatTensor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device, obtained by calling the first-phase API aclnnNormalFloatTensorGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnNormalFloatTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, containing the operator computation process.</td>
+      <td>Operator executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -237,13 +237,13 @@ aclnnStatus aclnnNormalFloatTensor(
 - Deterministic computation: aclnnNormalFloatTensor defaults to a deterministic implementation.
 
 <!-- npu="950" id7 -->
-- <term>Ascend 950PR&950DT products</term>: When the PyTorch-aligned mode is set through aclnnSetPytorchRandom, offset must be a multiple of 4.
+- <term>Ascend 950PR&950DT products</term>: When the PyTorch-aligned mode is set via aclnnSetPytorchRandom, offset must be a multiple of 4.
 
 <!-- end id7 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -272,7 +272,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -286,34 +286,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for device-side memory
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to the device-side memory
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of a contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. You need to customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction according to the API definition.
   std::vector<int64_t> stdShape = {1, 4};
   std::vector<int64_t> outShape = {1, 4};
   void* stdDeviceAddr = nullptr;
@@ -332,13 +332,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API, and replace it with the specific API name.
+  // 3. Call the CANN operator library API. Change it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnNormalFloatTensor.
   ret = aclnnNormalFloatTensorGetWorkspaceSize(meanValue, std, seed, offset, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnNormalFloatTensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -348,11 +348,11 @@ int main() {
   ret = aclnnNormalFloatTensor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnNormalFloatTensor failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Wait synchronously for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, copy the result from the device-side memory to the host side, and modify the code based on the API definition of the specific API.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -362,7 +362,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor, and modify the code based on the API definition of the specific API.
+  // 6. Release the aclTensor. Modify it according to the specific API definition.
   aclDestroyTensor(std);
   aclDestroyTensor(out);
 

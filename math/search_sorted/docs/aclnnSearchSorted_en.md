@@ -1,6 +1,6 @@
 # aclnnSearchSorted
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:00:21.971Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:54:23.524Z pushedAt=2026-12-17T06:38:04.268Z nl=2 -->
 
 ## Applicable Products
 
@@ -17,7 +17,7 @@
 - <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: Not supported
+- <term>Atlas inference products</term>: Unsupported
 <!-- end id5 -->
 <!-- npu="910" id6 -->
 - <term>Atlas training products</term>: Supported
@@ -41,9 +41,9 @@
 
   If no such $j$ exists, returns $N$.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md). Call `aclnnSearchSortedGetWorkspaceSize` to obtain the workspace size required for computation and the executor containing the operator computation process. Then call `aclnnSearchSorted` to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the `aclnnSearchSortedGetWorkspaceSize` API to obtain the workspace size required for the calculation and the executor that includes the operator calculation process, and then call the `aclnnSearchSorted` API to execute the calculation.
 
 ```Cpp
 aclnnStatus aclnnSearchSortedGetWorkspaceSize(
@@ -96,27 +96,27 @@ aclnnStatus aclnnSearchSorted(
       <td>sortedSequence (aclTensor*)</td>
       <td>Input</td>
       <td>Sorted input tensor.</td>
-      <td><ul><li>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a> with <code>self</code>.</li><li>In the formula, <code>N</code> is the length of the innermost dimension of <code>sortedSequence</code>, and <code>sortedSequence<sub>j</sub></code> is the <code>j</code>-th element of the innermost dimension.</li></ul></td>
+      <td><ul><li>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a> with <code>self</code>.</li><li>In the formula, <code>N</code> is the innermost length of <code>sortedSequence</code>, and <code>sortedSequence<sub>j</sub></code> is the <code>j</code>-th element of the innermost dimension.</li></ul></td>
       <td>DOUBLE, FLOAT, FLOAT16, UINT8, INT8, INT16, INT32, INT64</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor for which insertion positions are to be found.</td>
-      <td><ul><li>The data type of <code>sortedSequence</code> must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a> with that of this parameter.</li><li>In the formula, <code>x=self<sub>i</sub></code>, where <code>i</code> is the element index in <code>self</code>.</li></ul></td>
+      <td>Input tensor whose insertion position is to be searched.</td>
+      <td><ul><li>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a> with <code>sortedSequence</code>.</li><li>In the formula, <code>x=self<sub>i</sub></code>, where <code>i</code> is the element index in <code>self</code>.</li></ul></td>
       <td>DOUBLE, FLOAT, FLOAT16, UINT8, INT8, INT16, INT32, INT64</td>
       <td>ND</td>
-      <td>At most 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>outInt32(bool)</td>
+      <td>outInt32 (bool)</td>
       <td>Input</td>
-      <td>Specifies whether to output INT32 results.</td>
-      <td>Specifies the data type of output indexes.</td>
+      <td>Whether to output an INT32 result.</td>
+      <td>Specifies the data type of the output index.</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnSearchSorted(
     <tr>
       <td>right (bool)</td>
       <td>Input</td>
-      <td>Specifies whether to return the left or right insertion point when equal values are hit.</td>
+      <td>Returns the left/right insertion point when an equal value is matched.</td>
       <td><ul><li><code>false</code> corresponds to <code>sortedSequence<sub>j</sub> &ge; x</code> in the formula.</li><li><code>true</code> corresponds to <code>sortedSequence<sub>j</sub> &gt; x</code>.</li></ul></td>
       <td>BOOL</td>
       <td>-</td>
@@ -135,27 +135,27 @@ aclnnStatus aclnnSearchSorted(
     <tr>
       <td>sorter (aclTensor*)</td>
       <td>Input</td>
-      <td>Specifies the order of <code>sortedSequence</code> elements.</td>
-      <td><ul><li>The shape must be the same as <code>sortedSequence</code>.</li><li>The value range of elements is [0, innermost dim-1].</li><li>If <code>sorter</code> is passed, <code>sortedSequence<sub>j</sub></code> in the formula takes values in the order specified by <code>sorter</code>.</li></ul></td>
+      <td>Specifies the element order of <code>sortedSequence</code>.</td>
+      <td><ul><li>Optional input, can be <code>nullptr</code>; when not passed, the calculation uses the original order of <code>sortedSequence</code>.</li><li>The shape must be consistent with <code>sortedSequence</code>.</li><li>The element value range is [0, innermost dimension dim-1].</li><li>When <code>sorter</code> is passed in, <code>sortedSequence<sub>j</sub></code> in the formula takes values in the order specified by <code>sorter</code>.</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
-      <td>Same as sortedSequence</td>
+      <td>Consistent with sortedSequence</td>
       <td>√</td>
     </tr>
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output result of insertion positions.</td>
-      <td><ul><li>The shape must be the same as that of <code>self</code>.</li><li><code>out<sub>i</sub></code> in the formula corresponds to the <code>i</code>th element of the output <code>out</code>.</li></ul></td>
+      <td>Output result of the insertion position.</td>
+      <td><ul><li>The shape must be consistent with <code>self</code>.</li><li>In the formula, <code>out<sub>i</sub></code> corresponds to the <code>i</code>-th element of the output <code>out</code>.</li></ul></td>
       <td>INT32, INT64</td>
       <td>ND</td>
-      <td>Same as self</td>
+      <td>Consistent with self</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -165,7 +165,7 @@ aclnnStatus aclnnSearchSorted(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator calculation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -196,27 +196,27 @@ aclnnStatus aclnnSearchSorted(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>A null pointer exists in sortedSequence, self, or out.</td>
+      <td>A null pointer exists in the passed-in sortedSequence, self, or out.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data types of sortedSequence and self are not in the supported range.</td>
+      <td>The data type of sortedSequence or self is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The data type of out conflicts with the meaning of the outInt32 value.</td>
+      <td>The data type of out contradicts the meaning of the outInt32 value.</td>
     </tr>
     <tr>
-      <td>Data type deduction cannot be performed when sortedSequence and self have different data types.</td>
+      <td>When the data types of sortedSequence and self differ, data type deduction cannot be performed.</td>
     </tr>
     <tr>
-      <td>The input sorter is not of the INT64 type.</td>
+      <td>The passed-in sorter is not of INT64 type.</td>
     </tr>
     <tr>
-      <td>The shape of out is different from that of self, and the shape of sorter is different from that of sortedSequence.</td>
+      <td>The shape of out is not the same as the shape of self, or the shape of sorter is not the same as the shape of sortedSequence.</td>
     </tr>
     <tr>
-      <td>When sortedSequence has more than one dimension and dimensions of self other than the last one are not equal to the corresponding dimensions of sortedSequence.</td>
+      <td>When the dimension of sortedSequence is greater than one, and the dimensions of self other than the last dimension are not equal to the corresponding dimensions of sortedSequence.</td>
     </tr>
   </tbody></table>
 
@@ -250,12 +250,12 @@ aclnnStatus aclnnSearchSorted(
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, including the operator computation process.</td>
+      <td>Op executor, which includes the operator calculation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Specifies the Stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -268,9 +268,9 @@ aclnnStatus aclnnSearchSorted(
 
 - Deterministic computation: `aclnnSearchSorted` defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -299,7 +299,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate. Resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -313,11 +313,11 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -327,22 +327,22 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your own actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check based on your needs.
+  // Handle check based on your own needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs. Custom construction is required based on the API.
+  // 2. Construct input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> sortedSequenceShape = {4, 4};
   std::vector<int64_t> sorterShape = {4, 4};
@@ -374,13 +374,13 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   bool outInt32 = false;
   bool right = false;
-  // 3. Call the CANN operator library API. Change it to the specific API.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnSearchSorted.
   ret = aclnnSearchSortedGetWorkspaceSize(sortedSequence, self, outInt32, right, sorter, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSearchSortedGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -389,10 +389,10 @@ int main() {
   // Call the second-phase API of aclnnSearchSorted.
   ret = aclnnSearchSorted(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSearchSorted failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value. Copy the result from device memory to host memory. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(int64_t),
@@ -402,7 +402,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor. Modify it based on the specific API definition.
+  // 6. Release aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(sortedSequence);
   aclDestroyTensor(sorter);

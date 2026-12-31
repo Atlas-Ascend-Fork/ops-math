@@ -1,6 +1,6 @@
 # aclnnOneHot
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:02:31.894Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:39:19.737Z pushedAt=2026-12-17T06:38:04.110Z nl=2 -->
 
 ## Applicable Products
 
@@ -38,9 +38,9 @@
   \right.
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnOneHotGetWorkspaceSize" API to obtain the workspace size required for computation and the executor containing the operator computation process, and then call the "aclnnOneHot" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnOneHotGetWorkspaceSize" API to obtain the workspace size required for the calculation and the executor that contains the operator calculation process. Then call the "aclnnOneHot" API to execute the calculation.
 
 ```Cpp
 aclnnStatus aclnnOneHotGetWorkspaceSize(
@@ -102,7 +102,7 @@ aclnnStatus aclnnOneHot(
       <td>numClasses (int)</td>
       <td>Input</td>
       <td>Indicates the number of classes.</td>
-      <td><ul><li>When self is an empty tensor, numClasses must be greater than 0;</li><li>When self is not an empty tensor, numClasses must be greater than or equal to 0.</li><li>If numClasses is 0, an empty tensor is returned.</li><li>If self contains elements greater than numClasses, these elements are encoded entirely as offValue.</li></ul></td>
+      <td><ul><li>When self is an empty tensor, the value of numClasses must be greater than 0.</li><li>When self is not an empty tensor, numClasses must be greater than or equal to 0.</li><li>If the value of numClasses is 0, an empty tensor is returned.</li><li>If self contains elements greater than numClasses, these elements are encoded as all offValue.</li></ul></td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -111,8 +111,8 @@ aclnnStatus aclnnOneHot(
     <tr>
       <td>onValue (aclTensor*)</td>
       <td>Input</td>
-      <td>Indicates the fill value for index positions, that is, onValue in the formula.</td>
-      <td><ul><li>Only the first element value is used for computation.</li><li>The data type must be the same as that of out.</li></ul></td>
+      <td>Indicates the fill value at the index position, that is, onValue in the formula.</td>
+      <td><ul><li>Only the value of the first element is used for calculation.</li><li>The data type is consistent with out.</li></ul></td>
       <td>FLOAT16, FLOAT, INT8, UINT8, INT32, INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -121,8 +121,8 @@ aclnnStatus aclnnOneHot(
     <tr>
       <td>offValue (aclTensor*)</td>
       <td>Input</td>
-      <td>Fill value for non-index positions, corresponding to offValue in the formula.</td>
-      <td><ul><li>Only the first element value is used for computation.</li><li>The data type is the same as that of out.</li></ul></td>
+      <td>Indicates the fill value at the non-index position, that is, offValue in the formula.</td>
+      <td><ul><li>Only the value of the first element is used for calculation.</li><li>The data type is consistent with out.</li></ul></td>
       <td>FLOAT16, FLOAT, INT8, UINT8, INT32, INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnOneHot(
     <tr>
       <td>axis (int64_t)</td>
       <td>Input</td>
-      <td>Specifies the dimension where the encoding vector is inserted.</td>
+      <td>Indicates the insertion dimension of the encoding vector.</td>
       <td><ul><li>The minimum value is -1, and the maximum value is the number of dimensions of self.</li><li>If the value is -1, the encoding vector is inserted into the last dimension of self.</li></ul></td>
       <td>INT64</td>
       <td>-</td>
@@ -141,8 +141,8 @@ aclnnStatus aclnnOneHot(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Represents the one-hot tensor, which is the output out in the formula.</td>
-      <td>The output dimension is one more than that of self. The output shape is the same as the shape of self with numClasses inserted along the axis dimension.</td>
+      <td>Indicates the one-hot tensor, that is, the output out in the formula.</td>
+      <td>The output has one more dimension than self. The shape of the output is consistent with the shape of self after inserting numClasses at the axis dimension.</td>
       <td>FLOAT16, FLOAT, INT8, UINT8, INT32, INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnOneHot(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -161,7 +161,7 @@ aclnnStatus aclnnOneHot(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the computation flow of the operator.</td>
+      <td>Returns the op executor, which contains the operator calculation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -172,7 +172,7 @@ aclnnStatus aclnnOneHot(
   </table>
 
   <!-- npu="A3,910b" id7 -->
-  <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: INT8 and UINT8 data types are not supported.
+  <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: INT8 and UINT8 data types are not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -196,21 +196,21 @@ aclnnStatus aclnnOneHot(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, onValue, offValue, or out is a null pointer.</td>
+      <td>The passed self, onValue, offValue, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="9">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="9">161002</td>
-      <td>self, onValue, offValue, or out is not within the range of supported data types.</td>
+      <td>self, onValue, offValue, or out is not within the supported data type range.</td>
     </tr>
     <tr>
       <td>The data type of onValue or offValue is inconsistent with the data type of out.</td>
     </tr>
     <tr>
-      <td>self is an empty tensor and numClasses is less than or equal to 0.</td>
+      <td>self is an empty tensor, and numClasses is less than or equal to 0.</td>
     </tr>
     <tr>
-      <td>self is not an empty tensor and numClasses is less than 0.</td>
+      <td>self is not an empty tensor, and numClasses is less than 0.</td>
     </tr>
     <tr>
       <td>The value of axis is less than -1.</td>
@@ -219,13 +219,13 @@ aclnnStatus aclnnOneHot(
       <td>The value of axis is greater than the number of dimensions of self.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of out is not 1 greater than that of self.</td>
+      <td>The dimension of out is not one more than the dimension of self.</td>
     </tr>
     <tr>
-      <td>The shape of out is inconsistent with the shape of self after numClasses is inserted along the axis dimension.</td>
+      <td>The shape of out is inconsistent with the shape of self after inserting numClasses at the axis dimension.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of self, onValue, offValue, or out exceeds 8.</td>
+      <td>The dimension of self, onValue, offValue, or out exceeds 8.</td>
     </tr>
   </tbody>
   </table>
@@ -249,22 +249,22 @@ aclnnStatus aclnnOneHot(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address requested on the Device.</td>
+        <td>Workspace memory address applied for on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Size of the workspace requested on the Device, obtained by the first-phase API aclnnOneHotGetWorkspaceSize.</td>
+        <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnOneHotGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>op executor that contains the operator computation flow.</td>
+        <td>Op executor, which contains the operator calculation process.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Specifies the Stream for executing tasks.</td>
+        <td>Specifies the stream for executing the task.</td>
       </tr>
     </tbody>
     </table>
@@ -278,9 +278,9 @@ aclnnStatus aclnnOneHot(
 - Deterministic computation:
   - aclnnOneHot defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -311,7 +311,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // Boilerplate: resource initialization
+    // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -327,11 +327,11 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to apply for memory on the device.
+    // Call aclrtMalloc to apply for device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-    // Call aclrtMemcpy to copy data from the host to the device memory.
+    // Call aclrtMemcpy to copy host-side data to device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -341,7 +341,7 @@ int CreateAclTensor(
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor.
     *tensor = aclCreateTensor(
         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
         *deviceAddr);
@@ -350,14 +350,14 @@ int CreateAclTensor(
 
 int main()
 {
-    // 1. (boilerplate) Initialize device/stream. For details, see the ACL API list.
-    // Set deviceId based on the actual device.
+    // 1. (Boilerplate) Initialize device/stream. See the external API list of acl.
+    // Fill in deviceId based on the actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Handle the check as needed.
+    // check: handle as needed.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. Construct the input and output. Construct them based on the API as required.
+    // 2. Construct the input and output. Customize the construction based on the API.
     std::vector<int64_t> selfShape = {4, 2};
     int numClasses = 4;
     std::vector<int64_t> outShape = {4, 2, 4};
@@ -376,39 +376,39 @@ int main()
                                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     std::vector<int32_t> onValueHostData = {1};
     std::vector<int32_t> offValueHostData = {0};
-    // Create the self aclTensor.
+    // Create self aclTensor.
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT32, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the out aclTensor.
+    // Create out aclTensor.
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT32, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the onValue aclTensor.
+    // Create onValue aclTensor.
     ret = CreateAclTensor(onValueHostData, onValueShape, &onValueDeviceAddr, aclDataType::ACL_INT32, &onValue);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the offValue aclTensor.
+    // Create offValue aclTensor.
     ret = CreateAclTensor(offValueHostData, offValueShape, &offValueDeviceAddr, aclDataType::ACL_INT32, &offValue);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Replace it with the specific API.
+    // 3. Call the CANN operator library API. Modify it to the specific API.
     uint64_t workspaceSize = 0;
     int64_t axis = -1;
     aclOpExecutor* executor;
-    // Call the aclnnOneHot first-phase API.
+    // Call the first-phase API of aclnnOneHot.
     ret = aclnnOneHotGetWorkspaceSize(self, numClasses, onValue, offValue, axis, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnOneHotGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+    // Apply for device memory based on the workspaceSize calculated by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-    // Call the aclnnOneHot second-phase API.
+    // Call the second-phase API of aclnnOneHot.
     ret = aclnnOneHot(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnOneHot failed. ERROR: %d\n", ret); return ret);
-    // 4. (boilerplate) Wait synchronously for the task execution to complete.
+    // 4. (Boilerplate) Synchronously wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value and copy the result in device memory to the host. Modify it based on the definition of the specific API.
+    // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
     auto size = GetShapeSize(outShape);
     std::vector<int32_t> resultData(size, 0);
     ret = aclrtMemcpy(
@@ -419,13 +419,13 @@ int main()
         LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify it based on the definition of the specific API.
+    // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
     aclDestroyTensor(self);
     aclDestroyTensor(onValue);
     aclDestroyTensor(offValue);
     aclDestroyTensor(out);
 
-    // 7. Release device resources. Modify it based on the definition of the specific API.
+    // 7. Release device resources. Modify it based on the specific API definition.
     aclrtFree(selfDeviceAddr);
     aclrtFree(onValueDeviceAddr);
     aclrtFree(offValueDeviceAddr);

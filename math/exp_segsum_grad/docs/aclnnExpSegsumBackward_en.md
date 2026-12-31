@@ -1,6 +1,6 @@
 # aclnnExpSegsumBackward
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:59:22.188Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:19:21.192Z pushedAt=2026-12-17T06:38:03.887Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Backward computation of [aclnnExpSegsum](../../segsum/docs/aclnnExpSegsum_en.md).
+- API function: backward computation of [aclnnExpSegsum](../../segsum/docs/aclnnExpSegsum_en.md).
 - Formula (using 5D input as an example):
 
   1. Multiply the input gradOutput (N1, N2, N3, N4, N4) by the input gradSelf (the forward output).
@@ -34,7 +34,7 @@
      out\_mul = gradOutput * gradSelf
      $$
   2. Generate a triangular matrix A of shape (N4, N4) with bool type, where the upper triangle is True, the lower triangle is False, and the diagonal is True.
-  3. Fill the elements in the input $out\_mul$ that correspond to positions where the value in matrix A is True with 0.
+  3. Fill the elements in $out\_mul$ that correspond to positions where the value in matrix A is True with 0.
 
      $$
      out\_mul_i=
@@ -48,7 +48,7 @@
      $$
      out\_cumsum_{i} = out\_flip_{1} + out\_flip_{2} + out\_flip_{3} + ...... + out\_flip_{i}
      $$
-  6. Reverse the -2 dimension of $out\_cumsum$ to generate out_flip2.
+  6. Reverse the second-to-last dimension of $out\_cumsum$ to generate out_flip2.
   7. Generate a triangular matrix B of shape (N4, N4) with bool type, where the upper triangle is True, the lower triangle is False, and the diagonal is True.
   8. Fill the elements in $out\_flip2$ corresponding to the positions where the value is True in matrix B with 0.
 
@@ -60,9 +60,9 @@
      $$
   9. Return gradInput as the sum of each row in the last dimension of out\_flip2.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnExpSegsumBackwardGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the operator computation flow, and then call "aclnnExpSegsumBackward" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnExpSegsumBackwardGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation flow, and then call the "aclnnExpSegsumBackward" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnExpSegsumBackwardGetWorkspaceSize(
@@ -103,15 +103,15 @@ aclnnStatus aclnnExpSegsumBackward(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>gradOutput</td>
       <td>Input</td>
-      <td>Represents the gradient for backward computation. Corresponds to `gradOutput` in the formula.</td>
-      <td><ul><li>Supports empty tensors.</li><li>The last two dimensions of shape have the same size.</li></ul></td>
+      <td>Indicates the gradient for backward computation. Corresponds to `gradOutput` in the formula.</td>
+      <td><ul><li>Empty tensor is supported.</li><li>The last two dimensions of the shape have the same size.</li></ul></td>
       <td>FLOAT32, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>4-5</td>
@@ -120,8 +120,8 @@ aclnnStatus aclnnExpSegsumBackward(
     <tr>
       <td>gradSelf</td>
       <td>Input</td>
-      <td>Represents the output of the forward computation. Corresponds to `gradSelf` in the formula.</td>
-      <td><ul><li>Supports empty tensors.</li><li>The shape and data type are the same as those of the input `gradOutput`.</li></ul></td>
+      <td>Indicates the output of the forward computation. Corresponds to `gradSelf` in the formula.</td>
+      <td><ul><li>Empty tensor is supported.</li><li>The shape and data type remain consistent with the input `gradOutput`.</li></ul></td>
       <td>FLOAT32, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>4-5</td>
@@ -130,8 +130,8 @@ aclnnStatus aclnnExpSegsumBackward(
     <tr>
       <td>gradInput</td>
       <td>Input</td>
-      <td>Represents the output of the backward computation. Corresponds to `gradInput` in the corresponding formula.</td>
-      <td><ul><li>Supports empty tensors.</li><li>The data type is the same as that of the input `gradOutput`.</li><li>The output dimension must be one less than the input dimension. 3D or 4D is supported. When the input `gradOutput` is 4D, the output dimension size is the same as the first 3 dimensions of `gradOutput`. When the input `gradOutput` is 5D, the output dimension size is the same as the first 4 dimensions of `gradOutput`.</li></ul></td>
+      <td>Indicates the output of the backward computation. Corresponds to `gradInput` in the formula.</td>
+      <td><ul><li>Empty tensor is supported.</li><li>The data type remains consistent with the input `gradOutput`.</li><li>The output dimension must be one dimension less than the input dimension, supporting 3D or 4D. When the input `gradOutput` is 4D, the output dimension size remains consistent with the first 3 dimensions of `gradOutput`. When the input `gradOutput` is 5D, the output dimension size remains consistent with the first 4 dimensions of `gradOutput`.</li></ul></td>
       <td>FLOAT32, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>3-4</td>
@@ -140,7 +140,7 @@ aclnnStatus aclnnExpSegsumBackward(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnExpSegsumBackward(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns an op executor containing the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -173,7 +173,7 @@ aclnnStatus aclnnExpSegsumBackward(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr>
@@ -187,10 +187,10 @@ aclnnStatus aclnnExpSegsumBackward(
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data types of gradOutput, gradSelf, and gradInput are out of the supported range.</td>
+      <td>The data types of gradOutput, gradSelf, and gradInput are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shapes and data types of gradOutput, gradSelf, and gradInput do not meet parameter requirements.</td>
+      <td>The shapes and data types of gradOutput, gradSelf, and gradInput do not meet the parameter requirements.</td>
     </tr>
   </tbody></table>
 
@@ -213,22 +213,22 @@ aclnnStatus aclnnExpSegsumBackward(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device, obtained by the first-phase API aclnnExpSegsumBackwardGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnExpSegsumBackwardGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation process.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream that executes the task.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -241,9 +241,9 @@ aclnnStatus aclnnExpSegsumBackward(
 
 - Deterministic computation: aclnnExpSegsumBackward defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -274,7 +274,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // Boilerplate for resource initialization
+    // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -298,13 +298,13 @@ int CreateAclTensor(
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor.
     *tensor = aclCreateTensor(
         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
         *deviceAddr);
@@ -313,15 +313,15 @@ int CreateAclTensor(
 
 int main()
 {
-    // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-    // Set deviceId based on the actual device.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+    // Fill in deviceId based on your actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Handle the check as needed.
+    // Handle check as needed.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct inputs and outputs. Construct them as required by the API.
+    // 2. Construct the input and output. Customize the construction based on the API definition.
     void* gradOutputDeviceAddr = nullptr;
     void* gradSelfDeviceAddr = nullptr;
     void* gradInputDeviceAddr = nullptr;
@@ -341,29 +341,29 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateAclTensor(gradSelfHostData, gradSelfShape, &gradSelfDeviceAddr, aclDataType::ACL_FLOAT, &gradSelf);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the out aclTensor.
+    // Create the output aclTensor.
     ret = CreateAclTensor(gradInputHostData, gradInputShape, &gradInputDeviceAddr, aclDataType::ACL_FLOAT, &gradInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 3. Call the CANN operator library API. Change it to the specific API.
+    // 3. Call the CANN operator library API. Modify it to the specific API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // Call the aclnnExpSegsumBackward first-phase API.
+    // Call the first-phase API of aclnnExpSegsumBackward.
     ret = aclnnExpSegsumBackwardGetWorkspaceSize(gradOutput, gradSelf, gradInput, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnExpSegsumBackwardGetWorkspaceSize failed. ERROR: %d\n", ret);
               return ret);
-    // Request device memory based on the workspaceSize calculated by the first-phase API.
+    // Allocate device memory based on the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
     }
-    // Call the aclnnExpSegsumBackward second-phase API.
+    // Call the second-phase API of aclnnExpSegsumBackward.
     ret = aclnnExpSegsumBackward(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnExpSegsumBackward failed. ERROR: %d\n", ret); return ret);
-    // 4. (Boilerplate) Synchronize and wait for the task execution to end.
+    // 4. (Boilerplate) Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the specific API definition.
+    // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
     auto size = GetShapeSize(gradInputShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(
@@ -374,12 +374,12 @@ int main()
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor. Modify it according to the specific API definition.
+    // 6. Release aclTensor. Modify it based on the specific API definition.
     aclDestroyTensor(gradOutput);
     aclDestroyTensor(gradSelf);
     aclDestroyTensor(gradInput);
 
-    // 7. Release device resources. Modify it according to the specific API definition.
+    // 7. Release device resources. Modify it based on the specific API definition.
     aclrtFree(gradOutputDeviceAddr);
     aclrtFree(gradSelfDeviceAddr);
     aclrtFree(gradInputDeviceAddr);

@@ -1,6 +1,6 @@
 # aclnnHansDecode
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:14:49.834Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:25:09.657Z pushedAt=2026-12-17T06:38:03.952Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,9 +27,9 @@
 
 Decodes the compressed input tensor based on pdf and recombines it with mantissa to restore the original tensor.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnHansDecodeGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call the "aclnnHansDecode" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnHansDecodeGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnHansDecode" API to execute the computation.
 
 - `aclnnStatus aclnnHansDecodeGetWorkspaceSize(const aclTensor *mantissa, const aclTensor *fixed, const aclTensor *var, const aclTensor *pdf, bool reshuff, const aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor);`
 - `aclnnStatus aclnnHansDecode(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
@@ -37,14 +37,13 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 ## aclnnHansDecodeGetWorkspaceSize
 
 - **Parameters:**
--
-  - mantissa(aclTensor*, computation input): Indicates the mantissa part of the input tensor to be decompressed. It is a device-side aclTensor. The data type supports INT32. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, and the [data format](../../../docs/en/context/data_format.md) supports ND.
-  - pdf(aclTensor*, computation input): Indicates the probability density distribution of the bytes containing the exponent bits used during compression. It is a device-side aclTensor. The data type supports INT32. The required shape is (1, 256). [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, and the [data format](../../../docs/en/context/data_format.md) supports ND.
-  - fixed(aclTensor*, computation input): Indicates the first-segment output of compression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32. It must keep consistent with that of inputTensor. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - var(aclTensor*, computation input): Indicates the part that exceeds the fixed space during compression. It is a device-side aclTensor. The data type supports FLOAT16, BFLOAT16, and FLOAT32. It must keep consistent with that of inputTensor. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - out(aclTensor*, computation output): Indicates the storage location of the exponents after decompression. It is a device-side aclTensor. The data type must keep consistent with that of inputTensor. [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
-  - workspaceSize(uint64_t*, output parameter): Returns the size of the workspace to be allocated on the device.
-  - executor(aclOpExecutor**, output parameter): Returns the op executor, which contains the computation process of the operator.
+  - mantissa(aclTensor*, computation input): Indicates the mantissa part of the input tensor to be decompressed. It is an aclTensor on the Device side. The data type supports INT32. It supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md). The [data format](../../../docs/en/context/data_format.md) supports ND.
+  - pdf(aclTensor*, computation input): Indicates the probability density distribution of the byte where the exponent bit resides during compression. It is an aclTensor on the Device side. The data type supports INT32. The shape must be (1, 256). It supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md). The [data format](../../../docs/en/context/data_format.md) supports ND.
+  - fixed(aclTensor*, computation input): Indicates the first-phase output of compression. It is an aclTensor on the Device side. The data type supports FLOAT16, BFLOAT16, and FLOAT32. It must be consistent with inputTensor. It supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md). The [data format](../../../docs/en/context/data_format.md) supports ND.
+  - var(aclTensor*, computation input): Indicates the part that exceeds the fixed space during compression. It is an aclTensor on the Device side. The data type supports FLOAT16, BFLOAT16, and FLOAT32. It must be consistent with inputTensor. It supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md). The [data format](../../../docs/en/context/data_format.md) supports ND.
+  - out(aclTensor*, computation output): Indicates the complete tensor restored after decompression. It is an aclTensor on the Device side. The data type must be consistent with inputTensor. It supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md). The [data format](../../../docs/en/context/data_format.md) supports ND.
+  - workspaceSize(uint64_t*, output): Returns the size of the workspace to be requested on the Device side.
+  - executor(aclOpExecutor**, output): Returns the op executor, which contains the operator computation process.
 
 - **Return value**
 
@@ -59,7 +58,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -72,10 +71,10 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>Incorrect pdf length or mantissa length.</td>
+      <td>The pdf length or mantissa length is incorrect.</td>
     </tr>
     <tr>
-      <td>Unsupported data types of pdf, mantissa, fixed, var, and out.</td>
+      <td>pdf, mantissa, fixed, var, or out uses an unsupported data type.</td>
     </tr>
   </tbody>
   </table>
@@ -99,22 +98,22 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnHansDecodeGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnHansDecodeGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -128,9 +127,9 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 - Deterministic computation:
   - aclnnHansDecode defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```c++
 #include <iostream>
@@ -160,7 +159,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -174,33 +173,33 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate memory on the device side.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy data from the host side to the device side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate strides of the contiguous tensor.
+  // Calculate the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize the device/stream. Refer to the acl API.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the inputs and outputs as required by the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<float> inputHost(65536, 0);
   std::vector<float> mantissaHost(49152, 0);
   std::vector<float> fixedHost(16384, 0);
@@ -237,14 +236,14 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   ret = CreateAclTensor(recoverHost, {1, 65536}, &recoverAddr, aclDataType::ACL_FLOAT, &recover);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnHansEncode.
   ret = aclnnHansEncodeGetWorkspaceSize(input, pdf, statistic, reshuff, outMantissa, outFixed, outVar, &workspaceSize,
                                         &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnHansEncodeGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory using the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -253,10 +252,10 @@ int main() {
   // Call the second-phase API of aclnnHansEncode.
   ret = aclnnHansEncode(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnHansEncode failed. ERROR: %d\n", ret); return ret);
-  // 4. (boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Wait synchronously for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from the device memory to the host. The code needs to be modified based on the specific API definition.
+  // 5. Obtain the output value. Copy the result from the device side memory to the host side. Modify it based on the specific API definition.
   auto size = 16384 * sizeof(float);
   std::vector<float> resultData(16384, 0);
   ret = aclrtMemcpy(resultData.data(), size, outFixedAddr, size, ACL_MEMCPY_DEVICE_TO_HOST);
@@ -272,7 +271,7 @@ int main() {
   ret = aclnnHansDecodeGetWorkspaceSize(outMantissa, outFixed, outVar, pdf, reshuff, recover, &workspaceSizeDecode,
                                         &executorDecode);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnHansDecodeGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory using the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddrDecode = nullptr;
   if (workspaceSizeDecode > 0) {
     ret = aclrtMalloc(&workspaceAddrDecode, workspaceSizeDecode, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -292,7 +291,7 @@ int main() {
     LOG_PRINT("reco[%ld] is: %f org is: %f\n", i, recoverData[i], inputHost[i]);
   }
 
-  // 6. Release the aclTensor. The code needs to be modified based on the specific API definition.
+  // 6. Release the aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(input);
   aclDestroyTensor(outMantissa);
   aclDestroyTensor(outFixed);
@@ -300,7 +299,7 @@ int main() {
   aclDestroyTensor(pdf);
   aclDestroyTensor(recover);
 
-  // 7. Release device resources. The code needs to be modified based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(inputAddr);
   aclrtFree(outMantissaAddr);
   aclrtFree(outFixedAddr);

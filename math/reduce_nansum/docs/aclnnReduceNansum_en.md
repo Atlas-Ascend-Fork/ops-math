@@ -1,6 +1,6 @@
 # aclnnReduceNansum
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:45:03.981Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:48:59.455Z pushedAt=2026-12-17T06:38:04.207Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Treats NaN values in the tensor as 0, then returns the sum of the input tensor along the given dimension.
+Treats NaN in the Tensor as 0 and returns the sum of the input Tensor over the given dimensions.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnReduceNansumGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor containing the computation process, and then call the "aclnnReduceNansum" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnReduceNansumGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow, and then call the "aclnnReduceNansum" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnReduceNansumGetWorkspaceSize(
@@ -79,8 +79,8 @@ aclnnStatus aclnnReduceNansum(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor.</td>
-      <td>Empty tensors are supported.<br>The data type must satisfy the conversion relationship with the dtype of out (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).<br>Due to current implementation restrictions, converting floating-point types to INT8, INT16, INT32, INT64, or UINT8 is not supported, and converting non-BOOL types to BOOL is not supported.</td>
+      <td>Input Tensor.</td>
+      <td>Supports empty Tensor.<br>The data type must satisfy the conversion relationship with the dtype of out (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>).<br>Due to the current implementation limitation, converting floating-point type to INT8, INT16, INT32, INT64, or UINT8 is not supported, and converting non-BOOL type to BOOL is not supported.</td>
       <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -90,7 +90,7 @@ aclnnStatus aclnnReduceNansum(
       <td>dim (aclIntArray*)</td>
       <td>Input</td>
       <td>Dimensions involved in the computation.</td>
-      <td>Range: [-self.dim(), self.dim()). If the dim array length is 0, ReduceNansum is calculated on all axes.</td>
+      <td>The value range is [-self.dim(), self.dim()). When the length of the dim array is 0, ReduceNansum is computed over all axes.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnReduceNansum(
     <tr>
       <td>keepDim (bool)</td>
       <td>Input</td>
-      <td>Specifies whether to retain the reduced dimensions in the output tensor.</td>
+      <td>Whether to retain the reduced dimensions in the output Tensor.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnReduceNansum(
     <tr>
       <td>dtype (aclDataType)</td>
       <td>Input</td>
-      <td>Required data type of the returned tensor.</td>
+      <td>Data type required for the returned tensor.</td>
       <td>-</td>
       <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
       <td>-</td>
@@ -117,17 +117,17 @@ aclnnStatus aclnnReduceNansum(
       <td>-</td>
     </tr>
     <tr>
-      <td>out(aclTensor*)</td>
+      <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor.</td>
-      <td>Empty tensors are supported.<br>The data type must be convertible to the dtype of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).<br>The shape must be the shape of self after computation.</td>
+      <td>Output Tensor.</td>
+      <td>Supports empty Tensor.<br>The data type must satisfy the conversion relationship with the dtype of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>).<br>The shape must be the shape of self after computation.</td>
       <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize(uint64_t*)</td>
+      <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
       <td>Returns the workspace size to be allocated on the Device.</td>
       <td>-</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnReduceNansum(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor that contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -152,7 +152,7 @@ aclnnStatus aclnnReduceNansum(
   - <term>Ascend 950PR&950DT products</term>: The data types of self, dtype, and out support only FLOAT16, FLOAT32, and BFLOAT16.
   <!-- end id7 -->
   <!-- npu="910b,A3" id8 -->
-  - <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: The data types of self, dtype, and out support FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, and BFLOAT16.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The data types of self, dtype, and out support FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, and BFLOAT16.
   <!-- end id8 -->
 
 - **Return value**
@@ -176,15 +176,15 @@ aclnnStatus aclnnReduceNansum(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The self, dim, or out parameter is a null pointer.</td>
+      <td>The passed self, dim, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="7">161002</td>
-      <td>The data type of self or out is not supported.</td>
+      <td>The data type of self or out is not in the supported range.</td>
     </tr>
     <tr>
-      <td>A dimension in the dim array exceeds the dimension range of the input tensor.</td>
+      <td>A dimension in the dim array exceeds the dimension range of the input Tensor.</td>
     </tr>
     <tr>
       <td>The axes specified by dim are duplicated.</td>
@@ -196,10 +196,10 @@ aclnnStatus aclnnReduceNansum(
       <td>The data type of dtype is inconsistent with that of out.</td>
     </tr>
     <tr>
-      <td>The shape of out does not match the actual shape.</td>
+      <td>The out shape does not match the actual shape.</td>
     </tr>
     <tr>
-      <td>The data type conversion among self, dtype, and out does not satisfy the preceding constraints (for example, converting a floating-point type to an integer type or to BOOL).</td>
+      <td>The data type conversion among self, dtype, and out does not satisfy the above constraints (for example, converting floating-point type to integer type, or converting to BOOL).</td>
     </tr>
   </tbody>
   </table>
@@ -223,22 +223,22 @@ aclnnStatus aclnnReduceNansum(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory allocated on the device.</td>
+      <td>Workspace memory address allocated on the Device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory allocated on the device, obtained by the first-phase API aclnnReduceNansumGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnReduceNansumGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -252,9 +252,9 @@ aclnnStatus aclnnReduceNansum(
 - Deterministic computation:
   - aclnnReduceNansum defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -283,7 +283,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -300,7 +300,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   // Call aclrtMalloc to allocate memory on the device.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device.
+  // Call aclrtMemcpy to copy data from the host to the memory on the device.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -310,14 +310,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
@@ -346,27 +346,27 @@ int main() {
   dim = aclCreateIntArray(dimData.data(), 1);
   CHECK_RET(dim != nullptr, return ret);
 
-// 3. Call the CANN operator library API. Replace with the specific API name.
+// 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnReduceNansum
+  // Call the first-phase API of aclnnReduceNansum.
   ret = aclnnReduceNansumGetWorkspaceSize(self, dim, keepDim, dtype, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceNansumGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnReduceNansum
+  // Call the second-phase API of aclnnReduceNansum.
   ret = aclnnReduceNansum(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceNansum failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value. Copy the result from device memory to host memory. Modify according to the specific API definition.
+  // 5. Obtain the output value and copy the result from the memory on the device to the host. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -376,12 +376,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclIntArray. Modify according to the specific API definition.
+  // 6. Release aclTensor and aclIntArray. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyIntArray(dim);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify according to the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

@@ -1,6 +1,6 @@
 # aclnnRandperm
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:57:06.992Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:13:07.067Z pushedAt=2026-12-17T06:38:04.480Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,9 +27,9 @@
 
 Returns a random permutation of integers from 0 to n-1.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must call the "aclnnRandpermGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnRandperm" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnRandpermGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnRandperm" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnRandpermGetWorkspaceSize(
@@ -65,80 +65,80 @@ aclnnStatus aclnnRandperm(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-5agr">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Shape</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Shape</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">n (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Upper bound of the random numbers.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>n (int64_t)</td>
+      <td>Input</td>
+      <td>Upper bound of the random number.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">seed (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Seed of the random number generator, which affects the generated random number sequence.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>seed (int64_t)</td>
+      <td>Input</td>
+      <td>Seed of the random number generator. It affects the generated random number sequence.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">offset (int64_t)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Offset of the random number generator, which affects the position of the generated random number sequence. After the offset is set, the generated random number sequence starts from the specified position.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>offset (int64_t)</td>
+      <td>Input</td>
+      <td>Offset of the random number generator. It affects the position of the generated random number sequence. After the offset is set, the generated random number sequence starts from the specified position.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">out (aclTensor*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Output tensor.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64, INT32, INT16, UINT8, INT8, FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">Shape [n].</td>
-      <td class="tg-0lax">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor.</td>
+      <td>-</td>
+      <td>INT64, INT32, INT16, UINT8, INT8, FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
+      <td>ND</td>
+      <td>[n].</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the size of the workspace to be side-requested on the Device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, including the operator computation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: The data type BFLOAT16 is not supported.
+  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
 
   <!-- end id7 -->
 
@@ -155,7 +155,7 @@ aclnnStatus aclnnRandperm(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -163,12 +163,12 @@ aclnnStatus aclnnRandperm(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input out is a null pointer.</td>
+      <td>The passed-in out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The input n is less than 0.</td>
+      <td>The passed-in n is less than 0.</td>
     </tr>
     <tr>
       <td>The shape of out is not n.</td>
@@ -195,22 +195,22 @@ aclnnStatus aclnnRandperm(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the Device side-requested workspace memory.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the Device side-requested workspace, obtained by calling the first-phase API aclnnRandpermGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnRandpermGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor that contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -225,20 +225,20 @@ aclnnStatus aclnnRandperm(
 <!-- npu="950" id8 -->
 - Ascend 950PR&950DT products:
   - INT64, INT32: n does not exceed the maximum value of int32.
-  - INT8: n does not exceed 128; UINT8: n does not exceed 256; INT16: n does not exceed 32768; FLOAT16: n does not exceed 2049; BFLOAT16: n does not exceed 257; FLOAT: n does not exceed 16777217 (the output is a random permutation of 0 to n-1, and the maximum output value n-1 must be exactly representable by the output dtype).
+  - INT8: n does not exceed 128; UINT8: n does not exceed 256; INT16: n does not exceed 32768; FLOAT16: n does not exceed 2049; BFLOAT16: n does not exceed 257; FLOAT: n does not exceed 16777217 (the output is a random permutation of 0..n-1, and the maximum output value n-1 must be able to be precisely represented by the output dtype).
   - DOUBLE: If n is greater than 268000000, runtime timeout may occur. Set the timeout period using aclrtSetOpExecuteTimeOut.
 <!-- end id8 -->
 <!-- npu="A3,910b,910" id9 -->
-- Atlas A2 products, Atlas A3 products, and Atlas training products:
+- Atlas A2 products, Atlas A3 products, Atlas training products:
   - INT64, INT32: n does not exceed the maximum value of int32.
-  - INT8: n does not exceed 127; UINT8: n does not exceed 255; INT16: n does not exceed 32767. If n exceeds the preceding limits, no error is reported, but the output may not be written at all. The caller must ensure that n is within the limits.
-  - FLOAT16: n does not exceed 2049; BFLOAT16: n does not exceed 257; FLOAT: n does not exceed 16777217 (the output is a random permutation of 0 to n-1, and the maximum output value n-1 must be exactly representable by the output dtype).
+  - INT8: n does not exceed 127; UINT8: n does not exceed 255; INT16: n does not exceed 32767. When n exceeds the above limits, the API does not report an error, but the output may not be written as a whole. The caller must ensure that n is within the limits.
+  - FLOAT16: n does not exceed 2049; BFLOAT16: n does not exceed 257; FLOAT: n does not exceed 16777217 (the output is a random permutation of 0..n-1, and the maximum output value n-1 must be able to be precisely represented by the output dtype).
   - DOUBLE: If n is greater than 268000000, runtime timeout may occur. Set the timeout period using aclrtSetOpExecuteTimeOut.
 <!-- end id9 -->
 
-## Example
+## Examples
 
-The sample code below is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -267,7 +267,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, initialize resources
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -281,14 +281,14 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
@@ -301,14 +301,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output as required by the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> outShape = {8};
   void* outDeviceAddr = nullptr;
   aclTensor* out = nullptr;
@@ -320,27 +320,27 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the aclnnRandperm first-phase API
+  // Call the first-phase API of aclnnRandperm.
   ret = aclnnRandpermGetWorkspaceSize(n, seed, offset, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRandpermGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API
+  // Apply for device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnRandperm second-phase API
+  // Call the second-phase API of aclnnRandperm.
   ret = aclnnRandperm(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRandperm failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Wait for the task to complete synchronously
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify the code based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -350,10 +350,10 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
   aclDestroyTensor(out);
 
-  // 7. Release device resources
+  // 7. Release device resources.
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

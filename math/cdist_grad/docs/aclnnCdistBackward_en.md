@@ -1,6 +1,6 @@
 # aclnnCdistBackward
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:40:01.978Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:14:35.010Z pushedAt=2026-12-17T06:38:03.833Z nl=2 -->
 
 ## Applicable Products
 
@@ -40,14 +40,14 @@
   \end{aligned}
   $$
 
-  - $\mathrm{diff} = x_1 - x_2$ : variable difference
-  - $\mathrm{cdist} = \sqrt[p]{\sum (x_1 - x_2)^p}$ : $p$-norm distance
+  - $\mathrm{diff} = x_1 - x_2$: variable difference
+  - $\mathrm{cdist} = \sqrt[p]{\sum (x_1 - x_2)^p}$: $p$-norm distance
 
-  The closed-form expression above applies only when $cdist > 0$. For each supported $p$ mode, when $cdist = 0$ ($x_1$ and $x_2$ coincide for that pair), the pair's contribution to the gradient of $x_1$ is defined as 0.
+  The closed form above applies only when $cdist > 0$. For each supported $p$ mode, when $cdist = 0$ ($x_1$ and $x_2$ fully coincide at that point pair), the gradient contribution of that point pair to $x_1$ is treated as 0.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnCdistBackwardGetWorkspaceSize" API to obtain the input parameters and calculate the required workspace size according to the procedure, and then call the "aclnnCdistBackward" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnCdistBackwardGetWorkspaceSize" API to obtain the input parameters and calculate the required workspace size according to the process. Then call the "aclnnCdistBackward" API to execute the calculation.
 
 ```Cpp
 aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
@@ -92,7 +92,7 @@ aclnnStatus aclnnCdistBackward(
         <th>Data Type</th>
         <th>Data Format</th>
         <th>Dimension (shape)</th>
-        <th>Non-Contiguous Tensor</th>
+        <th>Non-contiguous Tensor</th>
       </tr></thead>
     <tbody>
       <tr>
@@ -109,34 +109,34 @@ aclnnStatus aclnnCdistBackward(
         <td>x1 (aclTensor*)</td>
         <td>Input</td>
         <td>x1 in the formula.</td>
-        <td>Data type is the same as grad.</td>
+        <td>Data type consistent with grad.</td>
         <td>FLOAT, FLOAT16, BFLOAT16</td>
         <td>ND</td>
-        <td>Dimension is the same as grad. Shape is the same as grad except the last dimension.</td>
+        <td>Dimension equal to grad. Except for the last dimension, shape consistent with grad.</td>
         <td>√</td>
       </tr>
       <tr>
         <td>x2 (aclTensor*)</td>
         <td>Input</td>
         <td>x2 in the formula.</td>
-        <td>Data type is the same as grad.</td>
+        <td>Data type consistent with grad.</td>
         <td>FLOAT, FLOAT16, BFLOAT16</td>
         <td>ND</td>
-        <td>The dimensions are the same as those of grad. The penultimate dimension is the same as the last dimension of grad. The last dimension is the same as the last dimension of x1. The remaining dimensions must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with grad.</td>
+        <td>Dimension equal to grad. The second-to-last dimension equals the last dimension of grad. The last dimension equals the last dimension of x1. The remaining dimensions must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with grad.</td>
         <td>√</td>
       </tr>
       <tr>
         <td>cdist (aclTensor*)</td>
         <td>Input</td>
         <td>cdist in the formula.</td>
-        <td>Same data type as grad.</td>
+        <td>Data type consistent with grad.</td>
         <td>FLOAT, FLOAT16, BFLOAT16</td>
         <td>ND</td>
-        <td>Same shape as grad.</td>
+        <td>Shape consistent with grad.</td>
         <td>√</td>
       </tr>
       <tr>
-        <td>p(float)</td>
+        <td>p (float)</td>
         <td>Attribute</td>
         <td>p in the formula.</td>
         <td>-</td>
@@ -146,19 +146,19 @@ aclnnStatus aclnnCdistBackward(
         <td>-</td>
       </tr>
       <tr>
-        <td>out(aclTensor*)</td>
+        <td>out (aclTensor*)</td>
         <td>Output</td>
         <td>out in the formula.</td>
-        <td>Data type is the same as grad.</td>
+        <td>Data type consistent with grad.</td>
         <td>FLOAT, FLOAT16, BFLOAT16</td>
         <td>ND</td>
-        <td>Shape is the same as x1.</td>
+        <td>Shape consistent with x1.</td>
         <td>√</td>
       </tr>
       <tr>
         <td>workspaceSize (uint64_t*)</td>
         <td>Output</td>
-        <td>Returns the workspace size to be allocated on the Device.</td>
+        <td>Returns the workspace size to be applied for on the Device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -168,7 +168,7 @@ aclnnStatus aclnnCdistBackward(
       <tr>
         <td>executor (aclOpExecutor**)</td>
         <td>Output</td>
-        <td>Returns the op executor that contains the operator computation flow.</td>
+        <td>Returns the op executor, which includes the operator calculation process.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -190,7 +190,7 @@ aclnnStatus aclnnCdistBackward(
     </colgroup>
     <thead>
       <tr>
-        <th>Error Code</th>
+        <th>Return Code</th>
         <th>Error Code</th>
         <th>Description</th>
       </tr></thead>
@@ -198,21 +198,21 @@ aclnnStatus aclnnCdistBackward(
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>grad, x1, x2, cdist, or out is a null pointer.</td>
+        <td>The passed grad, x1, x2, cdist, or out is a null pointer.</td>
       </tr>
       <tr>
         <td rowspan="9">ACLNN_ERR_PARAM_INVALID</td>
         <td rowspan="9">161002</td>
-        <td>The data type of grad, x1, x2, cdist, or out is not within the supported range.</td>
+        <td>The data type of grad, x1, x2, cdist, or out is not in the supported range.</td>
       </tr>
       <tr>
-        <td>The data types of grad, x1, x2, cdist, and out are inconsistent.</td>
+        <td>The data types of grad, x1, x2, cdist, or out are inconsistent.</td>
       </tr>
       <tr>
-        <td>The number of dimensions of grad is not within the range of 2 to 7.</td>
+        <td>The number of dimensions of grad is not in the range 2-7.</td>
       </tr>
       <tr>
-        <td>The numbers of dimensions of grad, x1, x2, cdist, and out are inconsistent.</td>
+        <td>The number of dimensions of grad, x1, x2, cdist, or out is inconsistent.</td>
       </tr>
       <tr>
         <td>The shapes of x1 and x2 do not satisfy the broadcast relationship.</td>
@@ -227,7 +227,7 @@ aclnnStatus aclnnCdistBackward(
         <td>The shape of out is inconsistent with the shape of x1.</td>
       </tr>
       <tr>
-        <td>p is NaN, or p is negative (except for the compatible value where |p+1|&lt;1e-6).</td>
+        <td>p is NaN, or p is negative (except the compatible value where |p+1|&lt;1e-6).</td>
       </tr>
     </tbody>
     </table>
@@ -251,22 +251,22 @@ aclnnStatus aclnnCdistBackward(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address allocated on the device.</td>
+        <td>Workspace memory address applied for on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Size of the workspace allocated on the device, obtained by the first-phase API aclnnCdistBackwardGetWorkspaceSize.</td>
+        <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnCdistBackwardGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>op executor, which contains the operator computation flow.</td>
+        <td>Op executor, which includes the operator calculation process.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for task execution.</td>
+        <td>Stream that specifies the task to execute.</td>
       </tr>
     </tbody>
     </table>
@@ -276,11 +276,11 @@ aclnnStatus aclnnCdistBackward(
 
 ## Constraints
 
-Defaults to a deterministic computation.
+Deterministic computation is supported by default.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -311,7 +311,7 @@ int64_t GetShapeSize(const std::vector<int64_t> &shape)
 
 int Init(int32_t deviceId, aclrtStream *stream)
 {
-    // Boilerplate for resource initialization
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -326,7 +326,7 @@ int CreateAclTensor(const std::vector<T> &hostData, const std::vector<int64_t> &
     aclDataType dataType, aclTensor **tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device memory
+    // Call aclrtMalloc to apply for device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
     // Call aclrtMemcpy to copy host-side data to device-side memory.
@@ -339,7 +339,7 @@ int CreateAclTensor(const std::vector<T> &hostData, const std::vector<int64_t> &
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call the aclCreateTensor API to create aclTensor.
     *tensor = aclCreateTensor(shape.data(),
         shape.size(),
         dataType,
@@ -354,14 +354,14 @@ int CreateAclTensor(const std::vector<T> &hostData, const std::vector<int64_t> &
 
 int main()
 {
-    // 1. (Boilerplate) Initialize device/stream. For details, see the acl API documentation.
-    // Set deviceId based on the actual device.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+    // Fill in deviceId based on your actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
     int B=5, P=7, Q=9, M=11;
-    // 2. Construct inputs and outputs. Custom construction is required based on the API.
+    // 2. Construct inputs and outputs. Customize the construction based on the API.
     std::vector<int64_t> gradShape = {B, P, Q};
     std::vector<int64_t> x1Shape = {B, P, M};
     std::vector<int64_t> x2Shape = {B, Q, M};
@@ -399,7 +399,7 @@ int main()
     ret = CreateAclTensor(cdistHostData, cdistShape, &cdistDeviceAddr, aclDataType::ACL_FLOAT, &cdist);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // Create out aclTensor.
+    // Create the out aclTensor.
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -409,7 +409,7 @@ int main()
     // Call the first-phase API of aclnnCdistBackward.
     ret = aclnnCdistBackwardGetWorkspaceSize(grad, x1, x2, cdist, p, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCdistBackwardGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+    // Apply for device memory based on the workspaceSize calculated by the first-phase API.
     void *workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -419,11 +419,11 @@ int main()
     ret = aclnnCdistBackward(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCdistBackward failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (boilerplate) Wait for the task execution to complete.
+    // 4. (Boilerplate) Synchronously wait for task execution to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value and copy the result from the device memory to the host. Modify it according to the specific API definition.
+    // 5. Obtain the output value. Copy the result from device-side memory to host side. Modify based on the specific API definition.
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(),
@@ -436,7 +436,7 @@ int main()
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release the aclTensor. Modify it according to the specific API definition.
+    // 6. Release aclTensor. Modify based on the specific API definition.
     aclDestroyTensor(x1);
     aclDestroyTensor(x2);
     aclDestroyTensor(cdist);

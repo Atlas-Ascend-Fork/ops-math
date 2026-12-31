@@ -1,11 +1,11 @@
 # aclnnLinalgQr
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:19:21.161Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:41:55.822Z pushedAt=2026-12-17T06:38:04.138Z nl=2 -->
 
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: Not supported
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - <term>Atlas A3 products</term>: Supported
@@ -45,9 +45,9 @@
              [0.0000, -0.6325]])
   ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the `aclnnLinalgQrGetWorkspaceSize` API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the `aclnnLinalgQr` API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the `aclnnLinalgQrGetWorkspaceSize` API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the `aclnnLinalgQr` API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnLinalgQrGetWorkspaceSize(
@@ -89,16 +89,16 @@ aclnnStatus aclnnLinalgQr(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension(shape)</th>
-      <th>Non-Contiguous Tensor</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Tensor A in the formula.</td>
-      <td>The shape must meet the constraints with Q and R.</td>
+      <td>A in the formula.</td>
+      <td>The shape must satisfy the constraints with Q and R.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -107,8 +107,8 @@ aclnnStatus aclnnLinalgQr(
     <tr>
       <td>mode (int64_t)</td>
       <td>Input</td>
-      <td>Controls the computation attribute of the output forms of Q and R in the formula.</td>
-      <td><ul><li>When mode is 0, the <code>reduced</code> mode is used. For input A(*, m, n), Q(*, m, k) and R(*, k, n) of reduced size are output, where k is the minimum value of m and n.</li><li>When mode is 1, the <code>complete</code> mode is used. For input A(*, m, n), Q(*, m, m) and R(*, m, n) of full size are output.</li><li>When mode is 2, the <code>r</code> mode is used. Only R(*, k, n) in the <code>reduced</code> mode is computed, where k is the minimum value of m and n, and the returned Q is an empty Tensor.</li></ul></td>
+      <td>Computation attribute that controls the output shape of Q and R in the formula.</td>
+      <td><ul><li>When mode is 0, the <code>reduced</code> mode is used. For input A(*, m, n), the output is Q(*, m, k) and R(*, k, n) of reduced size, where k is the minimum value of m and n.</li><li>When mode is 1, the <code>complete</code> mode is used. For input A(*, m, n), the output is Q(*, m, m) and R(*, m, n) of complete size.</li><li>When mode is 2, the <code>r</code> mode is used. Only R(*, k, n) in the <code>reduced</code> use case is computed, where k is the minimum value of m and n, and Q is returned as an empty Tensor.</li></ul></td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -117,27 +117,27 @@ aclnnStatus aclnnLinalgQr(
     <tr>
       <td>Q (aclTensor*)</td>
       <td>Output</td>
-      <td>Q in the formula. Orthogonal matrix output by the orthogonal decomposition.</td>
-      <td>The shape is Q(*, m, m), Q(*, m, k), or empty, where k is the minimum value of m and n, and the data format must be the same as those of <code>self</code> and R.</td>
+      <td>Q in the formula, the orthogonal matrix output of the orthogonal decomposition.</td>
+      <td>The shape is Q(*, m, m), Q(*, m, k), or empty, where k is the minimum value of m and n. The data format must match <code>self</code> and R.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
-      <td>Derived from mode</td>
+      <td>Inferred from mode</td>
       <td>√</td>
     </tr>
     <tr>
       <td>R (aclTensor*)</td>
       <td>Output</td>
-      <td>R in the formula, the upper triangular matrix output by the orthogonal decomposition.</td>
-      <td>The shape is R(*, m, n) or R(*, k, n), where k is the minimum value of m and n, and the data format must be consistent with <code>self</code> and Q.</td>
+      <td>R in the formula, the upper triangular matrix output of the orthogonal decomposition.</td>
+      <td>The shape is R(*, m, n) or R(*, k, n), where k is the minimum value of m and n. The data format must match <code>self</code> and Q.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
-      <td>Derived from mode</td>
+      <td>Inferred from mode</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize(uint64_t*)</td>
+      <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -145,9 +145,9 @@ aclnnStatus aclnnLinalgQr(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor(aclOpExecutor**)</td>
+      <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor that contains the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -178,18 +178,18 @@ aclnnStatus aclnnLinalgQr(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Null pointers exist in the input self, Q, or R.</td>
+      <td>A null pointer exists in the passed self, Q, or R.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data types and data formats of self, Q, or R are not within the supported range.</td>
+      <td>The data type or data format of self, Q, or R is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shapes of self, Q, or R do not meet the constraints.</td>
+      <td>The shape of self, Q, or R does not satisfy the constraints.</td>
     </tr>
     <tr>
-      <td>mode is not within the optional range.</td>
+      <td>mode is not within the valid range.</td>
     </tr>
   </tbody></table>
 
@@ -213,7 +213,7 @@ aclnnStatus aclnnLinalgQr(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -223,12 +223,12 @@ aclnnStatus aclnnLinalgQr(
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -241,9 +241,9 @@ aclnnStatus aclnnLinalgQr(
 
 - Deterministic computation description: `aclnnLinalgQr` defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -274,7 +274,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-  // Boilerplate, resource initialization
+  // Boilerplate, resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -291,20 +291,20 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy the host-side data to the device-side memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(
       shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
       *deviceAddr);
@@ -420,12 +420,12 @@ int main()
       stream);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Destroy the tensor.
+  // Release the Tensor.
   aclDestroyTensor(self);
   aclDestroyTensor(qOut);
   aclDestroyTensor(rOut);
 
-  // Release the device memory.
+  // Release the Device memory.
   aclrtFree(selfDeviceAddr);
   aclrtFree(qOutDeviceAddr);
   aclrtFree(rOutDeviceAddr);

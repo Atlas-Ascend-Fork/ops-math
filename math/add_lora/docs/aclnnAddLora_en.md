@@ -1,6 +1,6 @@
 # aclnnAddLora
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:42:37.601Z pushedAt=2026-11-25T07:56:49.794Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:02:39.350Z pushedAt=2026-12-17T06:38:03.702Z nl=2 -->
 
 ## Applicable Products
 
@@ -35,7 +35,7 @@
 
   1. Rearrange x according to the indices in indices, so that x corresponding to the same group of weights are placed together.
 
-  2. Iterate over each LoRA group, and perform matrix multiplication on the corresponding x and weightA respectively:
+  2. Loop through each LoRA group, and perform matrix multiplication on the corresponding x and weightA:
 
      $$
      Z1 = x_{i} \cdot weightA[i, layerIdx, :, :]
@@ -109,7 +109,7 @@ aclnnStatus aclnnAddLora(
       <td>y (aclTensor*)</td>
       <td>Input</td>
       <td>Indicates the tensor to be accumulated and updated, which is y in the formula.</td>
-      <td><ul><li>shape dimension is 2D: [B, H3], where H3 is an integer multiple of 16, and the range of H3 must support 1-131072.</li><li>The first dimension must be consistent with the first dimension of x, both denoted by `B`.</li><li>Empty tensor is not supported.</li></ul></td>
+      <td><ul><li>Shape dimension is 2D: [B, H3]. H3 is an integer multiple of 16, and the range of H3 must support 1-131072.</li><li>The first dimension needs to be consistent with the first dimension of x, both represented by `B`.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnAddLora(
       <td>x (aclTensor*)</td>
       <td>Input</td>
       <td>Indicates the input tensor before grouping, which is x in the formula.</td>
-      <td><ul><li>shape dimension is 2D: [B, H1], and H1 is an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
+      <td><ul><li>Shape dimension is 2D: [B, H1], and H1 is an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnAddLora(
       <td>weightB (aclTensor*)</td>
       <td>Input</td>
       <td>Indicates the second weight matrix for matrix multiplication, which is weightB in the formula.</td>
-      <td><ul><li>shape dimension is 4D: [W, L, H2, R]. The third dimension must be less than or equal to the second dimension of y (H2 ≤ H3), and H2 is an integer multiple of 16. The range of H2 must support 1-131072. The range of R must support 1-128, and R is an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
+      <td><ul><li>Shape dimension is 4D: [W, L, H2, R]. The third dimension must be less than or equal to the second dimension of y (H2 ≤ H3), and H2 is an integer multiple of 16. The range of H2 must support 1-131072. The range of R must support 1-128, and R is an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>FLOAT16</td>
       <td>ND, NZ</td>
       <td>4</td>
@@ -138,8 +138,8 @@ aclnnStatus aclnnAddLora(
      <tr>
       <td>indices (aclTensor*)</td>
       <td>Input</td>
-      <td>Indicates the grouping index of the input x, which is the input indices in the formula.</td>
-      <td><ul><li>shape dimension is 1D: [B].</li><li>The first dimension must be consistent with the first dimension of x and y, all denoted by `B`.</li><li>Empty tensor is not supported.</li></ul></td>
+      <td>Indicates the group index of input x, which is indices in the formula.</td>
+      <td><ul><li>Shape dimension is 1D: [B].</li><li>The first dimension needs to be consistent with the first dimension of x and y, all represented by `B`.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>INT32</td>
       <td>ND</td>
       <td>1</td>
@@ -149,7 +149,7 @@ aclnnStatus aclnnAddLora(
       <td>weightAOptional (aclTensor*)</td>
       <td>Input</td>
       <td>Indicates the first weight matrix for matrix multiplication. When it is null, the first matrix multiplication is skipped. It is weightA in the formula.</td>
-      <td><ul><li>shape dimension is 4D: [W, L, R, H1]. The first two dimensions must be consistent with the first two dimensions of `weightB`, denoted by `W` and `L`, where the range of W supports 1-32 and the range of L supports 1-32. The third dimension must be consistent with the fourth dimension of `weightB`, both denoted by `R`. The fourth dimension must be consistent with the second dimension of `x`, both denoted by `H1`, and must be an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
+      <td><ul><li>Shape dimension is 4D: [W, L, R, H1]. The first two dimensions must be consistent with the first two dimensions of `weightB`, represented by `W` and `L`, where the range of W supports 1-32 and the range of L supports 1-32. The third dimension must be consistent with the fourth dimension of `weightB`, both represented by `R`. The fourth dimension must be consistent with the second dimension of `x`, both represented by `H1`, and must be an integer multiple of 16.</li><li>Empty tensor is not supported.</li></ul></td>
       <td>FLOAT16</td>
       <td>ND, NZ</td>
       <td></td>
@@ -178,7 +178,7 @@ aclnnStatus aclnnAddLora(
     <tr>
       <td>yOffset (int64_t)</td>
       <td>Input</td>
-      <td>Indicates the offset when y is updated, which is yOffset in the formula.</td>
+      <td>Indicates the offset during y update, which is yOffset in the formula.</td>
       <td>The value must be less than the second dimension H3 of y.</td>
       <td>-</td>
       <td>-</td>
@@ -188,7 +188,7 @@ aclnnStatus aclnnAddLora(
     <tr>
       <td>ySliceSize (int64_t)</td>
       <td>Input</td>
-      <td>Indicates the range when y is updated, which is ySliceSize in the formula.</td>
+      <td>Indicates the range during y update, which is ySliceSize in the formula.</td>
       <td>The value must be less than or equal to the second dimension H3 of y.</td>
       <td>-</td>
       <td>-</td>
@@ -198,8 +198,8 @@ aclnnStatus aclnnAddLora(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, which is the output out in the formula.</td>
-      <td><ul><li>The data type of the output remains consistent with the input.</li><li>The output shape dimension is consistent with the shape dimension of the input y.</li></ul></td>
+      <td>Output tensor, which is out in the formula.</td>
+      <td><ul><li>The data type of the output remains consistent with the input.</li><li>The output shape is consistent with the shape dimension of input y.</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -245,7 +245,7 @@ aclnnStatus aclnnAddLora(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -263,7 +263,7 @@ aclnnStatus aclnnAddLora(
     <tr>
       <td rowspan="2">ACLNN_ERR_INNER_TILING_ERROR</td>
       <td rowspan="2">561002</td>
-      <td>The shape information of multiple input tensors does not match (see Parameters for details).</td>
+      <td>The shape information among multiple input tensors does not match (see Parameters for details).</td>
     </tr>
     <tr>
       <td>The shape information of the input tensor is not supported (see Parameters for details).</td>
@@ -370,7 +370,7 @@ void PrintOutResult(std::vector<int64_t>& shape, DeviceMemPtr& deviceAddr)
 
 int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
 {
-    // Boilerplate. Initialize.
+    // Boilerplate, initialize
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     initialized = true;
@@ -389,22 +389,22 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
                     DeviceMemPtr& deviceAddr, TensorPtr& tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device-side memory.
+    // Call aclrtMalloc to apply for device-side memory
     void* rawDeviceAddr = nullptr;
     auto ret = aclrtMalloc(&rawDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
     deviceAddr.reset(rawDeviceAddr);
-    // Call aclrtMemcpy to copy host-side data to the device-side memory.
+    // Call aclrtMemcpy to copy host-side data to device-side memory
     ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Compute the strides of the contiguous tensor.
+    // Compute the strides of contiguous tensors
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create aclTensor.
+    // Call aclCreateTensor to create aclTensor
     aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
                                            aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
     CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
@@ -415,7 +415,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 int main()
 {
     // 1. (Boilerplate) Initialize device/stream. See the acl API documentation.
-    // Fill in deviceId according to the actual device.
+    // Fill in deviceId according to your actual device
     int32_t deviceId = 0;
     bool initialized = false;
     bool deviceSet = false;
@@ -431,7 +431,7 @@ int main()
     auto ret = Init(deviceId, stream, initialized, deviceSet);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output. Customize the construction according to the API.
+    // 2. Construct input and output. Custom construction is required according to the API.
     int32_t batchSize = 1;
     int32_t H1 = 16;
     int32_t H2 = 16;
@@ -467,24 +467,24 @@ int main()
     TensorPtr weightAInput(nullptr, &aclDestroyTensor);
     TensorPtr out(nullptr, &aclDestroyTensor);
 
-    // Create input x.
+    // Create input x
     ret = CreateAclTensor(xHostData, xShape, aclDataType::ACL_FLOAT16, xInputDeviceAddr, xInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create input y.
+    // Create input y
     ret = CreateAclTensor(yHostData, yShape, aclDataType::ACL_FLOAT16, yInputDeviceAddr, yInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create input weightB.
+    // Create input weightB
     ret = CreateAclTensor(weightBHostData, weightBShape, aclDataType::ACL_FLOAT16, weightBInputDeviceAddr,
                           weightBInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create input indices.
+    // Create input indices
     ret = CreateAclTensor(indicesHostData, indicesShape, aclDataType::ACL_INT32, indicesInputDeviceAddr, indicesInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create input weightA.
+    // Create input weightA
     ret = CreateAclTensor(weightAHostData, weightAShape, aclDataType::ACL_FLOAT16, weightAInputDeviceAddr,
                           weightAInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create out aclTensor.
+    // Create out aclTensor
     ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT16, outDeviceAddr, out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -497,13 +497,13 @@ int main()
     uint64_t workspaceSize = 16 * 1024 * 1024;
     aclOpExecutor* executor;
 
-    // Call the first-phase API of aclnnAddLora.
+    // Call the first-phase API of aclnnAddLora
     ret = aclnnAddLoraGetWorkspaceSize(yInput.get(), xInput.get(), weightBInput.get(), indicesInput.get(),
                                        weightAInput.get(), layer_idx, scale, y_offset, y_slice_size, out.get(),
                                        &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddLoraGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-    // Allocate device memory according to the workspaceSize computed by the first-phase API.
+    // Apply for device memory according to the workspaceSize computed by the first-phase API
     DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
     if (workspaceSize > static_cast<uint64_t>(0)) {
         void* rawWorkspaceAddr = nullptr;
@@ -512,15 +512,15 @@ int main()
         workspaceAddr.reset(rawWorkspaceAddr);
     }
 
-    // Call the second-phase API of aclnnAddLora.
+    // Call the second-phase API of aclnnAddLora
     ret = aclnnAddLora(workspaceAddr.get(), workspaceSize, executor, stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddLora failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (Boilerplate) Synchronously wait for the task execution to finish.
+    // 4. (Boilerplate) Synchronously wait for the task execution to finish
     ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify it according to the specific API definition.
+    // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the API definition of the specific API.
     PrintOutResult(outShape, outDeviceAddr);
 
     return 0;

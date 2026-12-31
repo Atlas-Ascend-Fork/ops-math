@@ -1,6 +1,6 @@
 # aclnnHardtanh&aclnnInplaceHardtanh
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:13:35.431Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:05:36.821Z pushedAt=2026-12-17T06:38:03.004Z nl=2 -->
 
 ## Applicable Products
 
@@ -35,12 +35,12 @@
   x, \ otherwise \\\end{array}\end{matrix}\right.\begin{array}{l}\end{array}
   $$
 
-## Function Prototype
+## Prototype
 
 - aclnnHardtanh and aclnnInplaceHardtanh implement the same functionality. The differences are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnHardtanh: Requires creating a new output tensor object to store the computation result.
   - aclnnInplaceHardtanh: Does not require creating a new output tensor object. The computation result is stored directly in the memory of the input tensor.
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnHardtanhGetWorkspaceSize" or "aclnnInplaceHardtanhGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor containing the operator computation process, and then call "aclnnHardtanh" or "aclnnInplaceHardtanh" to execute the computation.
+- Each operator is a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnHardtanhGetWorkspaceSize" or "aclnnInplaceHardtanhGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call "aclnnHardtanh" or "aclnnInplaceHardtanh" to execute the computation.
 
 ```cpp
 aclnnStatus aclnnHardtanhGetWorkspaceSize(
@@ -92,75 +92,75 @@ aclnnStatus aclnnInplaceHardtanh(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor to be limited, that is, x in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the data type conversion rule together with the data types of clipValueMin and clipValueMax (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor to be constrained, i.e., x in the formula.</td>
+      <td><ul><li>Supports null tensor.</li><li>The data type of self and the data types of clipValueMin and clipValueMax must satisfy the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li></ul></td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">clipValueMin (aclScalar*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input scalar that limits the lower bound of self, that is, clipValueMin in the formula.</td>
-      <td class="tg-0pky">and the data type must meet the data type conversion rule together with the data type of self (see also <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>clipValueMin (aclScalar*)</td>
+      <td>Input</td>
+      <td>Input scalar that constrains the lower bound of self, i.e., clipValueMin in the formula.</td>
+      <td>The data type of clipValueMin and the data type of self must satisfy the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">clipValueMax (aclScalar*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Input scalar that limits the upper bound of self, that is, clipValueMax in the formula.</td>
-      <td class="tg-0lax">and the data type must meet the data type conversion rule together with the data type of self (see also <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0lax">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>clipValueMax (aclScalar*)</td>
+      <td>Input</td>
+      <td>Input scalar that constrains the upper bound of self, i.e., clipValueMax in the formula.</td>
+      <td>The data type of clipValueMax and the data type of self must satisfy the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">out (aclTensor*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Output tensor, which is HardTanh(x) in the formula.</td>
-      <td class="tg-0lax">Same data type as self.</td>
-      <td class="tg-0lax">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">Consistent with self</td>
-      <td class="tg-0lax">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor, i.e., HardTanh(x) in the formula.</td>
+      <td><ul><li>Supports null tensor.</li><li>The data type is the same as the data type of self.</li></ul></td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>ND</td>
+      <td>Consistent with self</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the size of the workspace to be requested on the Device side.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">(aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, which contains the operator computation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -176,29 +176,29 @@ aclnnStatus aclnnInplaceHardtanh(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Value</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">One of the input parameters self, out, clipValueMax, or clipValueMin is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>One of self, out, clipValueMax, and clipValueMin is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="4">161002</td>
-      <td class="tg-0pky">The data type of self or out is not within the supported range.</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>The data type of self or out is not in the supported range.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The data type of self is inconsistent with the type of output out.</td>
+      <td>The data type of self is inconsistent with the data type of out.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The shape of self is inconsistent with the shape of output out.</td>
+      <td>The shape of self is inconsistent with the shape of out.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The value of clipValueMin is greater than clipValueMax.</td>
+      <td>The value of clipValueMin is greater than clipValueMax.</td>
     </tr>
   </tbody>
   </table>
@@ -221,22 +221,22 @@ aclnnStatus aclnnInplaceHardtanh(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device, obtained by calling the first-phase API aclnnHardtanhGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the device side, obtained by the first-phase API aclnnHardtanhGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, containing the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -260,66 +260,65 @@ aclnnStatus aclnnInplaceHardtanh(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">selfRef (aclTensor*)</td>
-      <td class="tg-0pky">Input/Output</td>
-      <td class="tg-0pky">Input tensor to be clamped, that is, x in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the data type conversion rule with the data types of clipValueMin and clipValueMax (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0lax">The data type of clipValueMax must satisfy the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">√</td>
+      <td>selfRef (aclTensor*)</td>
+      <td>Input/Output</td>
+      <td>Input tensor to be constrained, i.e., x in the formula.</td>
+      <td><ul><li>Supports null tensor.</li><li>The data type of selfRef and the data types of clipValueMin and clipValueMax must satisfy the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li></ul></td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">clipValueMin (aclScalar*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input scalar that limits the lower bound of selfRef, that is, clipValueMin in the formula.</td>
-      <td class="tg-0pky">Its data type must conform to the conversion rule of the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>clipValueMin (aclScalar*)</td>
+      <td>Input</td>
+      <td>Input scalar that constrains the lower bound of selfRef, i.e., clipValueMin in the formula.</td>
+      <td>The data type of clipValueMin and the data type of self must satisfy the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">clipValueMax (aclScalar*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Input scalar that limits the upper bound of selfRef, that is, clipValueMax in the formula.</td>
-      <td class="tg-0lax">Its data type must conform to the conversion rule of the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0lax">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>clipValueMax (aclScalar*)</td>
+      <td>Input</td>
+      <td>Input scalar that constrains the upper bound of selfRef, i.e., clipValueMax in the formula.</td>
+      <td>The data type of clipValueMax and the data type of self must satisfy the data type conversion rule (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Size of the workspace to be allocated on the Device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">(aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, which contains the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -335,23 +334,23 @@ aclnnStatus aclnnInplaceHardtanh(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Value</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">One of the input parameters selfRef, clipValueMax, or clipValueMin is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>One of selfRef, clipValueMax, and clipValueMin is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="2">161002</td>
-      <td class="tg-0pky">The data type of selfRef is not within the supported range.</td>
+      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="2">161002</td>
+      <td>The data type of selfRef is not in the supported range.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The value of clipValueMin is greater than clipValueMax.</td>
+      <td>The value of clipValueMin is greater than clipValueMax.</td>
     </tr>
   </tbody>
   </table>
@@ -375,22 +374,22 @@ aclnnStatus aclnnInplaceHardtanh(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device.</td>
+      <td>Workspace memory address allocated on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace requested on the Device, obtained by the first-phase API aclnnInplaceHardtanhGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the device side, obtained by the first-phase API aclnnInplaceHardtanhGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, containing the operator computation process.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -402,11 +401,11 @@ aclnnStatus aclnnInplaceHardtanh(
 ## Constraints
 
 - Deterministic computation:
-  - aclnnHardtanh and aclnnInplaceHardtanh default to a deterministic implementation.
+  - aclnnHardtanh&aclnnInplaceHardtanh defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <iostream>
@@ -435,7 +434,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -452,34 +451,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Device/stream initialization. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as required.
+  // Handle check as needed.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -492,22 +491,22 @@ int main() {
   std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
   float clipValueMinValue = 1.2f;
   float clipValueMaxValue = 2.4f;
-  // Create the self aclTensor.
+  // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the clipValueMin aclScalar.
+  // Create clipValueMin aclScalar.
   clipValueMin = aclCreateScalar(&clipValueMinValue, aclDataType::ACL_FLOAT);
   CHECK_RET(clipValueMin != nullptr, return ret);
-  // Create the clipValueMax aclScalar.
+  // Create clipValueMax aclScalar.
   clipValueMax = aclCreateScalar(&clipValueMaxValue, aclDataType::ACL_FLOAT);
   CHECK_RET(clipValueMax != nullptr, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // aclnnHardtanh API call example
+  // aclnnHardtanh API call example.
   // 3. Call the CANN operator library API.
-  // Call the first-phase API aclnnHardtanh.
+  // Call the aclnnHardtanh first-phase API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   ret = aclnnHardtanhGetWorkspaceSize(self, clipValueMin, clipValueMax, out, &workspaceSize, &executor);
@@ -518,15 +517,15 @@ int main() {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
   }
-  // Call the second-phase API aclnnHardtanh.
+  // Call the aclnnHardtanh second-phase API.
   ret = aclnnHardtanh(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnHardtanh failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Wait synchronously for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for task execution to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device side to the host side. Modify the code according to the specific API definition.
+  // 5. Obtain the output value. Copy the result from device-side memory to the host side. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(float),
@@ -536,29 +535,29 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // aclnnInplaceHardtanh API call example
+  // aclnnInplaceHardtanh API call example.
   // 3. Call the CANN operator library API.
   LOG_PRINT("\ntest aclnnInplaceHardtanh\n");
-  // Call the first-phase API of aclnnInplaceHardtanh.
+  // Call the aclnnInplaceHardtanh first-phase API.
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
   ret = aclnnInplaceHardtanhGetWorkspaceSize(self, clipValueMin, clipValueMax, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceHardtanhGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
   }
-  // Call the second-phase API of aclnnInplaceHardtanh.
+  // Call the aclnnInplaceHardtanh second-phase API.
   ret = aclnnInplaceHardtanh(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceHardtanh failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronously wait for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for task execution to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify the code based on the specific API definition.
+  // 5. Obtain the output value. Copy the result from device-side memory to the host side. Modify based on the specific API definition.
   size = GetShapeSize(outShape);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr, size * sizeof(float),
                     ACL_MEMCPY_DEVICE_TO_HOST);
@@ -567,13 +566,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(clipValueMin);
   aclDestroyScalar(clipValueMax);
   aclDestroyTensor(out);
 
-  // 7. Release the device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

@@ -1,6 +1,6 @@
 # aclnnSinkhorn
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:14:07.304Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:57:29.721Z pushedAt=2026-12-17T06:38:04.302Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,9 +25,7 @@
 
 ## Function
 
-- Interface function:
-
-  Computes the Sinkhorn optimal transport plan, which can be used for expert routing in MoE models.
+- Description: Computes the Sinkhorn optimal transport plan, which can be used for expert routing in MoE models.
 
 - Formula:
 
@@ -38,7 +36,7 @@
   **Input**:
 
   - cost(R, C): 2D cost matrix
-  - tol: convergence tolerance
+  - tol: error
 
   **Initialization**:
 
@@ -60,7 +58,7 @@
   d1_old = d1
   $$
 
-  Until the following condition is satisfied:
+  Until:
 
   $$
   error <= tol
@@ -72,9 +70,9 @@
   p = d1 * cost * d0.unsqueeze(1)
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator is called through a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnSinkhornGetWorkspaceSize" API to obtain the workspace size required for computation and the executor containing the operator computation flow, and then call the "aclnnSinkhorn" API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnSinkhornGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnSinkhorn" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnSinkhornGetWorkspaceSize(
@@ -112,18 +110,18 @@ aclnnStatus aclnnSinkhorn(
       <th>Parameter</th>
       <th>Input/Output</th>
       <th>Description</th>
-      <th>Usage</th>
+      <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension (Shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>cost (const aclTensor*)</td>
       <td>Input</td>
-      <td>The cost tensor, i.e., <code>cost</code> in the formula.</td>
-      <td><ul><li>Empty tensors are supported.</li><li>The recommended value range is [0,1]; values outside this range are still computed and may produce Inf or NaN.</li><li>2D matrix with no fixed row limit (on Ascend 950PR&950DT products the row count is limited by the UB capacity when the number of columns is less than 16; see Constraints), up to 4096 columns, and up to UINT32_MAX total elements.</li></ul></td>
+      <td>Indicates the cost tensor, which is <code>cost</code> in the formula.</td>
+      <td><ul><li>Supports null tensors.</li><li>Recommended value range is [0,1]. Out-of-domain values still participate in computation and may produce Inf or NaN.</li><li>Two-dimensional matrix. The number of rows has no fixed upper limit. The number of columns does not exceed 4096. The total number of elements does not exceed UINT32_MAX.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -131,10 +129,10 @@ aclnnStatus aclnnSinkhorn(
     </tr>
     <tr>
       <td>tol (const aclScalar*)</td>
-      <td>Optional input</td>
-      <td>The convergence tolerance for Sinkhorn computation, i.e., <code>tol</code> in the formula.</td>
-      <td><ul><li>If a null pointer is passed, tol defaults to 0.0001.</li><li>All FLOAT values are supported; NaN, ±Inf, and negative values participate in the termination determination according to floating-point comparison semantics.</li></ul></td>
-      <td>Scalar types convertible to FLOAT</td>
+      <td>Optional Input</td>
+      <td>Indicates the error for computing Sinkhorn, which is <code>tol</code> in the formula.</td>
+      <td><ul><li>Uses the default value 0.0001 when a null pointer is passed in.</li><li>Supports all FLOAT values. NaN, ±Inf, and negative values participate in termination judgment according to floating-point comparison semantics.</li></ul></td>
+      <td>Scalar type convertible to FLOAT</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -142,8 +140,8 @@ aclnnStatus aclnnSinkhorn(
     <tr>
       <td>p (aclTensor*)</td>
       <td>Output</td>
-      <td>The optimal transport tensor, i.e., <code>p</code> in the formula.</td>
-      <td><ul><li>Empty tensors are supported.</li><li>Shape must be the same as cost.</li><li>When cost is FLOAT, p must be FLOAT and contiguous; when cost is FLOAT16/BFLOAT16, p supports FLOAT, FLOAT16, or BFLOAT16.</li></ul></td>
+      <td>Indicates the optimal transport tensor, which is <code>p</code> in the formula.</td>
+      <td><ul><li>Supports null tensors.</li><li>The shape is consistent with cost.</li><li>When cost is FLOAT, p must be FLOAT and continuous. When cost is FLOAT16/BFLOAT16, p supports FLOAT, FLOAT16, or BFLOAT16.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -171,13 +169,13 @@ aclnnStatus aclnnSinkhorn(
     </tr>
   </tbody></table>
 
-  > <sup>1</sup> Non-contiguous p is not supported when cost is a non-empty FLOAT tensor; non-contiguous p is supported when cost is FLOAT16/BFLOAT16 or when the tensor is empty.
+  > <sup>1</sup> When cost is non-null FLOAT, non-contiguous p is not supported. When cost is FLOAT16/BFLOAT16 or a null tensor, valid non-contiguous p is supported.
 
-- **Return Value**:
+- **Return value**:
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
-  The first-phase API performs input parameter validation and reports an error in the following scenarios:
+  The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
   <table style="table-layout: fixed; width: 1152px"><colgroup>
   <col style="width: 301px">
@@ -186,7 +184,7 @@ aclnnStatus aclnnSinkhorn(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Value</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -194,7 +192,7 @@ aclnnStatus aclnnSinkhorn(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>cost, p, workspaceSize, or executor is a null pointer.</td>
+      <td>The passed-in cost, p, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
@@ -205,13 +203,13 @@ aclnnStatus aclnnSinkhorn(
       <td>cost is FLOAT, but p is not FLOAT.</td>
     </tr>
     <tr>
-      <td>The shape of cost is not 2-dimensional, a dimension of cost is negative, the number of columns exceeds 4096, or the total number of elements exceeds UINT32_MAX.</td>
+      <td>The shape of cost is not two-dimensional, the dimension of cost is negative, the number of columns exceeds 4096, or the total number of elements exceeds UINT32_MAX.</td>
     </tr>
     <tr>
       <td>The shapes of cost and p are inconsistent.</td>
     </tr>
     <tr>
-      <td>cost is non-empty and FLOAT, and p is a non-contiguous tensor.</td>
+      <td>Non-null cost is FLOAT and p is a non-contiguous tensor.</td>
     </tr>
     <tr>
       <td>The data format of cost or p is not ND.</td>
@@ -219,7 +217,7 @@ aclnnStatus aclnnSinkhorn(
     <tr>
       <td>ACLNN_ERR_INNER_NULLPTR</td>
       <td>561000</td>
-      <td>An internal error occurred. Contact technical support with the complete logs.</td>
+      <td>An internal error occurs. Contact technical support with the complete logs.</td>
     </tr>
   </tbody>
   </table>
@@ -243,49 +241,47 @@ aclnnStatus aclnnSinkhorn(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnSinkhornGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnSinkhornGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for task execution.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
-- **Return Value**:
+- **Return value**:
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
-- Determinism: aclnnSinkhorn uses a deterministic implementation by default.
+- Determinism: aclnnSinkhorn defaults to a deterministic implementation.
 
-- Convergence guard: at most 10000 iterations are performed internally. If the error has not converged to `tol` within 10000 iterations, the computation stops and the state of the 10000th iteration is returned as the output.
+- Convergence protection: The internal iteration runs at most 10,000 times. If the error does not converge to `tol` within 10,000 times, the computation stops and ends normally with the state of the 10,000th iteration as the output result.
 
-- Special value termination: `!(error > tol)` is strictly used; NaN comparison terminates the iteration, while `+Inf` compared with a finite tol continues the iteration and is ultimately still protected by the 10000-iteration upper limit.
+- Special value termination: Strictly uses `!(error > tol)`. NaN comparison terminates. `+Inf` compared with a finite tol continues iterating, and is ultimately still protected by the 10,000-time upper limit.
 
-- Empty tensor: when R or C is 0, the call succeeds with workspaceSize of 0.
+- Null tensor: When R or C is 0, success is returned and workspaceSize is 0.
 
-- Numerical range: `[0,1]` is the recommended domain only. Values outside this range are still computed and may produce Inf or NaN.
+- Value range: `[0,1]` is only a recommended domain. Out-of-domain values still participate in computation and may produce Inf or NaN.
 
-- Row limit for narrow matrices (Ascend 950PR&950DT products only): when the number of columns of cost is less than 16, each vector core keeps all of its assigned rows in UB, so the UB usage of these rows must not exceed the UB capacity. Otherwise the call fails with an error and the kernel is not launched. The UB usage depends on the data type and the number of columns. For example, with a UB capacity of 253952 bytes and 8 columns, the row limit is about 3648 × the number of vector cores for FLOAT, and about 1856 × the number of vector cores when both cost and p are FLOAT16/BFLOAT16.
+## Examples
 
-## Example
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-The sample code is as follows, for reference only. For the detailed compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
-
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -341,13 +337,13 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. Device/stream initialization
+  // 1. Initialize the device/stream.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the inputs and output
+  // 2. Construct the input and output.
   std::vector<int64_t> costShape = {3, 2};
   std::vector<int64_t> pShape = {3, 2};
   void* costDeviceAddr = nullptr;
@@ -369,7 +365,7 @@ int main() {
   tol = aclCreateScalar(&tolValue, aclDataType::ACL_FLOAT);
   CHECK_RET(tol != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return -1);
 
-  // 3. Call the CANN operator library API
+  // 3. Call the CANN operator library API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   ret = aclnnSinkhornGetWorkspaceSize(cost, tol, p, &workspaceSize, &executor);
@@ -382,11 +378,11 @@ int main() {
   ret = aclnnSinkhorn(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSinkhorn failed. ERROR: %d\n", ret); return ret);
 
-  // 4. Synchronously wait for the task execution to complete
+  // 4. Synchronize and wait for the task to end.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value
+  // 5. Obtain the output value.
   auto size = GetShapeSize(pShape);
   std::vector<float> pData(size, 0);
   ret = aclrtMemcpy(pData.data(), pData.size() * sizeof(pData[0]), pDeviceAddr,
@@ -396,7 +392,7 @@ int main() {
     LOG_PRINT("p result[%ld] is: %e\n", i, pData[i]);
   }
 
-  // 6. Release the resources
+  // 6. Release resources.
   aclDestroyTensor(cost);
   aclDestroyTensor(p);
   aclDestroyScalar(tol);

@@ -1,6 +1,6 @@
 # aclnnFrac&aclnnInplaceFrac
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:20:27.275Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:59:45.366Z pushedAt=2026-12-17T06:38:04.328Z nl=2 -->
 
 ## Applicable Products
 
@@ -35,9 +35,9 @@
 
   Where $sgn(\cdot)$ is the sign function, which extracts the sign of $input_{i}$.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnFracGetWorkspaceSize" or "aclnnInplaceFracGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the computation flow of the operator, and then call "aclnnFrac" or "aclnnInplaceFrac" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnFracGetWorkspaceSize" or "aclnnInplaceFracGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnFrac" or "aclnnInplaceFrac" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnFracGetWorkspaceSize(
@@ -90,17 +90,17 @@ aclnnStatus aclnnInplaceFrac(
       <th>Input/Output</th>
       <th>Description</th>
       <th>Instruction</th>
-      <th>data type</th>
-      <th>data format</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
       <th>Dimension (shape)</th>
-      <th>non-contiguous tensor</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>input (aclTensor*)</td>
       <td>Input</td>
       <td>The input in the formula.</td>
-      <td>The shape must be the same as that of out.</td>
+      <td>The shape needs to be consistent with out.</td>
       <td>FLOAT16, FLOAT, UINT8, INT8, INT16, INT32, INT64, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnInplaceFrac(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>The out in the formula.</td>
-      <td>The data type must be the same as input. The shape must be the same as input.</td>
+      <td>The data type needs to be consistent with input. The shape needs to be consistent with input.</td>
       <td>FLOAT16, FLOAT, UINT8, INT8, INT16, INT32, INT64, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnInplaceFrac(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnInplaceFrac(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnInplaceFrac(
   </tbody></table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: Does not support the BFLOAT16 data type.
   <!-- end id7 -->
 
 - **Return value**
@@ -163,7 +163,7 @@ aclnnStatus aclnnInplaceFrac(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input or out is a null pointer.</td>
+      <td>The passed-in input or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
@@ -201,22 +201,22 @@ aclnnStatus aclnnInplaceFrac(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address allocated on the Device side.</td>
+        <td>The workspace memory address applied for on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Size of the workspace allocated on the Device side, obtained by calling the first-phase API aclnnFracGetWorkspaceSize.</td>
+        <td>The workspace size applied for on the Device side, obtained by the first-phase API aclnnFracGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>Executor of the op, containing the operator computation flow.</td>
+        <td>The op executor, which includes the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing tasks.</td>
+        <td>The Stream specifying the task to execute.</td>
       </tr>
     </tbody>
     </table>
@@ -247,14 +247,14 @@ aclnnStatus aclnnInplaceFrac(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>inputRef (aclTensor*)</td>
-      <td>Input</td>
-      <td>Input tensor for the frac computation.</td>
+      <td>Input/Output</td>
+      <td>The input tensor for the frac computation. The computation result is written back to this tensor in place.</td>
       <td>-</td>
       <td>FLOAT16, FLOAT, UINT8, INT8, INT16, INT32, INT64, BFLOAT16</td>
       <td>ND</td>
@@ -264,7 +264,7 @@ aclnnStatus aclnnInplaceFrac(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -274,7 +274,7 @@ aclnnStatus aclnnInplaceFrac(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -284,7 +284,7 @@ aclnnStatus aclnnInplaceFrac(
   </tbody></table>
 
   <!-- npu="910" id8 -->
-  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: Does not support the BFLOAT16 data type.
   <!-- end id8 -->
 
 - **Return value**
@@ -308,15 +308,15 @@ aclnnStatus aclnnInplaceFrac(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The inputRef is a null pointer.</td>
+      <td>The passed-in inputRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type of inputRef is out of the supported range.</td>
+      <td>The data type of inputRef is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of inputRef is greater than 8.</td>
+      <td>The dimension of inputRef is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -340,22 +340,22 @@ aclnnStatus aclnnInplaceFrac(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address allocated on the Device side.</td>
+        <td>The workspace memory address applied for on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceFracGetWorkspaceSize.</td>
+        <td>The workspace size applied for on the Device side, obtained by the first-phase API aclnnInplaceFracGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>Executor of the op, containing the operator computation process.</td>
+        <td>The op executor, which includes the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing tasks.</td>
+        <td>The Stream specifying the task to execute.</td>
       </tr>
     </tbody>
     </table>
@@ -369,9 +369,9 @@ aclnnStatus aclnnInplaceFrac(
 - Deterministic computation:
   - aclnnFrac&aclnnInplaceFrac default to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -400,7 +400,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -414,36 +414,36 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device side.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as needed.
+  // Handle check based on your own needs.
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -459,28 +459,28 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // aclnnFrac API call example
+  // aclnnFrac API call example.
   // 3. Call the CANN operator library API.
-  // Call the first-phase API of aclnnFrac.
+  // Call the aclnnFrac first-phase API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   ret = aclnnFracGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnFracGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnFrac.
+  // Call the aclnnFrac second-phase API.
   ret = aclnnFrac(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnFrac failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, copy the result from the device side to the host side, and modify it based on the specific API definition.
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -490,29 +490,29 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // aclnnInplace API call example
+  // aclnnInplace API call example.
   LOG_PRINT("\ntest aclnnInplaceFrac\n");
   // 3. Call the CANN operator library API.
-  // Call the first-phase API of aclnnInplaceFrac.
+  // Call the aclnnInplaceFrac first-phase API.
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
   ret = aclnnInplaceFracGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFracGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API.
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API aclnnInplaceFrac.
+  // Call the aclnnInplaceFrac second-phase API.
   ret = aclnnInplaceFrac(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFrac failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to the host. Modify the code based on the specific API definition.
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify based on the specific API definition.
   size = GetShapeSize(outShape);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
@@ -521,11 +521,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify the code based on the specific API definition.
+  // 6. Release aclTensor. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

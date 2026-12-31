@@ -1,15 +1,15 @@
 # Compile and Run Samples
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:50:48.713Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:19:24.569Z pushedAt=2026-12-17T06:38:03.186Z nl=2 -->
 
 ## Prerequisites
 
 - To compile and execute operator APIs, ensure that the basic environment is set up, including the driver, firmware, CANN software package, and ops package.
-- For details about the operator API invocation process and compilation and running operations, see "Single Operator Invocation > Single Operator API Execution > Example Code for Calling aclnn APIs" in [*App Development (C&C++)*](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/others/acldevg/aclcppdevg_000006.html).
+- For details about the calling procedure of the operator API and the compilation and running operations, see the "Single-Operator Invocation > Single-Operator API Execution > Sample Code for Calling aclnn APIs" section in [*Application Development (C&C++)*](https://hiascend.com/en/document/redirect/CannCommunityadevguide).
 
 ## Preparations Before Compilation
 
-This chapter uses as an example the case where the development and running environments are co-located, that is, the machine with an AI processor serves as both the development environment and the running environment. In this case, code development and code running are performed on the same machine. The **Abs operator** is used as an example here. The invocation logic, process, and build script of other operators are similar to those of the Abs operator. Modify the API invocation script (\*.cpp) and the build script (CMakeLists) as required.
+This chapter uses as an example the case where the development and running environments are co-located, that is, the machine with an AI processor serves as both the development environment and the running environment. In this case, code development and code running are performed on the same machine. The **Abs operator** is used as an example here. The invocation logic, process, and build script of other operators are similar to those of the Abs operator. Modify the API invocation script (\*.cpp) and the build script (CMakeLists.txt) as required.
 
 - **Sample Code**
 
@@ -31,16 +31,16 @@ This chapter uses as an example the case where the development and running envir
     # Compile options
     add_compile_options(-std=c++11)
 
-    # Set the compilation options.
+    # Set the compile options.
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY  "./bin")
     set(CMAKE_CXX_FLAGS_DEBUG "-fPIC -O0 -g -Wall")
     set(CMAKE_CXX_FLAGS_RELEASE "-fPIC -O2 -Wall")
 
-    # Set the executable file name (for example, opapi_test) and specify the directory where the *.cpp file of the operator to be run is located.
+    # Set the executable file name (for example, opapi_test) and specify the directory where the operator file *.cpp to be run is located.
     add_executable(opapi_test
                    test_abs.cpp)
 
-    # Set ASCEND_PATH (directory of the CANN software package, modify it based on the actual path) and INCLUDE_BASE_DIR (directory of header files).
+    # Set ASCEND_PATH (the CANN software package directory; modify it according to the actual path) and INCLUDE_BASE_DIR (the header file directory).
     if(NOT "$ENV{ASCEND_CUSTOM_PATH}" STREQUAL "")
         set(ASCEND_PATH $ENV{ASCEND_CUSTOM_PATH})
     else()
@@ -52,27 +52,27 @@ This chapter uses as an example the case where the development and running envir
         ${INCLUDE_BASE_DIR}/aclnn
     )
 
-    # Set the paths of the libraries to be linked.
+    # Set the library file path for linking.
     target_link_libraries(opapi_test PRIVATE
                           ${ASCEND_PATH}/lib64/libascendcl.so
                           ${ASCEND_PATH}/lib64/libnnopbase.so
                           ${ASCEND_PATH}/lib64/libopapi_math.so)
 
-    # The executable file is stored in the bin directory under the directory where the CMakeLists file resides.
+    # The executable file is in the bin directory under the directory where the CMakeLists file is located.
     install(TARGETS opapi_test DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
     ```
 
     Operators that integrate collective communication with MatMul computation and parallelism are collectively referred to as communication-computation fusion operators (MC2 operators for short), including AllGatherMatmul, AlltoAllAllGatherBatchMatMul, BatchMatMulReduceScatterAlltoAll, MatmulAllReduce, MatmulAllReduceAddRmsNorm, MatmulReduceScatter, and others. When calling APIs of such operators, multi-threading and HCCL (Huawei Collective Communication Library) are typically involved. Therefore, the CMake file must additionally import the following content; otherwise, compilation will fail.
 
   ```cmake
-  # Set the paths of the libraries to be linked.
+  # Set the library file path for linking.
   find_package(Threads REQUIRED)
   target_link_libraries(opapi_test PRIVATE
                         ${ASCEND_PATH}/lib64/libascendcl.so
                         ${ASCEND_PATH}/lib64/libnnopbase.so
                         ${ASCEND_PATH}/lib64/libopapi_math.so
-                        ${ASCEND_PATH}/lib64/libhccl.so      # Collective communication library file
-                        ${CMAKE_THREAD_LIBS_INIT})           # Library file on which multithreading depends
+                        ${ASCEND_PATH}/lib64/libhccl.so      # Collective communication library file.
+                        ${CMAKE_THREAD_LIBS_INIT})           # Library file that multithreading depends on.
   ```
 
   Here, "find_package(Threads REQUIRED)" is a CMake command for locating the thread library, which automatically links the header files that the thread library depends on or the indirectly dependent library files.
@@ -88,7 +88,7 @@ This chapter uses as an example the case where the development and running envir
         source ${INSTALL_DIR}/set_env.sh
         ```
 
-     Where ${INSTALL_DIR} is the storage path of the CANN software after installation. Replace it with the actual path as needed.
+     Where `${INSTALL_DIR}` is the storage path of the CANN software after installation. Replace it with the actual path as needed.
 
   3. Compile and run.
 
@@ -137,7 +137,7 @@ This chapter uses as an example the case where the development and running envir
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAbsGetWorkspaceSize failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
         ```
 
-        The following is an example of obtaining error information for the preceding null pointer construction problem:
+        The following is an example of obtaining error information for the null pointer construction problem above:
 
         ```bash
         aclnnAbsGetWorkspaceSize failed. ERROR: 161001

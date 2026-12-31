@@ -1,6 +1,6 @@
 # aclnnInplaceFillTensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:18:47.019Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:08:40.072Z pushedAt=2026-12-17T06:38:03.043Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,9 +27,9 @@
 
 Fills the selfRef tensor with value, where value is a tensor.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call "aclnnInplaceFillTensorGetWorkspaceSize" to obtain the workspace size required for the computation and the executor containing the operator computation process, and then call "aclnnInplaceFillTensor" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnInplaceFillTensorGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call the "aclnnInplaceFillTensor" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnInplaceFillTensorGetWorkspaceSize(
@@ -76,27 +76,27 @@ aclnnStatus aclnnInplaceFillTensor(
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>Input/output tensor.</td>
-      <td>Empty tensors are supported. When selfRef is an empty tensor, the API returns success directly without launching the computation.</td>
+      <td>Input and output tensor.</td>
+      <td>-</td>
       <td>FLOAT, FLOAT16, UINT8, INT8, INT16, INT32, INT64, DOUBLE, COMPLEX64, COMPLEX128, BOOL, BFLOAT16, UINT16, UINT32, UINT64, FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, HIFLOAT8</td>
       <td>ND</td>
-      <td>8 or more dimensions are not supported.</td>
+      <td>Dimensions greater than 8 are not supported.</td>
       <td>√</td>
     </tr>
     <tr>
       <td>value (aclTensor*)</td>
       <td>Input</td>
       <td>Specifies the tensor value used to fill selfRef.</td>
-      <td>The data type must be convertible to the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>). Empty tensors are not supported: value must be a 0D tensor or a 1D tensor with size=1.</td>
-      <td>Convertible to the data type of selfRef</td>
-      <td>ND</td>
-      <td>0D or 1D with size=1</td>
+      <td>The data type must be convertible to the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>Data type convertible to selfRef</td>
+      <td>-</td>
+      <td>0D/1D with size=1</td>
       <td>-</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnInplaceFillTensor(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -117,12 +117,12 @@ aclnnStatus aclnnInplaceFillTensor(
   </table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data types BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, and HIFLOAT8 are not supported.
+  - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type does not support BFLOAT16, FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, HIFLOAT8.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: The data types FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, and HIFLOAT8 are not supported.
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: The data type does not support FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, HIFLOAT8.
   <!-- end id8 -->
-  - For CANN 9.0.0, the data types FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, and HIFLOAT8 are not supported for selfRef.
+  - For CANN 9.0.0, selfRef is not supported when its data type is FLOAT8_E4M3FN, FLOAT8_E5M2, FLOAT8_E8M0, or HIFLOAT8.
 
 - **Return Value**
 
@@ -137,36 +137,36 @@ aclnnStatus aclnnInplaceFillTensor(
   <thead>
     <tr>
       <th>Return Code</th>
-      <th>Error Code</th>
+      <th>Code Value</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_NULLPTR</td>
       <td rowspan="2">161001</td>
-      <td>The parameter selfRef is a null pointer.</td>
+      <td>The selfRef parameter is a null pointer.</td>
     </tr>
     <tr>
-      <td>The parameter value is a null pointer.</td>
+      <td>The value parameter is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of the parameter selfRef is not supported.</td>
+      <td>The data type of the selfRef parameter is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of the parameter value is greater than 1.</td>
+      <td>The data dimension of the value parameter is greater than 1.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of the parameter value is 1, but size!=1.</td>
+      <td>The data dimension of the value parameter is 1, but size != 1.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of the parameter selfRef is greater than 8.</td>
+      <td>The dimension of the selfRef parameter is greater than 8.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_INNER_NULLPTR</td>
       <td>561103</td>
-      <td>Operator execution fails or variable initialization fails.</td>
+      <td>The operator execution failed or variable initialization failed.</td>
     </tr>
   </tbody>
   </table>
@@ -190,22 +190,22 @@ aclnnStatus aclnnInplaceFillTensor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by calling the first-phase API aclnnInplaceFillTensorGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnInplaceFillTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -219,9 +219,9 @@ aclnnStatus aclnnInplaceFillTensor(
 - Deterministic computation:
   - aclnnInplaceFillTensor defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <iostream>
@@ -250,7 +250,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -264,34 +264,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** value) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to apply for device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to the device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous value.
+  // Compute the strides of the contiguous value
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *value = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the acl API reference.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. You need to customize them based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfRefShape = {2, 2};
   std::vector<int64_t> valueShape = {1};
   void* selfRefDeviceAddr = nullptr;
@@ -300,21 +300,21 @@ int main() {
   aclTensor* value = nullptr;
   std::vector<float> selfRefHostData = {0, 1, 2, 3};
   std::vector<float> valueHostData = {1};
-  // Create the selfRef aclTensor.
+  // Create the selfRef aclTensor
   ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the value aclTensor.
+  // Create the value aclTensor
   ret = CreateAclTensor(valueHostData, valueShape, &valueDeviceAddr, aclDataType::ACL_FLOAT, &value);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnInplaceFillTensor
   ret = aclnnInplaceFillTensorGetWorkspaceSize(selfRef, value, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFillTensorGetWorkspaceSize failed. ERROR: %d\n", ret);
             return ret);
-  // Allocate Device memory based on the workspaceSize calculated by the first-phase API
+  // Apply for device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -324,11 +324,11 @@ int main() {
   ret = aclnnInplaceFillTensor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFillTensor failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the Device side to the Host side. Modify the code based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(selfRefShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfRefDeviceAddr,
@@ -338,11 +338,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(selfRef);
   aclDestroyTensor(value);
 
-  // 7. Release Device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfRefDeviceAddr);
   aclrtFree(valueDeviceAddr);
   if (workspaceSize > 0) {

@@ -1,6 +1,6 @@
 # aclnnClampMin
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:10:07.985Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:04:19.841Z pushedAt=2026-12-17T06:38:02.988Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,9 +33,9 @@
   {y}_{i} = max({{x}_{i}},{min\_value}_{i})
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnClampMinGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor containing the operator computation process, and then call the "aclnnClampMin" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnClampMinGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call the "aclnnClampMin" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnClampMinGetWorkspaceSize(
@@ -70,65 +70,65 @@ aclnnStatus aclnnClampMin(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Shape</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor, indicating the tensor to be clamped, that is, x<sub>i</sub> in the formula.</td>
-      <td class="tg-0pky">The data type must meet the data type conversion rule together with the data type of max (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor to be clamped, that is, x<sub>i</sub> in the formula.</td>
+      <td><ul><li>Supports null tensor.</li><li>The data type of self and the data type of clipValueMin must satisfy the data type conversion rules (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li></ul></td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">clipValueMin (aclScalar*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input scalar, indicating the lower bound of self, that is, min<sub>i</sub> in the formula.</td>
-      <td class="tg-0pky">The data type must satisfy the data type conversion rules with the data type of self (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, BOOL</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>clipValueMin (aclScalar*)</td>
+      <td>Input</td>
+      <td>Input scalar that clamps the lower bound of self, that is, min<sub>i</sub> in the formula.</td>
+      <td>The data type of clipValueMin and the data type of self must satisfy the data type conversion rules (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16, BOOL</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">out (aclTensor*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Output tensor, that is, out<sub>i</sub> in the formula.</td>
-      <td class="tg-0lax">The data type must be a data type to which self and clipValueMin can be converted.</td>
-      <td class="tg-0lax">FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">Consistent with self.</td>
-      <td class="tg-0lax">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor, that is, out<sub>i</sub> in the formula.</td>
+      <td><ul><li>Supports null tensor.</li><li>The data type must be a data type to which self and clipValueMin can be converted.</li></ul></td>
+      <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BFLOAT16</td>
+      <td>ND</td>
+      <td>Consistent with self</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be allocated on the Device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">(aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, which contains the operator computation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -138,7 +138,7 @@ aclnnStatus aclnnClampMin(
     - The data type of clipValueMin does not support BFLOAT16.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: self and out do not support the BOOL data type.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The data types of self and out do not support BOOL.
   <!-- end id8 -->
 
 - **Return value**
@@ -153,27 +153,30 @@ aclnnStatus aclnnClampMin(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Values</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">Either self or out is a null pointer, and clipValueMin is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>Either self or out is a null pointer, or clipValueMin is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky">161002</td>
-      <td class="tg-0pky">The data type and data format of self and out are out of the supported range.</td>
+      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="2">161002</td>
+      <td>The data type or data format of self or out is not in the supported range.</td>
+    </tr>
+    <tr>
+      <td>The shape of self is inconsistent with that of out.</td>
     </tr>
   </tbody>
   </table>
 
 ## aclnnClampMin
 
-- **Parameters**
+- **Parameters:**
   <table style="table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 184px">
   <col style="width: 134px">
@@ -189,22 +192,22 @@ aclnnStatus aclnnClampMin(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size on the Device side, obtained by the first-phase API aclnnClampMinGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnClampMinGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the computation flow of the operator.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -218,11 +221,11 @@ aclnnStatus aclnnClampMin(
 - Deterministic computation:
   - aclnnClampMin defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -266,7 +269,7 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device-side memory.
+    // Call aclrtMalloc to apply for device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
@@ -280,7 +283,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call the aclCreateTensor API to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
@@ -329,12 +332,12 @@ void ReleaseDevice(
 }
 
 int main() {
-    // 1. Boilerplate: device/stream initialization. See
-    // Set deviceId based on the actual device.
+    // 1. Boilerplate: initialize device/stream. For details, see
+    // Fill in deviceId based on the actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Handle the check as needed.
+    // Handle check based on your own needs.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
     // 2. Construct the input and output based on the API definition.
     std::vector<int64_t> shape = {4, 2};
@@ -348,25 +351,25 @@ int main() {
     ret = PrepareInputAndOutput(shape, &selfDeviceAddr, &self, &min, &outDeviceAddr, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Replace it with the specific API.
+    // 3. Call the CANN operator library API. Modify it to the specific API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // Call the first-phase API aclnnClampMin.
+    // Call the first-phase API of aclnnClampMin.
     ret = aclnnClampMinGetWorkspaceSize(self, min, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnClampMinGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize computed by the first-phase API.
+    // Apply for device memory based on the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
     }
-    // Call the second-phase API aclnnClampMin.
+    // Call the second-phase API of aclnnClampMin.
     ret = aclnnClampMin(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnClampMin failed. ERROR: %d\n", ret); return ret);
-    // 4. Boilerplate. Synchronously wait for the task execution to complete.
+    // 4. Boilerplate: wait synchronously for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value. Copy the result from the device side to the host side. Modify it based on the specific API definition.
+    // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the API definition of the specific API.
     auto size = GetShapeSize(shape);
     std::vector<double> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(double),
@@ -377,7 +380,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-  // 6. Release aclTensor and aclScalar. Modify them based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the API definition of the specific API.
   ReleaseTensorAndScalar(self, min, out);
 
     // 7. Release device resources.

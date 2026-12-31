@@ -1,6 +1,6 @@
 # Introduction
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:33:31.354Z pushedAt=2026-11-18T07:58:22.348Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:21:23.478Z pushedAt=2026-12-17T06:38:03.215Z nl=2 -->
 
 NPU Simulator is a SoC-level chip simulation tool for operator development scenarios. It analyzes the precision and performance data (such as instruction execution status) of AI tasks running on the AI simulator at each stage. This tool helps users perform in-depth performance tuning. It enables developers to obtain verification results and performance feedback almost identical to a real chip even when the chip is unavailable or chip resources are scarce.
 
@@ -23,7 +23,7 @@ This tool maintains binary compatibility with on-board execution (the same kerne
 * This tool is a development tool and is not recommended for production environments.
 * The simulation function of the tool only supports single-device scenarios and cannot simulate multi-device environments. Only device 0 can be set in the code. Modifying the visible device ID will cause simulation failure.
 * The simulation environment only supports AI Core compute operators (MC2 and HCCL operators are not supported).
-* The NPU Simulator tool only supports Ascend 950PR&950DT products. It is recommended that the simulator running environment be configured with a 16-core CPU and 32 GB or more memory.
+* The NPU Simulator tool only supports Ascend 950PR&950DT products. It is recommended that the simulator running environment be configured with 16 cores CPU and 32GB or more memory.
 * Simulation on the arm environment is not supported.
 
 ```text
@@ -39,18 +39,18 @@ NPU Simulator is integrated in the CANN toolkit package. Refer to [Environment D
 
 The following uses [add_examples](../../../examples/add_example/) as an example to describe operator simulation in detail.
 
-## Operator Build
+## Operator Compilation
 
 * Refer to [Operator Call](../invocation/quick_op_invocation.md) to complete the operator build and installation of add_example.
 
 ```bash
-# Note: Enter the project root directory and execute the following compilation command. The command is for reference only. For details, see the operator call description.
+# Note: Enter the project root directory and execute the following compile command. The command is for reference only. For details, see the operator call description.
 bash build.sh --pkg --soc=ascend950 --vendor_name=custom --ops=add_example
 # Install the custom operator package.
-./build_out/cann-ops-math-${vendor_name}_linux-${arch}.run
+./build_out/cann-ops-math-custom_linux-$(uname -m).run
 ```
 
-* Refer to [aclnn Call](../invocation/quick_op_invocation.md) to complete the build of test_aclnn_add_example.cpp and generate the executable file test_aclnn_add_example.
+* Refer to [aclnn call](../invocation/quick_op_invocation.md) to complete the compilation of test_aclnn_add_example.cpp and generate the executable file test_aclnn_add_example.
 
 ## Executing Simulation Command
 
@@ -111,10 +111,10 @@ Table 1 Simulation execution parameters
 2. Execute the simulation command. Refer to the following usage example.
 
     ```bash
-    # Method 1: Enable simulation and save the output to the ./output directory. /path/to/app is the operator program.
+    # Mode 1: Enable simulation and save the output to the ./output directory. /path/to/app is the operator program.
     $ npusim record /path/to/app -o ./output -s Ascend950
 
-    # Method 2: Enable simulation and generate a report for subsequent performance analysis.
+    # Mode 2: Enable simulation and generate a report for subsequent performance analysis.
     $ npusim record /path/to/app -o ./output -s Ascend950 --gen-report
     ```
 
@@ -165,10 +165,10 @@ Table 1 Simulation result parsing parameters
 2. Execute the simulation result parsing command. Refer to the following execution example.
 
     ```bash
-    # Generate a performance analysis report under the current directory (only core 0 is analyzed by default).
+    # Generate a performance analysis report in the current directory (only core 0 is analyzed by default).
     npusim report -e /path/to/npusim_{timestamp}_${user_app}
 
-    # Generate performance analysis reports for core 0, core 1, core 11, and core 12 under the specified directory.
+    # Generate performance analysis reports for core 0, core 1, core 11, and core 12 in the specified directory.
     npusim report -e /path/to/npusim_{timestamp}_${user_app} -o /path/to/report -n '0-1, 11-12'
     ```
 
@@ -226,7 +226,7 @@ npusim report --help
 
 ## Parameters
 
-None.
+None
 
 ## Example
 

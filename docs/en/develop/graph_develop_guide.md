@@ -1,6 +1,6 @@
 # Graph Mode Adaptation Guide
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:34:14.571Z pushedAt=2026-11-18T07:58:22.354Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:22:15.955Z pushedAt=2026-12-17T06:38:03.220Z nl=2 -->
 
 ## Overview
 
@@ -9,11 +9,11 @@ This document introduces the graph mode adaptation method for custom operators. 
 ```text
 ${op_name}                              # Replace with the lowercase underscore form of the actual operator name
 ├── op_host                             # Host-side implementation
-│   └── ${op_name}_infershape.cpp       # InferShape implementation, implements operator shape inference and infers output shape at runtime
+│   └── ${op_name}_infershape.cpp       # InferShape implementation. Implements operator shape inference and infers the output shape at runtime.
 ├── op_graph                            # Graph fusion related implementation
-│   ├── CMakeLists.txt                  # cmakelist file on the op_graph side
-│   ├── ${op_name}_graph_infer.cpp      # InferDataType file, implements operator type inference and infers output dataType at runtime
-└── └── ${op_name}_proto.h              # Operator prototype definition, used to identify the operator in the graph optimization and fusion phases
+│   ├── CMakeLists.txt                  # CMakeLists file on the op_graph side
+│   ├── ${op_name}_graph_infer.cpp      # InferDataType file. Implements operator type inference and infers the output dataType at runtime.
+└── └── ${op_name}_proto.h              # Operator prototype definition. Used to identify the operator in the graph optimization and fusion phases.
 ```
 
 This document uses the `AddExample` operator (assumed to be an AI Core operator) as an example to introduce the implementation of the graph entry deliverable. The graph entry implementation for AI CPU operators is basically similar. For the complete code, see `add_example` and `add_example_aicpu` in the `examples` directory.
@@ -29,26 +29,26 @@ The InferShape function infers the output shape based on the input shape.
 The following is an example. For the complete code of the `AddExample` operator, see [add_example_infershape.cpp](../../../examples/add_example/op_host/add_example_infershape.cpp) under `examples/add_example/op_host`.
 
 ```cpp
-// The AddExample operator logic is to add two numbers, therefore the output shape is consistent with the input shape
+// The AddExample operator logic is to add two numbers, therefore the output shape is consistent with the input shape.
 static ge::graphStatus InferShapeAddExample(gert::InferShapeContext* context)
 {
     ....
-    // Obtain the input shape
+    // Obtain the input shape.
     const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    // Obtain the output shape
+    // Obtain the output shape.
     gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    // Obtain the input DimNum
+    // Obtain the input DimNum.
     auto xShapeSize = xShape->GetDimNum();
-    // Set the output DimNum
+    // Set the output DimNum.
     yShape->SetDimNum(xShapeSize);
-    // Set the input Dim values to the output in sequence
+    // Set the input Dim values to the output in sequence.
     for (size_t i = 0; i < xShapeSize; i++) {
         int64_t dim = xShape->GetDim(i);
         yShape->SetDim(i, dim);
     }
     ....
 }
-// inferShape registration
+// Register inferShape.
 IMPL_OP_INFERSHAPE(AddExample).InferShape(InferShapeAddExample);
 ```
 
@@ -59,18 +59,18 @@ The InferDataType function infers the output DataType based on the input DataTyp
 The following is an example. For the complete code of the `AddExample` operator, see [add_example_graph_infer.cpp](../../../examples/add_example/op_graph/add_example_graph_infer.cpp) under `examples/add_example/op_graph`.
 
 ```cpp
-// The AddExample operator logic is to add two numbers, therefore the output dataType is consistent with the input dataType
+// The AddExample operator logic is to add two numbers, therefore the output dataType is consistent with the input dataType.
 static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
 {
     ....
-    // Obtain the input dataType
+    // Obtain the input dataType.
     ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    // Set the input dataType to the output
+    // Set the input dataType to the output.
     context->SetOutputDataType(IDX_0, sizeDtype);
     ....
 }
 
-// Register InferDataType
+// Register InferDataType.
 IMPL_OP(AddExample).InferDataType(InferDataTypeAddExample);
 ```
 
@@ -84,7 +84,7 @@ To invoke graph mode, register the operator prototype with [Graph Engine](https:
 
 Common tensor/attribute data type examples are as follows:
 
-| Tensor Type | Attribute Type | Example |
+| Tensor Type | Type | Example |
 |-----|------|-----|
 | int64 | / | DT_INT64 |
 | int32 | / | DT_INT32 |
@@ -107,11 +107,11 @@ Common tensor/attribute data type examples are as follows:
 
 | Input/Output | Keyword | Example |
 |-----|------|-----|
-| required input | INPUT | .INPUT(${name}, TensorType({input_dtype})) |
-| Optional input | OPTIONAL_INPUT | .OPTIONAL_INPUT(${name}, TensorType({optional_input_dtype})) |
+| Required Input | Input | .INPUT(${name}, TensorType({input_dtype})) |
+| Optional Input | OPTIONAL_INPUT | .OPTIONAL_INPUT(${name}, TensorType({optional_input_dtype})) |
 | Required attribute | REQUIRED_ATTR | .REQUIRED_ATTR(${name}, ${dtype}) |
 | Optional attribute | ATTR | .ATTR(${name}, ${dtype}, ${default_value}) |
-| Output | OUTPUT | .OUTPUT(${name}, TensorType({output_dtype})) |
+| Output | Output | .OUTPUT(${name}, TensorType({output_dtype})) |
 
 ### Code Example
 

@@ -1,6 +1,6 @@
 # aclnnBitwiseNot
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:34:12.060Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:09:19.275Z pushedAt=2026-12-17T06:38:03.778Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,9 +32,9 @@
   out_i = \lnot self_i
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnBitwiseNotGetWorkspaceSize" to obtain the workspace size required for computation and the executor containing the operator computation process. Then call "aclnnBitwiseNot" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnBitwiseNotGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call the "aclnnBitwiseNot" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnBitwiseNotGetWorkspaceSize(
@@ -74,7 +74,7 @@ aclnnStatus aclnnBitwiseNot(
         <th>Instruction</th>
         <th>Data Type</th>
         <th>Data Format</th>
-        <th>Dimension (shape)</th>
+        <th>Shape</th>
         <th>Non-contiguous Tensor</th>
       </tr></thead>
     <tbody>
@@ -85,23 +85,23 @@ aclnnStatus aclnnBitwiseNot(
         <td>-</td>
         <td>INT16, INT32, INT64, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>0-8</td>
+        <td>-</td>
         <td>√</td>
       </tr>
       <tr>
         <td>out (aclTensor*)</td>
         <td>Output</td>
         <td>out in the formula.</td>
-        <td>Same shape as self. The data type must be the same as that of self.</td>
+        <td>The shape is the same as self, and the data type must be consistent with self.</td>
         <td>INT16, INT32, INT64, INT8, UINT8, BOOL</td>
         <td>ND</td>
-        <td>0-8</td>
+        <td>-</td>
         <td>-</td>
       </tr>
       <tr>
         <td>workspaceSize (uint64_t*)</td>
         <td>Output</td>
-        <td>Returns the workspace size to be allocated on the Device.</td>
+        <td>Returns the workspace size to be applied for on the Device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -111,7 +111,7 @@ aclnnStatus aclnnBitwiseNot(
       <tr>
         <td>executor (aclOpExecutor**)</td>
         <td>Output</td>
-        <td>Returns the op executor containing the operator computation flow.</td>
+        <td>Returns the op executor, which contains the operator computation process.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -137,7 +137,7 @@ aclnnStatus aclnnBitwiseNot(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -145,18 +145,15 @@ aclnnStatus aclnnBitwiseNot(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self or out is a null pointer.</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
-      <td>The data type of self is not in the supported range.</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
+      <td>The data type of self is not within the supported range.</td>
     </tr>
     <tr>
       <td>The data types of self and out are different.</td>
-    </tr>
-    <tr>
-      <td>The number of dimensions of self or out exceeds 8.</td>
     </tr>
     <tr>
       <td>The shapes of self and out are different.</td>
@@ -183,22 +180,22 @@ aclnnStatus aclnnBitwiseNot(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>The workspace memory address allocated on the device.</td>
+        <td>Workspace memory address applied for on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>The workspace size allocated on the device, obtained by the first-phase API aclnnBitwiseNotGetWorkspaceSize.</td>
+        <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnBitwiseNotGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>op executor that contains the operator computation flow.</td>
+        <td>Op executor, which contains the operator computation process.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Specifies the stream for task execution.</td>
+        <td>Stream that specifies the task to be executed.</td>
       </tr>
     </tbody></table>
 
@@ -211,11 +208,11 @@ aclnnStatus aclnnBitwiseNot(
 - Deterministic computation:
   - aclnnBitwiseNot defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following is sample code for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -242,7 +239,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -256,10 +253,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -276,14 +273,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream, refer to the acl API manual.
-  // Fill in deviceId based on your actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -299,13 +296,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT64, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Change it to the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnBitwiseNot.
   ret = aclnnBitwiseNotGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnBitwiseNotGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -315,11 +312,11 @@ int main() {
   ret = aclnnBitwiseNot(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnBitwiseNot failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device memory to the host memory. Modify it according to the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -329,11 +326,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor. Modify it according to the specific API definition.
+  // 6. Release the aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it according to the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

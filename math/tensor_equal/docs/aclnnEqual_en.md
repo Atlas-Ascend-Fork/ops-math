@@ -1,6 +1,6 @@
 # aclnnEqual
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:26:34.628Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:01:29.546Z pushedAt=2026-12-17T06:38:04.351Z nl=2 -->
 
 ## Applicable Products
 
@@ -29,12 +29,12 @@
 - Formula:
 
   $$
-  out = (self == other)  ?  True : False
+  out = (self == other) ? True : False
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnEqualGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnEqual" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnEqualGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnEqual" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnEqualGetWorkspaceSize(
@@ -75,15 +75,15 @@ aclnnStatus aclnnEqual(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self</td>
       <td>Input</td>
-      <td>Represents the first input.</td>
-      <td>The data types of self and other must conform to the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>Indicates the first input.</td>
+      <td>The data types of self and other satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
       <td>FLOAT16, FLOAT, INT32, INT8, UINT8, BOOL, DOUBLE, INT64, INT16, UINT16, UINT32, UINT64, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -92,8 +92,8 @@ aclnnStatus aclnnEqual(
     <tr>
       <td>other</td>
       <td>Input</td>
-      <td>Represents the second input.</td>
-      <td>The data types of other and self must satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
+      <td>Indicates the second input.</td>
+      <td>The data types of other and self satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</td>
       <td>FLOAT16, FLOAT, INT32, INT8, UINT8, BOOL, DOUBLE, INT64, INT16, UINT16, UINT32, UINT64, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -102,17 +102,17 @@ aclnnStatus aclnnEqual(
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td>Represents the output. The output is a one-dimensional tensor with one element of the BOOL data type.</td>
+      <td>Indicates the output. Outputs a one-dimensional Tensor of data type BOOL that contains one element.</td>
       <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
+      <td>BOOL</td>
+      <td>ND</td>
+      <td>[1]</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be applied for on the Device.</td>
+      <td>Returns the workspace size to be allocated on the device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnEqual(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the operator executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -133,7 +133,7 @@ aclnnStatus aclnnEqual(
   </table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>, <term>Atlas inference products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -149,7 +149,7 @@ aclnnStatus aclnnEqual(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -157,12 +157,12 @@ aclnnStatus aclnnEqual(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The self or other parameter is a null pointer.</td>
+      <td>The passed self or other is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The deduced data type of self or other is not within the supported range.</td>
+      <td>The deduced data type of self and other is not in the supported range.</td>
     </tr>
     <tr>
       <td>The dimension of self, other, or out is greater than 8.</td>
@@ -192,22 +192,22 @@ aclnnStatus aclnnEqual(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>The workspace memory address allocated on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device, obtained by calling the first-phase API aclnnEqualGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the device side, obtained by the first-phase API aclnnEqualGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>The operator executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -220,11 +220,11 @@ aclnnStatus aclnnEqual(
 
 - Deterministic computation:
   - aclnnEqual defaults to a deterministic implementation.
-- A large computation workload may cause operator execution timeout (aicore error, with errorStr set to: timeout or trap error). This occurs when the merged size of the last two axes is less than 16 and the merged size of the preceding axes is extremely large.
+- A large computation workload may cause operator execution timeout (AI Core error, with errorStr set to: timeout or trap error). This occurs when the merged size of the last two axes is less than 16 and the merged size of the preceding axes is extremely large.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -255,7 +255,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-  // Boilerplate for resource initialization.
+  // Boilerplate: resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -271,11 +271,11 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -387,7 +387,7 @@ int main()
   ret = ExecOpApi(self, other, out, &workspaceAddr, workspaceSize, outDeviceAddr, outShape, stream);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Release resources.
+  // Release.
   aclDestroyTensor(self);
   aclDestroyTensor(other);
   aclDestroyTensor(out);

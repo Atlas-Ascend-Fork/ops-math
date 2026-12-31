@@ -1,6 +1,6 @@
 # aclnnMeanV2
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:40:03.332Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:48:38.238Z pushedAt=2026-12-17T06:38:04.204Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,9 +32,9 @@ $$
 Y = \frac{1}{|\text{dim}|} \sum_{\text{dim}} X
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnMeanV2GetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that includes the computation process of the operator, and then call the "aclnnMeanV2" API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnMeanV2GetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnMeanV2" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnMeanV2GetWorkspaceSize(
@@ -71,94 +71,95 @@ aclnnStatus aclnnMeanV2(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimensions (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">X in the formula.</td>
-      <td class="tg-0pky">If the input is an empty tensor, the output type cannot be the complex types COMPLEX64 or COMPLEX128.</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, COMPLEX64, COMPLEX128</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>X in the formula.</td>
+      <td>When the input is an empty tensor, the output type cannot be the complex types COMPLEX64 and COMPLEX128.</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, COMPLEX64, COMPLEX128</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">dim (aclIntArray*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input array.</td>
-      <td class="tg-0pky">Value range: [-r, r-1], where r is the dimension of the input data.</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>dim (aclIntArray*)</td>
+      <td>Input</td>
+      <td>Input array.</td>
+      <td>The value range is [-r, r-1], where r is the dimension of the input data.</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">keepDim (bool)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Specifies whether to retain the dimension along the reduce axis.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">BOOL</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>keepDim (bool)</td>
+      <td>Input</td>
+      <td>Whether to reserve the dimension of the reduction axis.</td>
+      <td>-</td>
+      <td>BOOL</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">noopWithEmptyAxes (bool)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Defines the behavior when the dim input is [].</td>
-      <td class="tg-0pky">        <ul>
-          <li>If false, dim of [] reduces all axes.</li>
-          <li>If true, dim of [] retains all axes. The output tensor is the same as the input tensor.</li>
+      <td>noopWithEmptyAxes (bool)</td>
+      <td>Input</td>
+      <td>Defines the behavior when dim is [].</td>
+      <td>
+        <ul>
+          <li>When false, dim being [] reduces all axes.</li>
+          <li>When true, dim being [] reserves all axes, and the output tensor is consistent with the input tensor.</li>
         </ul>
       </td>
-      <td class="tg-0pky">BOOL</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>BOOL</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">out (aclTensor*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Y in the formula.</td>
-      <td class="tg-0pky">The data type must be the same as that of self. When self is an empty tensor, out is filled with NaN.</td>
-      <td class="tg-0pky">FLOAT,FLOAT16,BFLOAT16,DOUBLE,INT32,INT64,INT16,INT8,UINT8,COMPLEX64,COMPLEX128</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Y in the formula.</td>
+      <td>The data type must be consistent with self.</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, COMPLEX64, COMPLEX128</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be allocated on the Device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor containing the operator computation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -182,23 +183,23 @@ aclnnStatus aclnnMeanV2(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, out, or dim is a null pointer.</td>
+      <td>When self, out, and dim are null pointers.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type of self or out is not in the supported range.</td>
+      <td>When the data types of self and out are not in the supported range.</td>
     </tr>
     <tr>
-      <td>A dimension in the dim array exceeds the dimension range of the input tensor.</td>
+      <td>When a dimension in the dim array exceeds the dimension range of the input tensor.</td>
     </tr>
     <tr>
-      <td>The dim array contains duplicate elements.</td>
+      <td>When elements in the dim array are duplicated.</td>
     </tr>
   </tbody>
   </table>
 
-- Note: The current implementation does not validate aclFormat and interprets data as ND. Callers must use the ND format; non-ND physical layouts are not supported.
+- Note: The current implementation does not validate aclFormat and interprets data according to ND semantics. The caller should use the ND format. Non-ND physical layouts are not supported.
 
 ## aclnnMeanV2
 
@@ -219,22 +220,22 @@ aclnnStatus aclnnMeanV2(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device, obtained by the first-phase API aclnnMeanV2GetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnMeanV2GetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -249,12 +250,12 @@ aclnnStatus aclnnMeanV2(
   - aclnnMeanV2 defaults to a deterministic implementation.
 <!-- npu="950" id8 -->
 - Batch consistency:
-  - <term>Ascend 950PR&950DT products</term>: By default, the implementation is not Batch consistent. Batch consistency can be enabled using aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After Batch consistency is enabled, computation results on non-reduction axes are independent of the batch size and position. Batch consistency is not supported on reduction axes. Performance may degrade after Batch consistency is enabled.
+  - <term>Ascend 950PR&950DT products</term>: Defaults to a non-Batch consistency implementation. Batch consistency can be enabled through aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After Batch consistency is enabled, the computation results of non-reduction axes are independent of the batch size and position; reduction axes do not support Batch consistency. Enabling Batch consistency may degrade performance.
 <!-- end id8 -->
 
-## Example
+## Examples
 
-For sample compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -283,7 +284,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate. Initialize resources.
   auto  ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -298,21 +299,21 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of a contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -361,14 +362,14 @@ void ReleaseDevice(
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as required.
+  // Handle check based on your needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Customize the construction based on the API definition.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {2, 2, 2};
   std::vector<int64_t> outShape = {2, 2};
 
@@ -389,7 +390,7 @@ int main() {
   // Call the first-phase API of aclnnMeanV2.
   ret = aclnnMeanV2GetWorkspaceSize(self, dim, keepdim, noopWithEmptyAxes, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMeanV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -398,10 +399,10 @@ int main() {
   // Call the second-phase API of aclnnMeanV2.
   ret = aclnnMeanV2(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMeanV2 failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value. Copy the result from device memory to host memory. Modify the code based on the specific API definition.
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
@@ -411,10 +412,10 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify the code based on the specific API definition.
+  // 6. Release aclTensor. Modify based on the specific API definition.
   ReleaseTensorAndIntArray(self, dim, out);
 
-  // 7. Release device resources. Modify the code according to the specific API definition.
+  // 7. Release device resources. Modify based on the specific API definition.
   ReleaseDevice(selfDeviceAddr, outDeviceAddr, workspaceSize, workspaceAddr, stream, deviceId);
 
   return 0;

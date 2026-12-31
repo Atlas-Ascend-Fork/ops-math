@@ -1,6 +1,6 @@
 # aclnnRange
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:24:13.575Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:42:56.626Z pushedAt=2026-12-17T06:38:04.150Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Generates values from start to end at the interval of step and writes the sequence into out, which must have at least 1 dimension. The sequence length is $\lfloor\frac{end-start}{step}\rfloor+1$ (when out is INT32 or INT64, start, end, and step in the formula are the values converted to the data type of out). The stride step is the interval between two adjacent values in the tensor.
+- Description: Obtains values from start to end at intervals of step, generates a sequence of length $\lfloor\frac{end-start}{step}\rfloor+1$, and writes it into the out tensor with at least one dimension. When out is INT32/INT64, start, end, and step in the formula are values converted according to the out data type. The stride step is the interval between two adjacent values in the tensor.
 
 - Formula:
 
@@ -33,9 +33,9 @@ $$
 out_{i+1} = out_i+step
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnRangeGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the computation process of the operator, and then call the "aclnnRange" API to perform computation.
+Each operator is a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnRangeGetWorkspaceSize" API to obtain the workspace size required for computation and the OP executor that contains the operator computation flow. Then call the "aclnnRange" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnRangeGetWorkspaceSize(
@@ -77,15 +77,15 @@ aclnnStatus aclnnRange(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension (shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>start</td>
       <td>Input</td>
-      <td>Start position of the range from which values are obtained.</td>
-      <td>The input start must be less than end when step is greater than 0, or greater than end when step is less than 0.</td>
+      <td>Start position of the range of the value obtained.</td>
+      <td>Must satisfy that the input start is less than or equal to end when step is greater than 0, or the input start is greater than or equal to end when step is less than 0.</td>
       <td>FLOAT16, FLOAT, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -94,8 +94,8 @@ aclnnStatus aclnnRange(
     <tr>
       <td>end</td>
       <td>Input</td>
-      <td>End position of the range from which values are obtained.</td>
-      <td>Ensure that start is less than end when step is greater than 0, or that start is greater than end when step is less than 0.</td>
+      <td>End position of the range of the value obtained.</td>
+      <td>Must satisfy that the input start is less than or equal to end when step is greater than 0, or the input start is greater than or equal to end when step is less than 0.</td>
       <td>FLOAT16, FLOAT, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -104,8 +104,8 @@ aclnnStatus aclnnRange(
     <tr>
       <td>step</td>
       <td>Input</td>
-      <td>Stride for obtaining values.</td>
-      <td>Ensure that step is not equal to 0, that is, start is not equal to end.</td>
+      <td>Stride of the value obtained.</td>
+      <td>Must satisfy that step is not equal to 0. When start == end, a single-element tensor [start] is output.</td>
       <td>FLOAT16, FLOAT, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -114,17 +114,17 @@ aclnnStatus aclnnRange(
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td>The specified output tensor.</td>
+      <td>Specified output tensor.</td>
       <td>-</td>
       <td>FLOAT16, FLOAT, DOUBLE, BFLOAT16, INT32, INT64</td>
       <td>ND</td>
       <td>At least 1 dimension</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -134,7 +134,7 @@ aclnnStatus aclnnRange(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the OP executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnRange(
   </table>
 
   <!-- npu="910,310p,310b" id7 -->
-  - <term>Atlas inference products</term>, <term>Atlas training products</term>, <term>Atlas 200I/500 A2 inference products</term>: do not support the BFLOAT16 data type.
+  - <term>Atlas inference products</term>, <term>Atlas training products</term>, and <term>Atlas 200I/500 A2 inference products</term>: BFLOAT16 is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -161,7 +161,7 @@ aclnnStatus aclnnRange(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -172,12 +172,15 @@ aclnnStatus aclnnRange(
       <td>The input start, end, step, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
-      <td>The data type of start, end, step, or out is out of the supported range.</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
+      <td>The data type of start, end, step, or out is not in the supported range.</td>
     </tr>
     <tr>
-      <td>start, end, and step do not satisfy the computation logic of range. That is, start is greater than end when step is greater than 0, or start is less than end when step is less than 0.</td>
+      <td>start, end, and step do not satisfy the range computation logic, that is, the input start is greater than end when step is greater than 0, or the input start is less than end when step is less than 0.</td>
+    </tr>
+    <tr>
+      <td>step is equal to 0</td>
     </tr>
   </tbody>
   </table>
@@ -201,42 +204,42 @@ aclnnStatus aclnnRange(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address allocated on the Device side.</td>
+        <td>Workspace memory address applied for on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnRangeGetWorkspaceSize.</td>
+        <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnRangeGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>Executor of the op, which contains the operator computation flow.</td>
+        <td>OP executor, which contains the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing tasks.</td>
+        <td>Stream that specifies the task to execute.</td>
       </tr>
     </tbody>
     </table>
 
 - **Return value**
 
-  aclnnStatus: Returned status code. For details, see [aclnn return codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
 - Deterministic computation:
   - aclnnRange defaults to a deterministic implementation.
 
-- Integer output semantics: When out is INT32 or INT64, start, end, and step are first converted to the data type of out (truncated toward zero) before length derivation and value generation, so the fractional parts of start and step are discarded. For example, with start=0, end=9, step=1.5, and out=INT32, step is converted to 1, the derived length is 10, and the output is 0, 1, ..., 9. If out contains fewer elements than the derived length (for example, 7), only the first out-size values are written and the remaining elements of out are not written (their values are undefined); set the number of out elements to the derived length.
+- Integer output semantics: When out is INT32/INT64, start, end, and step are first converted according to the out data type (truncated toward zero) before participating in length derivation and value computation. Therefore, the fractional parts of start/step are discarded. For example, when start=0, end=9, step=1.5, and out=INT32, step is converted to 1, the derived length is 10, and the output is 0, 1, ..., 9. If the number of out elements is less than the derived length (for example, 7), only the first out element count values are written, and the remaining out elements are not written (their values are undefined). It is recommended that the number of out elements be consistent with the derived length.
 
-Warning: When the input data type is float, use float to calculate the output size of out due to precision errors inherent to the data type. If you use double to calculate the output, the double result may be smaller than the float result, in which case the Tiling side will perform verification and issue an alarm.
+- **Note**: When the input data type is float, use float to calculate the output size of out due to the precision error of the data type itself. If double is used to calculate the output, the double result may be less than the float result. In this case, the Tiling side validates and reports a warning.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -269,7 +272,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // Boilerplate for resource initialization.
+    // Boilerplate, resource initialization
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -285,20 +288,20 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device-side memory.
+    // Call aclrtMalloc to apply for device-side memory
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-    // Call aclrtMemcpy to copy host-side data to device-side memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Calculate the strides of the contiguous tensor
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor
     *tensor = aclCreateTensor(
         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
         *deviceAddr);
@@ -307,14 +310,14 @@ int CreateAclTensor(
 
 int main()
 {
-    // 1. (boilerplate) Initialize device/stream. For details, see the acl API manual.
-    // Fill in deviceId based on the actual device.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+    // Fill in deviceId according to your actual device
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output as required by the API.
+    // 2. Construct input and output. Customize the construction according to the API.
     std::vector<int64_t> outShape = {
         8,
     };
@@ -328,40 +331,40 @@ int main()
     float endValue = 9.97f;
     float stepValue = 1.17f;
 
-    // Create the start aclScalar.
+    // Create start aclScalar
     start = aclCreateScalar(&startValue, aclDataType::ACL_FLOAT);
     CHECK_RET(start != nullptr, LOG_PRINT("ACLNN_ERR_PARAM_NULLPTR: start is null\n"); return ACLNN_ERR_PARAM_NULLPTR);
-    // Create the end aclScalar.
+    // Create end aclScalar
     end = aclCreateScalar(&endValue, aclDataType::ACL_FLOAT);
     CHECK_RET(end != nullptr, LOG_PRINT("ACLNN_ERR_PARAM_NULLPTR: end is null\n"); return ACLNN_ERR_PARAM_NULLPTR);
-    // Create the step aclScalar.
+    // Create step aclScalar
     step = aclCreateScalar(&stepValue, aclDataType::ACL_FLOAT);
     CHECK_RET(step != nullptr, LOG_PRINT("ACLNN_ERR_PARAM_NULLPTR: step is null\n"); return ACLNN_ERR_PARAM_NULLPTR);
-    // Create the out aclTensor
+    // Create out aclTensor
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. Call the CANN operator library API
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // Call the first-phase API of aclnnRange
+    // Call the aclnnRange first-phase API
     ret = aclnnRangeGetWorkspaceSize(start, end, step, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRangeGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory using the workspaceSize computed by the first-phase API
+    // Apply for device memory according to the workspaceSize calculated by the first-phase API
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-    // Call the second-phase API of aclnnRange
+    // Call the aclnnRange second-phase API
     ret = aclnnRange(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRange failed. ERROR: %d\n", ret); return ret);
 
-    // 4. Synchronously wait for task execution to complete
+    // 4. Synchronize and wait for the task execution to end
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value, and copy the result from device memory to host memory
+    // 5. Obtain the output value and copy the result on the device-side memory to the host side
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(
@@ -372,7 +375,7 @@ int main()
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release the aclTensor and aclScalar
+    // 6. Release aclTensor and aclScalar
     aclDestroyScalar(start);
     aclDestroyScalar(end);
     aclDestroyScalar(step);

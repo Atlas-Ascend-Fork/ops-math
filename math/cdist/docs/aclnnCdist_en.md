@@ -1,6 +1,6 @@
 # aclnnCdist
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:38:31.126Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:11:29.070Z pushedAt=2026-12-17T06:38:03.802Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,15 +25,15 @@
 
 ## Function
 
-- Operator function: Computes the p-norm distance between each pair of points in two vector sets.
+- Description: Computes the p-norm distance between each pair of points in two vector sets.
 - Formula:
   $$
   y = \sqrt[p]{\sum |x1 - x2|^p}
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnCdistGetWorkspaceSize" API to obtain the workspace size required for computation and the executor containing the operator computation process, and then call the "aclnnCdist" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnCdistGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnCdist" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnCdistGetWorkspaceSize(
@@ -83,8 +83,8 @@ aclnnStatus aclnnCdist(
     <tr>
       <td>x1 (aclTensor*)</td>
       <td>Input</td>
-      <td>Indicates the first input of Cdist, which is x1 in the corresponding formula.</td>
-      <td><ul><li>Supports an empty tensor.</li><li>Except for the last two dimensions, the other dimensions must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with the other dimensions of x2.</li><li>The size of the last dimension must be the same as that of x2.</li></ul></td>
+      <td>Indicates the first input of Cdist, corresponding to x1 in the formula.</td>
+      <td><ul><li>Supports empty tensors.</li><li>Except the last two dimensions, the other dimensions of the shape need to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with the other dimensions of the x2 shape except the last two dimensions.</li><li>The last axis size of the shape needs to be the same as the last axis size of the x2 shape.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2-8</td>
@@ -93,9 +93,9 @@ aclnnStatus aclnnCdist(
     <tr>
       <td>x2 (aclTensor*)</td>
       <td>Input</td>
-      <td>Indicates the second input of Cdist, which is x2 in the corresponding formula.</td>
-      <td><ul><li>Supports empty tensors.</li><li>Except for the last two dimensions, other dimensions must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other dimensions of x1 except the last two dimensions.</li><li>The size of the last dimension must be the same as that of x1.</li></ul></td>
-      <td>Data type must be the same as x1.</td>
+      <td>Indicates the second input of Cdist, corresponding to x2 in the formula.</td>
+      <td><ul><li>Supports empty tensors.</li><li>Except the last two dimensions, the other dimensions of the shape need to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with the other dimensions of the x1 shape except the last two dimensions.</li><li>The last axis size of the shape needs to be the same as the last axis size of the x1 shape.</li></ul></td>
+      <td>The data type is consistent with x1.</td>
       <td>ND</td>
       <td>2-8</td>
       <td>√</td>
@@ -103,8 +103,8 @@ aclnnStatus aclnnCdist(
     <tr>
       <td>p (float)</td>
       <td>Input</td>
-      <td>Indicates the coefficient of the norm, that is, p in the corresponding formula.</td>
-      <td><ul><li>The 0, 1.0, 2.0, and inf norms are commonly used.</li><li>Value range: [0, +Inf].</li></ul></td>
+      <td>Indicates the coefficient of the norm, corresponding to p in the formula.</td>
+      <td><ul><li>Commonly uses 0, 1.0, 2.0, and Inf norms.</li><li>Value range [0, +Inf].</li></ul></td>
       <td>float</td>
       <td>-</td>
       <td>-</td>
@@ -113,8 +113,8 @@ aclnnStatus aclnnCdist(
    <tr>
       <td>compute_mode (int64_t)</td>
       <td>Input</td>
-      <td>Indicates the computation mode. This is a reserved parameter and currently has no effect.</td>
-      <td>Reserved parameter and currently has no effect. When p is 2.0, only 2 is supported for this parameter.</td>
+      <td>Indicates the computation mode. It is a reserved parameter and has no effect.</td>
+      <td>Reserved parameter with no effect. When p is 2.0, this parameter supports only 2.</td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>
@@ -123,8 +123,8 @@ aclnnStatus aclnnCdist(
     <tr>
       <td>out (aclTensorList*)</td>
       <td>Output</td>
-      <td>Indicates the output of Cdist, which is y in the corresponding formula.</td>
-      <td><ul><li>Supports empty tensors.</li><li>The data type is the same as that of x1 and x2.</li><li>If the shape of x1 is [D, P, M] and the shape of x2 is [D, R, M], the shape of out is [D, P, R]. D is the dimension after broadcasting and merging all dimensions of the input and output except the last two dimensions.</li></ul></td>
+      <td>Indicates the output of Cdist, corresponding to y in the formula.</td>
+      <td><ul><li>Supports empty tensors.</li><li>The data type is the same as x1 and x2.</li><li>If the shape of x1 is [D, P, M] and the shape of x2 is [D, R, M], the shape of out is [D, P, R], where D is the dimension obtained after broadcasting and merging the axes of the other dimensions except the last two dimensions of the input and output.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2-8</td>
@@ -133,7 +133,7 @@ aclnnStatus aclnnCdist(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -143,7 +143,7 @@ aclnnStatus aclnnCdist(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -165,7 +165,7 @@ aclnnStatus aclnnCdist(
     </colgroup>
     <thead>
       <tr>
-        <th>Error Code</th>
+        <th>Return Code</th>
         <th>Error Code</th>
         <th>Description</th>
       </tr></thead>
@@ -173,24 +173,24 @@ aclnnStatus aclnnCdist(
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>The input x1, x2, or out is a null pointer.</td>
+        <td>The passed x1, x2, or out is a null pointer.</td>
       </tr>
       <tr>
         <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
         <td rowspan="5">161002</td>
-        <td>The data type of x1, x2, or out is not within the supported range.</td>
+        <td>The data type of x1, x2, or out is not in the supported range.</td>
       </tr>
       <tr>
         <td>The data type of x1 or x2 is inconsistent with that of out.</td>
       </tr>
       <tr>
-        <td>The dimension of x1, x2, or out is out of the supported range.</td>
+        <td>The dimension of x1, x2, or out is not in the supported range.</td>
       </tr>
       <tr>
         <td>The point feature dimension of x1 is inconsistent with that of x2.</td>
       </tr>
       <tr>
-        <td>p is a negative number or nan.</td>
+        <td>p is negative or NaN.</td>
       </tr>
     </tbody>
     </table>
@@ -204,10 +204,10 @@ aclnnStatus aclnnCdist(
           <tr><th>Parameter</th><th>Input/Output</th><th>Description</th></tr>
       </thead>
       <tbody>
-          <tr><td>workspace</td><td>Input</td><td>Workspace memory address allocated on the Device.</td></tr>
-          <tr><td>workspaceSize</td><td>Input</td><td>Workspace size allocated on the Device, obtained by the first-phase API aclnnCdistGetWorkspaceSize.</td></tr>
-          <tr><td>executor</td><td>Input</td><td> Op executor, which contains the operator computation flow. </td></tr>
-          <tr><td>stream</td><td>Input</td><td> Stream that executes the task. </td></tr>
+          <tr><td>workspace</td><td>Input</td><td>The workspace memory address allocated on the Device side.</td></tr>
+          <tr><td>workspaceSize</td><td>Input</td><td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnCdistGetWorkspaceSize.</td></tr>
+          <tr><td>executor</td><td>Input</td><td>The op executor, which includes the operator computation flow.</td></tr>
+          <tr><td>stream</td><td>Input</td><td> Specifies the stream for executing the task. </td></tr>
       </tbody>
   </table>
 
@@ -220,11 +220,11 @@ aclnnStatus aclnnCdist(
 - Deterministic computation:
   - aclnnCdist defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -251,7 +251,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -265,34 +265,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensors.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. You need to customize the construction according to the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> x1Shape = {3, 2};
   std::vector<int64_t> x2Shape = {2, 2};
   std::vector<int64_t> outShape = {3, 2};
@@ -318,13 +318,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API, and change it to the specific API name
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnCdist.
   ret = aclnnCdistGetWorkspaceSize(x1, x2, p, compute_mode, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCdistGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -334,11 +334,11 @@ int main() {
   ret = aclnnCdist(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCdist failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, and copy the result on the device side to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -348,12 +348,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
   aclDestroyTensor(x1);
   aclDestroyTensor(x2);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it based on the specific API definition.
+  // 7. Release device resources. Modify it according to the specific API definition.
   aclrtFree(x1DeviceAddr);
   aclrtFree(x2DeviceAddr);
   aclrtFree(outDeviceAddr);

@@ -1,6 +1,6 @@
 # aclnnLogicalXor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:58:43.560Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:38:01.979Z pushedAt=2026-12-17T06:38:04.093Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Performs the Logical XOR operation on elements of the given input tensors. When self and other are non-bool types, 0 is treated as False and non-zero is treated as True.
+- Description: Performs the logical XOR operation on the elements of the given input tensors. When self and other are of a non-BOOL type, 0 is treated as False and non-zero is treated as True.
 - Formula:
 
 $$
@@ -36,9 +36,9 @@ out[i]=
 \end{cases}
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnLogicalXorGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the operator computation process. Then call "aclnnLogicalXor" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnLogicalXorGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnLogicalXor" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnLogicalXorGetWorkspaceSize(
@@ -73,70 +73,70 @@ aclnnStatus aclnnLogicalXor(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Shape</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self(aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8; 0-7 for COMPLEX64 and COMPLEX128 when both self and other are nonempty.</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor.</td>
+      <td><ul><li>Supports null tensors.</li><li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li></ul></td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8; when self and other are all non-null, COMPLEX64 and COMPLEX128 are 0-7.</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">other (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Tensor for the XOR operation.</td>
-      <td class="tg-0pky">shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8; 0-7 for COMPLEX64 and COMPLEX128 when both self and other are nonempty.</td>
-      <td class="tg-0pky">√</td>
+      <td>other (aclTensor*)</td>
+      <td>Input</td>
+      <td>Tensor on which the XOR operation is computed.</td>
+      <td><ul><li>Supports null tensors.</li><li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li></ul></td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8; when self and other are all non-null, COMPLEX64 and COMPLEX128 are 0-7.</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">out (aclTensor*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Output tensor.</td>
-      <td class="tg-0pky">shape must be the shape of self and other after broadcasting.</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor.</td>
+      <td><ul><li>Supports null tensors.</li><li>The shape must be the shape after self and other are broadcast.</li></ul></td>
+      <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be requested on the Device side.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, which contains the operator calculation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -160,18 +160,18 @@ aclnnStatus aclnnLogicalXor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, other, or out is a null pointer.</td>
+      <td>The passed self, other, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data types of self and other are not in the supported range.</td>
+      <td>The data type of self or other is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The shapes of self and other cannot be broadcast, or the shape of out does not match the broadcast shape.</td>
+      <td>The shapes of self and other cannot be broadcast, or the shape of out is not equal to the shape after broadcast.</td>
     </tr>
     <tr>
-      <td>self or other exceeds 8 dimensions; or both inputs are nonempty and a COMPLEX64 or COMPLEX128 input exceeds 7 dimensions.</td>
+      <td>The shape of self or other is greater than 8 dimensions; or self and other are all non-null, and the shape of the COMPLEX64 or COMPLEX128 input is greater than 7 dimensions.</td>
     </tr>
   </tbody>
   </table>
@@ -195,22 +195,22 @@ aclnnStatus aclnnLogicalXor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnLogicalXorGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnLogicalXorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute the task.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -224,9 +224,9 @@ aclnnStatus aclnnLogicalXor(
 - Deterministic computation:
   - aclnnLogicalXor defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -255,7 +255,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -272,33 +272,33 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensors.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) device/stream initialization. For details, see the acl API documentation.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs, which must be custom-built according to the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> otherShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
@@ -328,7 +328,7 @@ int main() {
   // Call the first-phase API of aclnnLogicalXor.
   ret = aclnnLogicalXorGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogicalXorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory according to the workspaceSize calculated by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -338,11 +338,11 @@ int main() {
   ret = aclnnLogicalXor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogicalXor failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, and copy the result from the device memory to the host side.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,

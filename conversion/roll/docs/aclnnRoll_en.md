@@ -1,6 +1,6 @@
 # aclnnRoll
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:33:41.900Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:13:18.685Z pushedAt=2026-12-17T06:38:03.100Z nl=2 -->
 
 ## Applicable Products
 
@@ -34,7 +34,7 @@
               [3, 4],
               [5, 6],
               [7, 8]])
-  After roll(x, 1, 0), (shifted down by 1 row along dim=0)
+  After roll(x, 1, 0) computation, (move down by 1 row on the dim=0 dimension)
 
   x = tensor([[7, 8],
               [1, 2],
@@ -42,9 +42,9 @@
               [5, 6]])
   ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnRollGetWorkspaceSize" API to obtain the workspace size required for computation and the executor containing the operator computation process, and then call the "aclnnRoll" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). The "aclnnRollGetWorkspaceSize" API must be called first to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then the "aclnnRoll" API is called to perform the computation.
 
 ```cpp
 aclnnStatus aclnnRollGetWorkspaceSize(
@@ -86,15 +86,15 @@ aclnnStatus aclnnRoll(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>x (aclTensor*)</td>
       <td>Input</td>
-      <td>Raw input data.</td>
-      <td>Empty tensors are supported. When x is an empty tensor, the API returns success directly without launching the computation.</td>
+      <td>Original input data.</td>
+      <td>-</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, INT8, UINT8, INT32, INT64, UINT32, BOOL, INT16, COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -103,8 +103,8 @@ aclnnStatus aclnnRoll(
     <tr>
       <td>shifts (aclIntArray*)</td>
       <td>Input</td>
-      <td>Specifies the number of positions to roll along each dimension.</td>
-      <td>The array length must be the same as dims.</td>
+      <td>Specifies the number of steps to roll on each dimension.</td>
+      <td>When dims is not empty, the array length must remain consistent with dims. When dims is empty, the array length must be 1, and roll is performed on the flattened x.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -113,8 +113,8 @@ aclnnStatus aclnnRoll(
     <tr>
       <td>dims (aclIntArray*)</td>
       <td>Input</td>
-      <td>Specifies the dimensions to roll.</td>
-      <td>The array length must be the same as shifts. The value range is [-x.dim(), x.dim() - 1]. For example, if x has 4 dimensions, the value range is [-4, 3].</td>
+      <td>Specifies the dimensions to be rolled.</td>
+      <td>When dims is not empty, the array length must remain consistent with shifts, and the value range is within [-x.dim(), x.dim() - 1]. For example, if the dimension of x is 4, the value range is [-4, 3]. When dims is empty, roll is performed on the flattened x, and the shifts array length must be 1.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -123,17 +123,17 @@ aclnnStatus aclnnRoll(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output data after rolling.</td>
-      <td>The shape must be the same as that of x. When x is an empty tensor, out is also an empty tensor; the API returns success directly and no data is written.</td>
+      <td>Output data after the roll operation.</td>
+      <td>-</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, INT8, UINT8, INT32, INT64, UINT32, BOOL, INT16, COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize(uint64_t*)</td>
+      <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -141,7 +141,7 @@ aclnnStatus aclnnRoll(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor(aclOpExecutor**)</td>
+      <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
       <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
@@ -153,20 +153,17 @@ aclnnStatus aclnnRoll(
   </tbody></table>
 
   <!-- npu="A3" id7 -->
-  - <term>Atlas A3 products</term>: Data type COMPLEX64 is not supported.
+  - <term>Atlas A3 products</term>: The data type does not support COMPLEX64.
   <!-- end id7 -->
   <!-- npu="910b" id8 -->
-  - <term>Atlas A2 products</term>: Data type COMPLEX64 is not supported.
+  - <term>Atlas A2 products</term>: The data type does not support COMPLEX64.
   <!-- end id8 -->
   <!-- npu="310p" id9 -->
-  - <term>Atlas inference products</term>: Data type COMPLEX64 is not supported.
+  - <term>Atlas inference products</term>: The data type does not support COMPLEX64.
   <!-- end id9 -->
   <!-- npu="910" id10 -->
   - <term>Atlas training products</term>: The COMPLEX64 data type is not supported.
   <!-- end id10 -->
-  <!-- npu="950" id11 -->
-  - <term>Ascend 950PR&950DT products</term>: The INT16 data type is not supported.
-  <!-- end id11 -->
 
 - **Return Value**
 
@@ -188,30 +185,30 @@ aclnnStatus aclnnRoll(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>x or shifts is a null pointer.</td>
+      <td>The passed x or shifts is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="7">161002</td>
-      <td>The data type of x is not in the supported range.</td>
+      <td>The data type of x is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data format of x is not in the supported range.</td>
+      <td>The data format of x is not within the supported range.</td>
     </tr>
     <tr>
-      <td>When dims is not empty, the size of shifts is inconsistent with that of dims.</td>
+      <td>When dims is not empty, the sizes of shifts and dims are inconsistent.</td>
     </tr>
     <tr>
-      <td>When dims is empty, the array length of shifts is not 1.</td>
+      <td>When dims is empty, the shifts array length is not equal to 1.</td>
     </tr>
     <tr>
-      <td>The value of dims is not in the range [-x.dim(), x.dim() - 1].</td>
+      <td>The value of dims is not within [-x.dim(), x.dim() - 1].</td>
     </tr>
     <tr>
-      <td>The number of dimensions of x exceeds 8.</td>
+      <td>The dimension of x exceeds 8 dimensions.</td>
     </tr>
     <tr>
-      <td>The shape of out is inconsistent with that of x.</td>
+      <td>The shapes of out and x are inconsistent.</td>
     </tr>
   </tbody>
   </table>
@@ -235,22 +232,22 @@ aclnnStatus aclnnRoll(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device. Obtained by the first-phase API aclnnRollGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnRollGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Specifies the Stream for task execution.</td>
     </tr>
   </tbody>
   </table>
@@ -261,14 +258,14 @@ aclnnStatus aclnnRoll(
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnRoll defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about the compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -295,7 +292,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate code for resource initialization
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -312,7 +309,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -322,21 +319,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct input and output. Customize the construction based on the API.
   std::vector<int64_t> xShape = {1, 2, 3};
   std::vector<int64_t> outShape = {1, 2, 3};
   void* xDeviceAddr = nullptr;
@@ -349,40 +346,40 @@ int main() {
   std::vector<float> outHostData(6, 0);
   std::vector<int64_t> dimsData = {0, 0};
   std::vector<int64_t> shiftsData = {1, 2};
-  // Create the x aclTensor.
+  // Create x aclTensor.
   ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &x);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the shifts aclIntArray.
+  // Create shifts aclIntArray.
   shifts = aclCreateIntArray(shiftsData.data(), 2);
   CHECK_RET(shifts != nullptr, return ret);
-  // Create the dims aclIntArray.
+  // Create dims aclIntArray.
   dims = aclCreateIntArray(dimsData.data(), 2);
   CHECK_RET(dims != nullptr, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnRoll.
+  // Call the aclnnRoll first-phase API.
   ret = aclnnRollGetWorkspaceSize(x, shifts, dims, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRollGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnRoll.
+  // Call the aclnnRoll second-phase API.
   ret = aclnnRoll(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoll failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the Device to the host. Modify the code based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -392,13 +389,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(x);
   aclDestroyIntArray(shifts);
   aclDestroyIntArray(dims);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(xDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

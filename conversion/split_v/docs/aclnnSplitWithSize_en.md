@@ -1,35 +1,35 @@
 # aclnnSplitWithSize
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:37:23.693Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:13:40.698Z pushedAt=2026-12-17T06:38:03.110Z nl=2 -->
 
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: supported
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: supported
+- <term>Atlas A3 products</term>: Supported
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: supported
+- <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: not supported
+- <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: not supported
+- <term>Atlas inference products</term>: Not supported
 <!-- end id5 -->
 <!-- npu="910" id6 -->
-- <term>Atlas training products</term>: supported
+- <term>Atlas training products</term>: Supported
 <!-- end id6 -->
 
 ## Function
 
-Splits the input self along the dim axis into segments of sizes specified by each element in splitSize.
+Splits the input self along the dim axis into blocks of the size specified by each element in splitSize.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnSplitWithSizeGetWorkspaceSize" first to obtain the workspace size required for computation and the executor containing the operator computation process. Then call "aclnnSplitWithSize" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnSplitWithSizeGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnSplitWithSize" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnSplitWithSizeGetWorkspaceSize(
@@ -78,7 +78,7 @@ aclnnStatus aclnnSplitWithSize(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor to be split.</td>
+      <td>Represents the input tensor to be split.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, BOOL, COMPLEX128, COMPLEX64, BFLOAT16.</td>
       <td>ND</td>
@@ -88,9 +88,9 @@ aclnnStatus aclnnSplitWithSize(
     <tr>
       <td>splitSize (aclIntArray*)</td>
       <td>Input</td>
-      <td>Size of each block to split.</td>
-      <td>The total size of all blocks must be equal to the shape size of self along dim.</td>
-      <td>INT64 and INT32</td>
+      <td>Represents the size of each block to be split.</td>
+      <td>The sum of all block sizes must equal the shape size of self on the dim dimension.</td>
+      <td>INT64, INT32</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnSplitWithSize(
     <tr>
       <td>dim (int64_t)</td>
       <td>Input</td>
-      <td>Dimension along which the input tensor is split.</td>
+      <td>Represents the dimension along which the input tensor is split.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnSplitWithSize(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnSplitWithSize(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the computation flow of the operator.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -138,13 +138,13 @@ aclnnStatus aclnnSplitWithSize(
   </tbody></table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: The data type does not support BFLOAT16. When the number of outputs exceeds 32, DOUBLE, COMPLEX128, and COMPLEX64 are not supported.
+  - <term>Atlas training products</term>: The data type BFLOAT16 is not supported. When the number of outputs is greater than 32, the data types DOUBLE, COMPLEX128, and COMPLEX64 are not supported.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When the number of outputs exceeds 32, the data type does not support DOUBLE, COMPLEX128, and COMPLEX64.
+  - <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: When the number of outputs is greater than 32, the data types DOUBLE, COMPLEX128, and COMPLEX64 are not supported.
   <!-- end id8 -->
-  <!-- npu="A3,910b,310p,910" id9 -->
-  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The UINT16, UINT32, and UINT64 data types are not supported; these data types are supported only on <term>Ascend 950PR&950DT products</term>.
+  <!-- npu="A3,910b,310p,910,950" id9 -->
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The data types UINT16, UINT32, and UINT64 are not supported. These data types are supported only by <term>Ascend 950PR&950DT products</term>.
   <!-- end id9 -->
 
 - **Return Value**
@@ -167,24 +167,24 @@ aclnnStatus aclnnSplitWithSize(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self, splitSize, or out is a null pointer.</td>
+      <td>The passed self, splitSize, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data type of self or out is not within the supported range.</td>
+      <td>The data type of self or out is out of the supported range.</td>
     </tr>
     <tr>
-      <td>The length of self is not within the supported range.</td>
+      <td>The length of self is out of the supported range.</td>
     </tr>
     <tr>
-      <td>The length of tensors in out is not within the supported range.</td>
+      <td>The length of the tensor in out is out of the supported range.</td>
     </tr>
     <tr>
-      <td>The value of dim is out of range, not within [-dimNum, dimNum -1]. dimNum is the number of dimensions of self.</td>
+      <td>The value of dim is out of bounds and not in the range [-dimNum, dimNum -1], where dimNum is the dimension size of self.</td>
     </tr>
     <tr>
-      <td>The sum of elements in splitSize does not equal the shape size of the dimension to be split.</td>
+      <td>The sum of the elements in splitSize does not equal the shape size of the split dimension.</td>
     </tr>
   </tbody>
   </table>
@@ -208,22 +208,22 @@ aclnnStatus aclnnSplitWithSize(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace requested on the device. The value is obtained by the first-phase API aclnnSplitWithSizeGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnSplitWithSizeGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation process.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing the task.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -234,18 +234,18 @@ aclnnStatus aclnnSplitWithSize(
 
 ## Constraints
 
-- The number of splits (the length of splitSize) is constrained by the UB capacity: the split metadata must reside in UB at once. The upper limit depends on the actual UB size, the split metadata data type, and the selected implementation template (Ascend950 reference values: about 31736 for the pure-copy template with int64 metadata, about 63472 for int32, and about 21152 for the UB-split template). When the limit is exceeded, the operator rejects execution with an error at the tiling stage; reduce the number of splits in this case.
+- num_split (the length of splitSize) is constrained by the UB capacity: the split metadata must reside entirely in the UB. The upper limit depends on the actual UB size, the split metadata data type, and the matched implementation template (reference values for Ascend 950: when the split metadata is int64, the upper limit of the pure copy template is about 31736; for int32, about 63472; the upper limit of the UB split template is about 21152). When the limit is exceeded, the operator reports an error at the tiling phase. Reduce the number of splits.
 
-- The total flattened element count of a single split block (splitSize[i] multiplied by the product of all dims after dim) must not exceed INT32_MAX (2147483647); otherwise the operator rejects execution with an error at the tiling stage. Reduce the split block size in this case.
+- The total number of flattened elements of a single split block (the product of splitSize[i] and the product of all dimensions after dim) must not exceed INT32_MAX (2147483647). When the limit is exceeded, the operator reports an error at the tiling phase. Reduce the split block size.
 
-- When the product of all dims before the split axis is too large (the per-core m-axis block factor exceeds INT32_MAX (2147483647)), the operator rejects execution with an error at the tiling stage.
+- When the product of all dimensions before the split axis is too large (the intra-core split factor exceeds INT32_MAX (2147483647)), the operator reports an error at the tiling phase.
 
 - Deterministic computation:
   - aclnnSplitWithSize defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <chrono>
@@ -278,7 +278,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // Boilerplate for resource initialization.
+    // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -293,10 +293,10 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
                     aclDataType dataType, aclTensor** tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate memory on the device.
+    // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-    // Call aclrtMemcpy to copy data from the host to the device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -306,7 +306,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call aclCreateTensor to create an aclTensor.
+    // Call the aclCreateTensor API to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
@@ -328,14 +328,14 @@ void CheckResult(const std::vector<std::vector<int64_t>>& shapeList, const std::
 
 int main()
 {
-    // 1. (boilerplate) Initialize the device/stream. For details, see the acl API manual.
-    // Set deviceId based on the actual device in use.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+    // Fill in deviceId based on your actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output as required by the API.
+    // 2. Construct the input and output. Customize the construction based on the API definition.
     std::vector<int64_t> selfShape = {5, 2};
     std::vector<int64_t> shape1 = {1, 2};
     std::vector<int64_t> shape2 = {4, 2};
@@ -375,28 +375,28 @@ int main()
     // Call the CANN operator library API. Change it to the specific API name.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // 3. Call the first-phase API of aclnnSplitWithSize
+    // 3. Call the first-phase API of aclnnSplitWithSize.
     ret = aclnnSplitWithSizeGetWorkspaceSize(self, splitSize, dim, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSplitWithSizeGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // 4. Allocate device memory according to the workspaceSize calculated by the first-phase API
+    // 4. Allocate device memory based on the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         auto ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-    // 5. Call the second-phase API of aclnnSplitWithSize
+    // 5. Call the second-phase API of aclnnSplitWithSize.
     ret = aclnnSplitWithSize(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSplitWithSize failed. ERROR: %d\n", ret); return ret);
 
     ret = aclrtSynchronizeStream(stream);
     CheckResult({shape1, shape2}, {shape1DeviceAddr, shape2DeviceAddr});
 
-    // 6. Release aclTensor, aclIntArray, and aclTensorList. Modify this step as required by the specific API definition
+    // 6. Release aclTensor, aclIntArray, and aclTensorList. Modify based on the API definition.
     aclDestroyTensor(self);
     aclDestroyIntArray(splitSize);
     aclDestroyTensorList(out);
 
-    // 7. Release device resources
+    // 7. Release device resources.
     aclrtFree(selfDeviceAddr);
     aclrtFree(shape1DeviceAddr);
     aclrtFree(shape2DeviceAddr);

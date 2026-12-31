@@ -1,6 +1,6 @@
 # aclnnHistc
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:16:22.981Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:26:10.458Z pushedAt=2026-12-17T06:38:03.965Z nl=2 -->
 
 ## Applicable Products
 
@@ -28,9 +28,9 @@
 Computes the histogram of a tensor.
 Uses min and max as the statistical bounds, divides the range between min and max into bins of equal width, and counts the number of elements in the tensor self that fall into each bin. If min and max are equal, the minimum and maximum values of all elements in the tensor are used as the statistical bounds. Elements smaller than min or greater than max are not counted.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First, call "aclnnHistcGetWorkspaceSize" to obtain the workspace size required for the computation and the executor that contains the operator computation process. Then, call "aclnnHistc" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnHistcGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call the "aclnnHistc" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnHistcGetWorkspaceSize(
@@ -73,7 +73,7 @@ aclnnStatus aclnnHistc(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Shape</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -90,8 +90,8 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>bins (int64_t)</td>
       <td>Input</td>
-      <td>Number of histogram bins.</td>
-      <td>The value range must be greater than 0 and no greater than 2147483647.</td>
+      <td>Number of bins in the histogram.</td>
+      <td>The value range must be greater than 0 and does not exceed 2147483647.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -100,18 +100,18 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>min (aclScalar*)</td>
       <td>Input</td>
-      <td>Lower statistical bound of the histogram (inclusive).</td>
-      <td>The value range must not be greater than the value of max. Other products keep the existing semantics.</td>
+      <td>Lower limit of the histogram statistics (inclusive).</td>
+      <td>The value range cannot be greater than the value of max. Other products retain the existing semantics.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>max(aclScalar*)</td>
+      <td>max (aclScalar*)</td>
       <td>Input</td>
-      <td>Upper statistical limit (inclusive) of the histogram.</td>
-      <td>The value range must not be smaller than the value of min. Other products keep the existing semantics.</td>
+      <td>Upper limit of the histogram statistics (inclusive).</td>
+      <td>The value range cannot be less than the value of min. Other products retain the existing semantics.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -120,8 +120,8 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Histogram statistics result.</td>
-      <td><ul><li>The data type of out must be convertible to the data type of self, and the check direction is out→self.</li><li>When self is a floating-point type (FLOAT16, FLOAT32, or BFLOAT16), out can be FLOAT16, FLOAT32, BFLOAT16, INT32, INT64, INT16, INT8, or UINT8. When self is an integer type (INT8, UINT8, INT16, INT32, or INT64), out supports only integer types (INT8, UINT8, INT16, INT32, or INT64); FLOAT16, FLOAT32, or BFLOAT16 returns 161002.</li><li>This conversion check is stricter than the general conversion rules: a floating-point type cannot be converted to an integer type.</li><li>When out is INT8 or UINT8 and the count of a bin exceeds the range of the type ([-128, 127] for INT8 and [0, 255] for UINT8), the output is truncated to the bit width of the target type and wraps around (for example, a count of 300 outputs 44 for UINT8, and a count of 515 outputs 3 for INT8). It is not saturated and no error is returned. In this case, the sum of the bin counts may be less than the number of elements of self within the [min, max] range. To obtain complete counts, use INT32 as out.</li><li>The number of elements equals bins.</li></ul></td>
+      <td>Result of the histogram statistics.</td>
+      <td><ul><li>The data type of out must be able to be converted to the data type of self. The validation direction is out→self.</li><li>When self is a floating-point type (FLOAT16, FLOAT32, BFLOAT16), out can be FLOAT16, FLOAT32, BFLOAT16, INT32, INT64, INT16, INT8, or UINT8. When self is an integer type (INT8, UINT8, INT16, INT32, INT64), out supports only integer types (INT8, UINT8, INT16, INT32, INT64). Passing FLOAT16, FLOAT32, or BFLOAT16 returns 161002.</li><li>This conversion validation is stricter than the general conversion relationship: floating-point types are not allowed to be converted to integer types.</li><li>When out is INT8 or UINT8, if the count of a bucket exceeds the representable range of the type (INT8 is [-128, 127], UINT8 is [0, 255]), the output result is truncated to the target type bit width and wraps around (for example, a count of 300 under UINT8 outputs 44, and a count of 515 under INT8 outputs 3). No saturation handling is performed and no error is returned. In this case, the sum of the counts of all buckets can be less than the number of elements in self that fall within the [min, max] interval. Use INT32 as out when full counting is required.</li><li>The number of elements is equal to bins.</li></ul></td>
       <td>FLOAT16, FLOAT32, BFLOAT16, INT32, INT64, INT16, INT8, UINT8</td>
       <td>ND</td>
       <td>1</td>
@@ -130,7 +130,7 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -140,7 +140,7 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the computation process of the operator.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnHistc(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -175,27 +175,30 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self, out, min, or max is a null pointer.</td>
+      <td>The passed-in self, out, min, and max are null pointers.</td>
     </tr>
     <tr>
-      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="7">161002</td>
-      <td>The data type and data format of self and out are not in the supported range.</td>
+      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="8">161002</td>
+      <td>The data type and data format of self and out are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data type of out cannot be converted to the data type of self (for example, self is an integer type and out is FLOAT16 or FLOAT32).</td>
+      <td>The data type of out cannot be converted to the data type of self (for example, when self is an integer type and out is FLOAT16 or FLOAT32).</td>
     </tr>
     <tr>
-      <td>The input bins is less than or equal to 0.</td>
+      <td>The passed-in bins is less than or equal to 0.</td>
     </tr>
     <tr>
-      <td>The input min is greater than max.</td>
+      <td>The passed-in min is greater than max.</td>
     </tr>
     <tr>
-      <td>The dimension of the shape of out is not 1.</td>
+      <td>min or max is NaN, or any boundary is infinite and both are not equal. For floating-point self, equal infinities with the same sign indicate automatic statistics range.</td>
     </tr>
     <tr>
-      <td>The dimension of the shape of self is greater than 8.</td>
+      <td>The shape dimension of out is not 1.</td>
+    </tr>
+    <tr>
+      <td>The shape dimension of self is greater than 8.</td>
     </tr>
     <tr>
       <td>The size of out is not equal to bins.</td>
@@ -222,28 +225,28 @@ aclnnStatus aclnnHistc(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace memory size allocated on the device, obtained by the first-phase API aclnnHistcGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnHistcGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the operator, containing the operator computation process.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
 
   <!-- npu="950" id9 -->
-  - <term>Ascend 950PR&950DT products</term>: the `min`/`max` scalars are interpreted as int64 when self is an integer type and as float when self is a floating-point type (including BFLOAT16); the scalars must be losslessly convertible. If a scalar is outside the value range of self, self and the scalar are widened together before computation.
+  - <term>Ascend 950PR&950DT products</term>: The `min`/`max` scalars are interpreted as int64 when self is an integer type, and as float when self is a floating-point type (including BFLOAT16). The scalars must be able to be losslessly converted to the corresponding type. When a scalar exceeds the value range of the self data type, self and the scalar are promoted together before computation.
   <!-- end id9 -->
 
 - **Return value**
@@ -252,22 +255,23 @@ aclnnStatus aclnnHistc(
 
 ## Constraints
 
-- Value ranges: `bins` must be greater than 0 and no greater than 2147483647; `min` must not be greater than `max`; `min`/`max` must be finite (only both being +inf or both being -inf is allowed).
-- When `min == max`, the statistical bounds are first recomputed from the minimum/maximum element of self; if they are still equal, they are expanded to the adjacent representable values.
-- The number of elements in `out` must equal `bins`, and the data type of `out` must be convertible to the data type of self.
-- Count range: When out is INT8 or UINT8 and the count of a bin exceeds the range of the type ([-128, 127] for INT8 and [0, 255] for UINT8), the output is truncated to the bit width of the target type and wraps around. It is not saturated and no error is returned. For example, a count of 300 outputs 44 for UINT8, and a count of 515 outputs 3 for INT8. To obtain complete counts, use INT32 as out.
+- When the length of any dimension of `self` is 0 and other parameters are valid, the output is `bins` zeros.
+- Value range: `bins` must be greater than 0 and does not exceed 2147483647. `min` must not be greater than `max`. `min`/`max` must be finite values (only both being +inf or both being -inf is allowed).
+- When `min == max`, the statistics upper and lower limits are first recalculated based on the minimum value and maximum value of the self elements. If they are still equal after recalculation, they are expanded to both sides based on adjacent representable values before statistics.
+- The number of elements of `out` must be equal to `bins`, and the data type must be able to be converted to the data type of self.
+- Counting range: When out is INT8 or UINT8, if the count of a bucket exceeds the representable range of the type (INT8 is [-128, 127], UINT8 is [0, 255]), the output is truncated to the target type bit width and wraps around. No saturation handling is performed and no error is returned. For example, a count of 300 under UINT8 outputs 44, and a count of 515 under INT8 outputs 3. Use INT32 as out when full counting is required.
 - Deterministic computation:
 
   <!-- npu="A3,910b,910,310p" id7 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: defaults to a deterministic implementation.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: default to a deterministic implementation.
   <!-- end id7 -->
   <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: defaults to a non-deterministic implementation. You can enable deterministic computation by calling aclrtSetSysParamOpt.
+  - <term>Ascend 950PR&950DT products</term>: default to a non-deterministic implementation. Deterministic computation can be enabled through aclrtSetSysParamOpt.
   <!-- end id8 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -296,7 +300,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -310,34 +314,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs as required by the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {3, 3};
   std::vector<int64_t> outShape = {3};
   void* selfDeviceAddr = nullptr;
@@ -351,40 +355,40 @@ int main() {
   int64_t bins = 3;
   float minValue = 1.0f;
   float maxValue = 9.0f;
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the min aclScalar.
+  // Create min aclScalar
   min = aclCreateScalar(&minValue, aclDataType::ACL_FLOAT);
   CHECK_RET(min != nullptr, return ret);
-  // Create the max aclScalar.
+  // Create max aclScalar
   max = aclCreateScalar(&maxValue, aclDataType::ACL_FLOAT);
   CHECK_RET(max != nullptr, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnHistc.
+  // Call the first-phase API of aclnnHistc
   ret = aclnnHistcGetWorkspaceSize(self, bins, min, max, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnHistcGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnHistc.
+  // Call the second-phase API of aclnnHistc
   ret = aclnnHistc(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnHistc failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value. Copy the result from device memory to host memory. Modify it according to the specific API definition.
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -394,13 +398,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor and aclScalar. Modify it according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(min);
   aclDestroyScalar(max);
   aclDestroyTensor(out);
 
-  // 7. Release the Device resources. Modify it according to the specific API definition.
+  // 7. Release Device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

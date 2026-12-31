@@ -1,6 +1,6 @@
 # aclnnArgMin
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:19:45.443Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:05:36.266Z pushedAt=2026-12-17T06:38:03.735Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,9 +27,9 @@
 
 Returns the index of the minimum value along a specified axis in a tensor and saves it to out. If keepdim is false, the corresponding axis is not retained; if true, the dimension of the specified axis is retained as 1.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnArgMinGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor containing the computation process, and then call the "aclnnArgMin" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnArgMinGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnArgMin" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnArgMinGetWorkspaceSize(
@@ -88,7 +88,7 @@ aclnnStatus aclnnArgMin(
     <tr>
       <td>dim</td>
       <td>Input</td>
-      <td>Dimension along which the minimum value is computed.</td>
+      <td>Dimension on which the minimum value is computed.</td>
       <td>Value range: [-self.dim(), self.dim()).</td>
       <td>INT64</td>
       <td>-</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnArgMin(
     <tr>
       <td>keepdim</td>
       <td>Input</td>
-      <td>Whether the output tensor shape has the same dimensions as the input tensor.</td>
+      <td>Whether the shape dimension of the output tensor is consistent with that of the input tensor.</td>
       <td>-</td>
       <td>BOOL</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnArgMin(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Workspace size to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnArgMin(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the operator executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -142,12 +142,12 @@ aclnnStatus aclnnArgMin(
   - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
   <!-- npu="310p" id8 -->
-  - <term>Atlas inference products</term>: The data type cannot be BFLOAT16. When the data type of the input <code>self</code> is INT8, INT16, INT32, INT64, or UINT8, the shape of the input tensor has a maximum of 7 dimensions.
+  - <term>Atlas inference products</term>: BFLOAT16 data type is not supported. When the data type of self is INT8, INT16, INT32, INT64, or UINT8, the input tensor shape supports a maximum of 7 dimensions.
   <!-- end id8 -->
 
 - **Return value**:
 
-  aclnnStatus: Returns the status code. For details, see [aclnn_return_code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -158,7 +158,7 @@ aclnnStatus aclnnArgMin(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -166,21 +166,21 @@ aclnnStatus aclnnArgMin(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Null pointer passed for self or out.</td>
+      <td>The passed-in self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type and data format of self or out are not within the supported range.</td>
+      <td>The data type or data format of self or out is not within the supported range.</td>
     </tr>
     <tr>
       <td>The deduced data type cannot be converted to the type of the specified output out.</td>
     </tr>
     <tr>
-      <td>dim is out of the tensor dimension range.</td>
+      <td>dim exceeds the dimension range of the tensor.</td>
     </tr>
     <tr>
-      <td>The shape of the passed-in out does not satisfy inferShape.</td>
+      <td>The shape of the passed-in out does not satisfy InferShape.</td>
     </tr>
   </tbody>
   </table>
@@ -204,22 +204,22 @@ aclnnStatus aclnnArgMin(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address allocated on the Device side.</td>
+        <td>Workspace memory address applied for on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Workspace size allocated on the Device side, obtained by calling the first-phase API aclnnArgMinGetWorkspaceSize.</td>
+        <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnArgMinGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>Op executor, containing the operator computation flow.</td>
+        <td>Operator executor, which includes the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing tasks.</td>
+        <td>Stream that specifies the task to be executed.</td>
       </tr>
     </tbody>
     </table>
@@ -235,9 +235,9 @@ aclnnStatus aclnnArgMin(
 
 - The input self does not support the scenario where the reduction axis is 0.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about compilation and execution, see [compile_and_run_sample](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -266,7 +266,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -280,26 +280,26 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device side.
+  // Call aclrtMalloc to apply for Device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host side to the device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the Device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. Initialize the device/stream. For details, see the acl API manual.
+  // 1. Initialize device/stream. See the acl API reference.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
@@ -330,7 +330,7 @@ int main() {
   // Call the first-phase API of aclnnArgMin.
   ret = aclnnArgMinGetWorkspaceSize(self, realDim, realKeepDim, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnArgMinGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for Device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -340,11 +340,11 @@ int main() {
   ret = aclnnArgMin(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnArgMin failed. ERROR: %d\n", ret); return ret);
 
-  // 4. Synchronize and wait for the task execution to complete.
+  // 4. Synchronously wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the Device side to the Host side.
+  // 5. Obtain the output value and copy the result from the Device-side memory to the host side.
   auto size = GetShapeSize(outShape);
   std::vector<int32_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -358,7 +358,7 @@ int main() {
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code according to the specific API definition.
+  // 7. Release Device resources. Modify according to the API definition of the specific API.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

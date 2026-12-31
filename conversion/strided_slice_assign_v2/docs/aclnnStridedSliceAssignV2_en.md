@@ -1,6 +1,6 @@
 # aclnnStridedSliceAssignV2
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:37:42.405Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:14:28.453Z pushedAt=2026-12-17T06:38:03.113Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,15 +25,15 @@
 
 ## Function
 
-StridedSliceAssignV2 is a tensor slice assignment operation that assigns the content of the tensor inputValue to the slice positions of the target tensor varRef specified by begin, end, and strides. The area outside the slice keeps the original values of varRef unchanged. This operator has in-place semantics: the output shares the same name as the input varRef and has the same shape as the input varRef.
+StridedSliceAssignV2 is a tensor slice assignment operation. It assigns the content of the tensor inputValue to the slice position in the target tensor varRef specified by begin, end, and strides. The area outside the slice keeps the original value of varRef unchanged. This operator uses in-place semantics. The output has the same name as the input varRef, and its shape is the same as that of the input varRef.
 
 <!-- npu="950" id7 -->
-- <term>Ascend 950PR&950DT products</term>: Supports negative-stride reverse slicing.
+- <term>Ascend 950PR&950DT products</term>: Negative stride reverse slicing is supported.
 <!-- end id7 -->
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call `aclnnStridedSliceAssignV2GetWorkspaceSize` or `aclnnStridedSliceAssignV2TensorGetWorkspaceSize` first to obtain the workspace size required for the computation and the executor containing the operator computation process, and then call `aclnnStridedSliceAssignV2` to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call `aclnnStridedSliceAssignV2GetWorkspaceSize` or `aclnnStridedSliceAssignV2TensorGetWorkspaceSize` to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call `aclnnStridedSliceAssignV2` to execute the computation.
 
 ```cpp
 aclnnStatus aclnnStridedSliceAssignV2GetWorkspaceSize(
@@ -83,101 +83,101 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">varRef (aclTensor*)</td>
-      <td class="tg-0pky">Input/Output</td>
-      <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, BFLOAT16, INT32, INT64, DOUBLE, INT8</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">√</td>
+      <td>varRef (aclTensor*)</td>
+      <td>Input/Output</td>
+      <td>Input tensor.</td>
+      <td>-</td>
+      <td>FLOAT16, FLOAT, BFLOAT16, INT32, INT64, DOUBLE, INT8</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">inputValue (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Tensor that replaces the slice content.</td>
-      <td class="tg-0pky">The shape and rank must be consistent with the slice shape calculated from varRef.</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, BFLOAT16, INT32, INT64, DOUBLE, INT8</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">√</td>
+      <td>inputValue (aclTensor*)</td>
+      <td>Input</td>
+      <td>Tensor of the replacement slice content.</td>
+      <td>The shape and rank must be consistent with the computed slice shape of varRef.</td>
+      <td>FLOAT16, FLOAT, BFLOAT16, INT32, INT64, DOUBLE, INT8</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">begin (aclIntArray*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Start indices of the slice position.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>begin (aclIntArray*)</td>
+      <td>Input</td>
+      <td>Start index of the slice position.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">end (aclIntArray*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">End index of the slice.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>end (aclIntArray*)</td>
+      <td>Input</td>
+      <td>End index of the slice position.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">strides(aclIntArray*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Slice strides.</td>
-      <td class="tg-0lax">strides can be positive or negative.</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>strides (aclIntArray*)</td>
+      <td>Input</td>
+      <td>Slice step.</td>
+      <td>The value can be positive or negative.</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">axesOptional(aclIntArray*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Optional parameter, axes for slicing.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>axesOptional (aclIntArray*)</td>
+      <td>Input</td>
+      <td>Optional parameter, the slice axis.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be requested on the Device side.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor that contains the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
-<!-- npu="910b,A3" id8 -->
-- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: strides do not support negative values, and the stride corresponding to the last dimension of varRef must be 1.
-<!-- end id8 -->
+  <!-- npu="910b,A3" id8 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: Negative numbers are not supported for strides. The value of strides corresponding to the last dimension of varRef must be 1.
+  <!-- end id8 -->
 
 - **Return value**
 
@@ -191,20 +191,20 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Value</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">The varRef, inputValue, begin, end, or strides is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>The passed-in varRef, inputValue, begin, end, or strides is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky">161002</td>
-      <td class="tg-0pky">The data type of the input or output is not in the supported range.</td>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>The input and output data types are not within the supported range.</td>
     </tr>
   </tbody>
   </table>
@@ -225,101 +225,101 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">varRef (aclTensor*)</td>
-      <td class="tg-0pky">Input/Output</td>
-      <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, BFLOAT16, INT32, INT64, DOUBLE, INT8</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">√</td>
+      <td>varRef (aclTensor*)</td>
+      <td>Input/Output</td>
+      <td>Input tensor.</td>
+      <td>-</td>
+      <td>FLOAT16, FLOAT, BFLOAT16, INT32, INT64, DOUBLE, INT8</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">inputValue (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Tensor that replaces the slice content.</td>
-      <td class="tg-0pky">The shape and rank must be consistent with the slice shape calculated from varRef.</td>
-      <td class="tg-0pky">FLOAT16, FLOAT, BFLOAT16, INT32, INT64, DOUBLE, INT8</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">√</td>
+      <td>inputValue (aclTensor*)</td>
+      <td>Input</td>
+      <td>Tensor of the replacement slice content.</td>
+      <td>The shape and rank must be consistent with the computed slice shape of varRef.</td>
+      <td>FLOAT16, FLOAT, BFLOAT16, INT32, INT64, DOUBLE, INT8</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">begin (aclTensor*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Start indices of the slice position.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1D</td>
-      <td class="tg-0lax">x</td>
+      <td>begin (aclTensor*)</td>
+      <td>Input</td>
+      <td>Start index of the slice position.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>1 dimension</td>
+      <td>x</td>
     </tr>
     <tr>
-      <td class="tg-0lax">end (aclTensor*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">End index of the slice.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1D</td>
-      <td class="tg-0lax">x</td>
+      <td>end (aclTensor*)</td>
+      <td>Input</td>
+      <td>End index of the slice position.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>1 dimension</td>
+      <td>x</td>
     </tr>
     <tr>
-      <td class="tg-0lax">strides(aclTensor*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Slice strides.</td>
-      <td class="tg-0lax">strides can be positive or negative.</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1D</td>
-      <td class="tg-0lax">x</td>
+      <td>strides (aclTensor*)</td>
+      <td>Input</td>
+      <td>Slice step.</td>
+      <td>The value can be positive or negative.</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>1 dimension</td>
+      <td>x</td>
     </tr>
     <tr>
-      <td class="tg-0lax">axesOptional(aclTensor*)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Optional parameter, axes for slicing.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">INT64</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1D</td>
-      <td class="tg-0lax">x</td>
+      <td>axesOptional (aclTensor*)</td>
+      <td>Input</td>
+      <td>Optional parameter, the slice axis.</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>1 dimension</td>
+      <td>x</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be requested on the Device side.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor that contains the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
-<!-- npu="A3,910b" id10 -->
-- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: strides do not support negative values, and the stride corresponding to the last dimension of varRef must be 1.
-<!-- end id10 -->
+  <!-- npu="A3,910b" id10 -->
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: Negative numbers are not supported for strides. The value of strides corresponding to the last dimension of varRef must be 1.
+  <!-- end id10 -->
 
 - **Return value**
 
@@ -333,27 +333,27 @@ aclnnStatus aclnnStridedSliceAssignV2(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Value</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">The varRef, inputValue, begin, end, or strides is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>The passed-in varRef, inputValue, begin, end, or strides is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky">161002</td>
-      <td class="tg-0pky">The data type of the input or output is not in the supported range.</td>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>The input and output data types are not within the supported range.</td>
     </tr>
   </tbody>
   </table>
 
 ## aclnnStridedSliceAssignV2
 
-- **Parameters**:
+- **Parameters:**
   <table style="table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 184px">
   <col style="width: 134px">
@@ -369,22 +369,22 @@ aclnnStatus aclnnStridedSliceAssignV2(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the device side, obtained by calling the first-phase API aclnnStridedSliceAssignV2GetWorkspaceSize or aclnnStridedSliceAssignV2TensorGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side. It is obtained by the first-phase API aclnnStridedSliceAssignV2GetWorkspaceSize or aclnnStridedSliceAssignV2TensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -396,16 +396,16 @@ aclnnStatus aclnnStridedSliceAssignV2(
 ## Constraints
 
 - Deterministic computation: aclnnStridedSliceAssignV2 defaults to a deterministic implementation.
-- The calculation formula for the i-th dimension of the shape of inputValue is: $inputValueShape[i] = \max(0, \lceil\frac{end[i] - begin[i]}{strides[i]} \rceil)$, where $\lceil x\rceil$ denotes rounding $x$ up. $end$ and $begin$ are the values after negative-index normalization and boundary clamping: when $x < 0$, $x = x + varShape[i]$. For positive strides, both $begin[i]$ and $end[i]$ are clamped to the range $[0, varShape[i]]$.
+- The formula for the i-th dimension of the inputValue shape is: $inputValueShape[i] = \max(0, \lceil\frac{end[i] - begin[i]}{strides[i]} \rceil)$, where $\lceil x\rceil$ means rounding up $x$. $end$ and $begin$ are the values after negative index normalization and boundary truncation: when $x < 0$, $x = x + varShape[i]$. For positive stride, both $begin[i]$ and $end[i]$ are truncated to the range $[0, varShape[i]]$.
 <!-- npu="950" id9 -->
-- <term>Ascend 950PR&950DT products</term>: For negative strides, $begin[i]$ is clamped to $[0, varShape[i]-1]$ and $end[i]$ is clamped to $[-1, varShape[i]]$.
+- <term>Ascend 950PR&950DT products</term>: For negative stride, $begin[i]$ is truncated to the range $[0, varShape[i]-1]$, and $end[i]$ is truncated to the range $[-1, varShape[i]]$.
 <!-- end id9 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -432,7 +432,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization.
+  // Boilerplate, initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -461,19 +461,19 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) device/stream initialization, for reference.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. For reference,
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as needed.
+  // Handle check based on your needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
   // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> varRefShape = {4, 3};
@@ -492,40 +492,40 @@ int main() {
   std::vector<int64_t> stridesData = {2, 1};
   std::vector<int64_t> axesData = {0, 1};
 
-  // Create the varRef aclTensor.
+  // Create varRef aclTensor.
   ret = CreateAclTensor(varRefHostData, varRefShape, &varRefDeviceAddr, aclDataType::ACL_FLOAT, &varRef);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the inputValue aclTensor.
+  // Create inputValue aclTensor.
   ret = CreateAclTensor(inputValueHostData, inputValueShape, &inputValueDeviceAddr, aclDataType::ACL_FLOAT, &inputValue);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the begin aclIntArray.
+  // Create begin aclIntArray.
   aclIntArray *begin = aclCreateIntArray(beginData.data(), beginData.size());
-  // Create the end aclIntArray.
+  // Create end aclIntArray.
   aclIntArray *end = aclCreateIntArray(endData.data(), endData.size());
-  // Create the strides aclIntArray.
+  // Create strides aclIntArray.
   aclIntArray *strides = aclCreateIntArray(stridesData.data(), stridesData.size());
-  // Create the axes aclTensor.
+  // Create axes aclTensor.
   aclIntArray *axes = aclCreateIntArray(axesData.data(), axesData.size());
 
-  // 3. Call the CANN operator library API and replace it with the specific API.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the aclnnStridedSliceAssignV2 first-phase API.
+  // Call the first-phase API of aclnnStridedSliceAssignV2.
   ret = aclnnStridedSliceAssignV2GetWorkspaceSize(varRef, inputValue, begin, end, strides, axes, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStridedSliceAssignV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
   }
-  // Call the aclnnStridedSliceAssignV2 second-phase API.
+  // Call the second-phase API of aclnnStridedSliceAssignV2.
   ret = aclnnStridedSliceAssignV2(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStridedSliceAssignV2 failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from the device to the host. Modify the code based on the actual API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(varRefShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), varRefDeviceAddr, size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
@@ -534,7 +534,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Destroy the aclTensor and aclScalar. Modify the code based on the actual API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(varRef);
   aclDestroyTensor(inputValue);
   aclDestroyIntArray(begin);
@@ -542,7 +542,7 @@ int main() {
   aclDestroyIntArray(strides);
   aclDestroyIntArray(axes);
 
-  // 7. Release device resources. Modify the code based on the actual API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(varRefDeviceAddr);
   aclrtFree(inputValueDeviceAddr);
   if (workspaceSize > 0) {

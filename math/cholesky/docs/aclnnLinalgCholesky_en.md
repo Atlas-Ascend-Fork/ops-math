@@ -1,6 +1,6 @@
 # aclnnLinalgCholesky
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:40:28.352Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:12:10.818Z pushedAt=2026-12-17T06:38:03.809Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,22 +25,22 @@
 
 ## Function
 
-- Description: Computes the Cholesky decomposition of one or more real symmetric positive-definite matrices.
-- When upper is false, out is lower triangular and satisfies:
+- Description: Computes the Cholesky decomposition of one or more real symmetric positive definite matrices.
+- When upper is false, out is a lower triangular matrix that satisfies:
 
   $$
   self = out \times out^{H}
   $$
 
-- When upper is true, out is upper triangular and satisfies:
+- When upper is true, out is an upper triangular matrix that satisfies:
 
   $$
   self = out^{H} \times out
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnLinalgCholeskyGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor containing the operator computation process, and then call the "aclnnLinalgCholesky" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnLinalgCholeskyGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that includes the operator computation flow. Then call the "aclnnLinalgCholesky" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnLinalgCholeskyGetWorkspaceSize(
@@ -81,15 +81,15 @@ aclnnStatus aclnnLinalgCholesky(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>The input self in the formula.</td>
-      <td>The last two dimensions of shape must be equal, and self must be a symmetric positive-definite matrix.</td>
+      <td>Input self in the formula.</td>
+      <td>The last two dimensions of shape must be equal. self must be a real symmetric positive definite matrix.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2-8</td>
@@ -98,8 +98,8 @@ aclnnStatus aclnnLinalgCholesky(
     <tr>
       <td>upper (bool)</td>
       <td>Input</td>
-      <td>Selects upper-triangular or lower-triangular Cholesky decomposition.</td>
-      <td><ul><li>True: Computes the upper triangular Cholesky decomposition.</li><li>False: Computes the lower triangular Cholesky decomposition.</li></ul></td>
+      <td>Selects upper triangular or lower triangular Cholesky decomposition.</td>
+      <td><ul><li>True: Performs upper triangular Cholesky decomposition.</li><li>False: Performs lower triangular Cholesky decomposition.</li></ul></td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnLinalgCholesky(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output out in the formula.</td>
-      <td><ul><li>Same data type as self.</li><li>Same shape as self.</li></ul></td>
+      <td><ul><li>Data type is the same as self.</li><li>Shape is the same as self.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2-8</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnLinalgCholesky(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to allocate on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnLinalgCholesky(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -142,7 +142,7 @@ aclnnStatus aclnnLinalgCholesky(
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
-  This API does not check whether the data in self is symmetric and positive definite.
+  This API does not validate the symmetry and positive definiteness of the self data.
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -166,25 +166,25 @@ aclnnStatus aclnnLinalgCholesky(
     <tr>
       <td rowspan="9">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="9">161002</td>
-      <td>self and out have inconsistent data types.</td>
+      <td>The data types of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The storage formats of self and out differ, or a private format is used.</td>
+      <td>The storage formats of self and out are inconsistent, or a private format is used.</td>
     </tr>
     <tr>
-      <td>The data type of self is not in the supported range.</td>
+      <td>The data type of self is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data type of out is not in the supported range.</td>
+      <td>The data type of out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>self has more than 8 dimensions.</td>
+      <td>The dimension of self is greater than 8.</td>
     </tr>
     <tr>
-      <td>self and out have different shapes.</td>
+      <td>The shapes of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>self has fewer than 2 dimensions.</td>
+      <td>The dimension of self is less than 2.</td>
     </tr>
     <tr>
       <td>The last two dimensions of self are not equal.</td>
@@ -214,22 +214,22 @@ aclnnStatus aclnnLinalgCholesky(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the device, obtained by the first-phase API aclnnLinalgCholeskyGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnLinalgCholeskyGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor containing the operator computation process.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -238,18 +238,18 @@ aclnnStatus aclnnLinalgCholesky(
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
-  If self is not positive definite, computation may fail and the error may be reported when the stream is synchronized.
+  For non-positive-definite input, the computation may fail. The error may be reported when synchronizing the stream.
 
 ## Constraints
 
-- Dimension: the rank of self must be in [2, 8], the last two dimensions must be equal to form a square matrix, and the last dimension M must be in [0, 8192]. Otherwise 161002 (ACLNN_ERR_PARAM_INVALID) is returned.
-- Data type: FLOAT, FLOAT16, BFLOAT16.
-- Empty tensor: an empty tensor that satisfies the parameter constraints is accepted. The first phase returns success with workspaceSize set to 0.
-- Determinism: the computation is deterministic.
+- Dimension constraint: The dimension (rank) of self must be within the range [2, 8]. The last two dimensions must be equal to form a square matrix. The last dimension M must be within the range [0, 8192]. Otherwise, 161002 (ACLNN_ERR_PARAM_INVALID) is returned.
+- Data type: FLOAT, FLOAT16, and BFLOAT16 are supported.
+- Empty tensor: An empty tensor that satisfies the parameter constraints is a valid input. The first-phase API returns success, and workspaceSize is 0.
+- Determinism: The computation result is deterministic.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <cstdio>
@@ -285,7 +285,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
     return shapeSize;
 }
 
-// Guards attempt ordinary cleanup before submission or after a successful stream wait.
+// The guard attempts to reclaim resources on the normal exit path before submission or after stream synchronization succeeds.
 using StreamPtr = std::unique_ptr<std::remove_pointer<aclrtStream>::type, decltype(&aclrtDestroyStream)>;
 using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
 using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
@@ -355,7 +355,7 @@ private:
 
 int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
 {
-    // Boilerplate: resource initialization
+    // Boilerplate, resource initialization
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     initialized = true;
@@ -374,12 +374,12 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
                     DeviceMemPtr& deviceAddr, TensorPtr& tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device memory, then hand it to the deviceAddr guard immediately
+    // Call aclrtMalloc to allocate device-side memory. Hand it over to the deviceAddr guard immediately after success.
     void* rawDeviceAddr = nullptr;
     auto ret = aclrtMalloc(&rawDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
     deviceAddr.reset(rawDeviceAddr);
-    // Call aclrtMemcpy to copy host data to the device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -389,7 +389,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor, then hand it to the tensor guard immediately
+    // Call aclCreateTensor to create an aclTensor. Hand it over to the tensor guard immediately after success.
     aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
                                            aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
     CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
@@ -399,12 +399,12 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int RunExample()
 {
-    // 1. (Boilerplate) Device/stream initialization. For details, see the ACL API Reference.
-    // Set deviceId based on the actual device.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+    // Fill in deviceId according to your actual device.
     int32_t deviceId = 0;
     bool initialized = false;
     bool deviceSet = false;
-    // Ordinary scope exit attempts Device/context cleanup only after pending work is settled.
+    // After the submitted task completes, the Device and ACL context are reclaimed according to the set state only when the normal scope exits.
     std::shared_ptr<void> aclGuard(nullptr, [&](void*) {
         if (deviceSet) {
             aclrtResetDevice(deviceId);
@@ -417,7 +417,7 @@ int RunExample()
     auto ret = Init(deviceId, stream, initialized, deviceSet);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output as required by the API.
+    // 2. Construct input and output. Custom construction is needed based on the API.
     std::vector<int64_t> selfShape = {3, 3};
     std::vector<int64_t> outShape = {3, 3};
     DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
@@ -433,7 +433,7 @@ int RunExample()
     ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outDeviceAddr, out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Replace it with the specific API name.
+    // 3. Call the CANN operator library API. Modify it to the specific API name.
     uint64_t workspaceSize = 0;
     DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
     aclOpExecutor* executor = nullptr;
@@ -442,8 +442,7 @@ int RunExample()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLinalgCholeskyGetWorkspaceSize failed. ERROR: %d\n", ret);
               return ret);
     ExecutorPtr executorGuard(executor, &DestroyUnusedExecutor);
-    // Request device memory based on the workspaceSize calculated by the first-phase API,
-    // then hand it to the workspaceAddr guard
+    // Allocate device memory according to the workspaceSize computed by the first-phase API. Hand it over to the workspaceAddr guard after success.
     if (workspaceSize > static_cast<uint64_t>(0)) {
         void* rawWorkspaceAddr = nullptr;
         ret = aclrtMalloc(&rawWorkspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -457,11 +456,10 @@ int RunExample()
     pendingStream.RecordApiStatus(ret);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLinalgCholesky failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+    // 4. (Boilerplate) Synchronize and wait for the task to complete.
     ret = pendingStream.Synchronize();
 
-    // 5. Obtain the output values and copy the result from device memory to host memory. Modify it according to the
-    // specific API definition.
+    // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify it according to the API definition of the specific API.
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr.get(),
@@ -471,9 +469,9 @@ int RunExample()
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Submitted work must synchronize successfully before ordinary resource destruction.
-    // A synchronization error terminates this standalone process without claiming cleanup success.
-    // Pending-executor cleanup failures are logged; recovery is not guaranteed.
+    // 6. The submitted task performs normal resource destruction only after stream synchronization succeeds.
+    // This standalone example terminates directly when synchronization reports an error, without claiming that resource cleanup succeeds.
+    // A failure of the pending executor cleanup API records an error and does not guarantee successful reclamation.
     return 0;
 }
 

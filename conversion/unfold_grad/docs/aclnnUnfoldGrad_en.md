@@ -1,6 +1,6 @@
 # aclnnUnfoldGrad
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:40:48.360Z pushedAt=2026-11-25T07:56:49.782Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:17:46.234Z pushedAt=2026-12-17T06:38:03.156Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,7 +33,7 @@
 
 - Example:
 
-  ```python
+  ```text
   >>> x = torch.arange(1., 8)
   >>> x
   tensor([ 1.,  2.,  3.,  4.,  5.,  6.,  7.])
@@ -48,10 +48,8 @@
   tensor([[ 1.,  2.],
           [ 3.,  4.],
           [ 5.,  6.]])
-  >>> grad = x.unfold(0, 2, 2)
   >>> res = torch.ops.aten.unfold_backward(grad, [7], 0, 2, 2)
-  >>> res
-  tensor([1., 2., 3., 4., 5., 6., 0.])
+  tensor([1, 2, 3, 4, 5, 6, 0])
   ```
 
 ## Prototype
@@ -107,8 +105,8 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>gradOut (aclTensor *)</td>
       <td>Input</td>
-      <td>Indicates the gradient of the Unfold forward output, whose shape is the shape of the Unfold forward output.</td>
-      <td>The shape is (..., (sizedim-size)/step+1, size). The dim-th dimension of gradOut must be equal to (inputSizes[dim]-size)/step+1. The last dimension size of gradOut must be equal to size. The size of gradOut must be equal to the size of inputSizes plus 1.</td>
+      <td>Indicates the gradient update coefficient.</td>
+      <td>The shape is (..., (sizedim-size)/step+1, size). The dim-th dimension of gradOut must equal (inputSizes[dim]-size)/step+1, the last dimension of gradOut must equal size, and the size of gradOut must equal the size of inputSizes plus 1.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -117,8 +115,8 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>inputSizes (aclIntArray*)</td>
       <td>Input</td>
-      <td>Indicates the shape of the Unfold forward input self.</td>
-      <td>The value is (..., sizedim). The size of inputSizes is less than or equal to 7 (the rank of gradOut is 1-8, and the rank of gradOut equals the size of inputSizes plus 1).</td>
+      <td>Indicates the shape of the output tensor.</td>
+      <td>The value is (..., sizedim). The size of inputSizes is less than or equal to 8.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -127,7 +125,7 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>dim (int64_t)</td>
       <td>Input</td>
-      <td>Indicates the dimension where the unfolding occurs, which is dim in the formula.</td>
+      <td>Indicates the dimension where the expansion occurs, that is, dim in the formula.</td>
       <td>dim is greater than or equal to 0 and less than len(inputSizes).</td>
       <td>INT64</td>
       <td>-</td>
@@ -137,8 +135,8 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>size (int64_t)</td>
       <td>Input</td>
-      <td>Indicates the size of each slice to be unfolded, which is size in the formula.</td>
-      <td>size must satisfy that size is greater than 0 and size is less than or equal to the dim-th dimension of inputSizes.</td>
+      <td>Indicates the size of each expanded slice, that is, size in the formula.</td>
+      <td>size must be greater than 0 and less than or equal to the dim-th dimension of inputSizes.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -147,8 +145,8 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>step (int64_t)</td>
       <td>Input</td>
-      <td>Indicates the stride between slices, which is step in the formula.</td>
-      <td>step must satisfy that step is greater than 0.</td>
+      <td>Indicates the stride between slices, that is, step in the formula.</td>
+      <td>step must be greater than 0.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -160,7 +158,7 @@ aclnnStatus aclnnUnfoldGrad(
       <td>Indicates the corresponding gradient of Unfold.</td>
       <td>The shape is inputSizes.</td>
       <td>Same as gradOut</td>
-      <td>ND (the format of gradIn is not validated; non-ND formats are treated as ND)</td>
+      <td>ND</td>
       <td>1-8</td>
       <td>-</td>
     </tr>
@@ -177,7 +175,7 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -223,15 +221,12 @@ aclnnStatus aclnnUnfoldGrad(
         <td>step is less than or equal to 0.</td>
       </tr>
       <tr>
-        <td rowspan="3">ACLNN_ERR_INNER_NULLPTR</td>
-        <td rowspan="3">561103</td>
+        <td rowspan="2">ACLNN_ERR_INNER_TILING_ERROR</td>
+        <td rowspan="2">561002</td>
         <td>The dim-th dimension of gradOut is not equal to (inputSizes[dim]-size)/step+1.</td>
       </tr>
       <tr>
         <td>size is greater than the dim-th dimension of inputSizes.</td>
-      </tr>
-      <tr>
-        <td>The data type of gradIn is inconsistent with that of gradOut.</td>
       </tr>
     </tbody>
     </table>
@@ -264,12 +259,12 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which includes the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream that specifies the task to be executed.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -323,7 +318,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -337,20 +332,20 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -358,7 +353,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main() {
   // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-  // Fill in deviceId according to your actual device.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
@@ -377,13 +372,13 @@ int main() {
   std::vector<int64_t> inputSizesData = {8, 2};
   std::vector<float> gradInHostData(16, 0);
 
-  // Create gradOut aclTensor.
+  // Create the gradOut aclTensor.
   ret = CreateAclTensor(gradOutHostData, gradOutShape, &gradOutDeviceAddr, aclDataType::ACL_FLOAT, &gradOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create gradIn aclTensor.
+  // Create the gradIn aclTensor.
   ret = CreateAclTensor(gradInHostData, gradInShape, &gradInDeviceAddr, aclDataType::ACL_FLOAT, &gradIn);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create aclIntArray.
+  // Create an aclIntArray.
   auto inputSizes = aclCreateIntArray(inputSizesData.data(), 2);
   CHECK_RET(inputSizes != nullptr, return ret);
 
@@ -393,7 +388,7 @@ int main() {
   // Call the first-phase API of aclnnUnfoldGrad.
   ret = aclnnUnfoldGradGetWorkspaceSize(gradOut, inputSizes, 0, 3, 2, gradIn, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnUnfoldGradGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory according to the workspaceSize calculated by the first-phase API.
+  // Apply for device memory according to the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -403,11 +398,11 @@ int main() {
   ret = aclnnUnfoldGrad(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnUnfoldGrad failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task execution to finish.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the specific API definition.
+  // 5. Obtain the output value. Copy the result from the device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(gradInShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInDeviceAddr,

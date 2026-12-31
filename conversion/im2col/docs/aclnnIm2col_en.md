@@ -1,6 +1,6 @@
 # aclnnIm2col
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:18:13.534Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:08:21.922Z pushedAt=2026-12-17T06:38:03.037Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,16 +27,16 @@
 
 - Description:
 
-  Extracts sliding local blocks from a batched input tensor and rearranges them into columns, concatenating them into a large tensor.
+  Image to column. Slides local window data into column vectors and concatenates them into a large tensor. Extracts sliding windows from the batched input tensor.
 
   Consider a batched input tensor of shape (N, C, H, W) or (C, H, W), where N is the batch dimension, C is the channel dimension, and H, W denote the image size. This operation flattens each sliding block of size kernel_size within the spatial dimensions of input into a column (i.e., the last dimension) of a 3-D output tensor of shape (N, C $\times \prod$(kernel_size), L) or a 2-D output tensor of shape (C $\times \prod$(kernel_size), L), where L is the total number of such blocks.
 - Formula:
 
   $L = \prod_{d} \lfloor \frac{spatial\_size[d] + 2 \times padding[d] - dilation[d] \times (kernel\_size[d] -1)-1}{stride[d]} + 1 \rfloor$, where spatial_size consists of H and W of the input tensor above.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First, call the "aclnnIm2colGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process. Then, call the "aclnnIm2col" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnIm2colGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that includes the operator computation flow, and then call the "aclnnIm2col" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnIm2colGetWorkspaceSize(
@@ -86,8 +86,8 @@ aclnnStatus aclnnIm2col(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input parameter for im2col computation, corresponding to self in the formula.</td>
-      <td>Supports empty tensors.</td>
+      <td>Input parameter for the im2col computation to be performed, corresponding to self in the formula.</td>
+      <td>Empty tensor is supported.</td>
       <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BFLOAT16, FLOAT16, FLOAT, DOUBLE, BOOL, COMPLEX32, COMPLEX64</td>
       <td>ND</td>
       <td>3-4</td>
@@ -96,8 +96,8 @@ aclnnStatus aclnnIm2col(
     <tr>
       <td>kernelSize (aclIntArray*)</td>
       <td>Input</td>
-      <td>Convolution kernel size, corresponding to kernelSize in the formula.</td>
-      <td>kernelSize[0] indicates the 'H' dimension.<br>kernelSize[1] indicates the 'W' dimension.</td>
+      <td>Size of the convolution kernel, corresponding to kernelSize in the formula.</td>
+      <td>kernelSize[0] indicates the 'H' direction.<br>kernelSize[1] indicates the 'W' direction.</td>
       <td>INT64</td>
       <td>-</td>
       <td>2</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnIm2col(
       <td>dilation (aclIntArray*)</td>
       <td>Input</td>
       <td>Dilation parameter, corresponding to dilation in the formula.</td>
-      <td>dilation[0] indicates the 'H' dimension.<br>dilation[1] indicates the 'W' dimension.</td>
+      <td>dilation[0] indicates the 'H' direction.<br>dilation[1] indicates the 'W' direction.</td>
       <td>INT64</td>
       <td>-</td>
       <td>2</td>
@@ -117,7 +117,7 @@ aclnnStatus aclnnIm2col(
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
       <td>Padding size of the convolution, corresponding to padding in the formula.</td>
-      <td>padding[0] indicates the 'H' dimension.<br>padding[1] indicates the 'W' dimension.</td>
+      <td>padding[0] indicates the 'H' direction.<br>padding[1] indicates the 'W' direction.</td>
       <td>INT64</td>
       <td>-</td>
       <td>2</td>
@@ -136,17 +136,17 @@ aclnnStatus aclnnIm2col(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor for the im2col computation, corresponding to out in the formula.</td>
-      <td>The shape is derived from the preceding parameters.</td>
+      <td>Output parameter for the im2col computation to be performed, corresponding to out in the formula.</td>
+      <td>The shape is derived from the parameters above.</td>
       <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BFLOAT16, FLOAT16, FLOAT, DOUBLE, BOOL, COMPLEX32, COMPLEX64</td>
       <td>ND</td>
-      <td>2D (3D input) or 3D (4D input)</td>
+      <td>2 dimensions (3-dimensional input) or 3 dimensions (4-dimensional input)</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnIm2col(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnIm2col(
   </table>
 
   <!-- npu="A3,910b" id7 -->
-  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: Only FLOAT, FLOAT16, and BFLOAT16 are supported.
+  - <term>Atlas A3 products</term> and <term>Atlas A2 products</term>: Only FLOAT, FLOAT16, and BFLOAT16 are supported.
   <!-- end id7 -->
 
 - **Return value**:
@@ -191,27 +191,27 @@ aclnnStatus aclnnIm2col(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Any of self, kernelSize, dilation, padding, stride, or out is a null pointer.</td>
+      <td>The passed self, kernelSize, dilation, padding, stride, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type of self is not within the supported range.</td>
+      <td>The data type of self is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The dimensions of self are neither 3 nor 4.</td>
+      <td>The dimension of self is neither 3 nor 4.</td>
     </tr>
     <tr>
       <td>The size of kernelSize, dilation, padding, or stride is not 2.</td>
     </tr>
     <tr>
-      <td>kernelSize, dilation, or stride contains an element less than or equal to 0.</td>
+      <td>kernelSize, dilation, or stride contains an element whose value is equal to or less than 0.</td>
     </tr>
     <tr>
       <td>padding contains an element less than 0.</td>
     </tr>
     <tr>
-      <td>The dimensions of out are different from those of the parameter infershape.</td>
+      <td>The data dimension of out is different from the dimension of the InferShape parameter.</td>
     </tr>
   </tbody>
   </table>
@@ -234,22 +234,22 @@ aclnnStatus aclnnIm2col(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory allocated on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory allocated on the device, obtained by the first-phase API aclnnIm2colGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnIm2colGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator calculation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute the task.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -263,9 +263,9 @@ aclnnStatus aclnnIm2col(
 - Deterministic computation:
   - aclnnIm2col defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -294,7 +294,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -308,34 +308,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to apply for device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Initialize device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {2, 2, 3};
   std::vector<int64_t> outShape = {8, 4};
 
@@ -355,13 +355,13 @@ int main() {
   std::vector<int64_t> strideData = {2, 2};
   std::vector<float> outHostData = {0.0};
 
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create an aclIntArray.
+  // Create aclIntArray
   kernelSize = aclCreateIntArray(kernelSizeData.data(), 2);
   CHECK_RET(kernelSize != nullptr, return ret);
   dilation = aclCreateIntArray(dilationData.data(), 2);
@@ -371,27 +371,27 @@ int main() {
   stride = aclCreateIntArray(strideData.data(), 2);
   CHECK_RET(stride != nullptr, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the aclnnIm2col first-phase API.
+  // Call the first-phase API of aclnnIm2col
   ret = aclnnIm2colGetWorkspaceSize(self, kernelSize, dilation, padding, stride, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIm2colGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnIm2col second-phase API.
+  // Call the second-phase API of aclnnIm2col
   ret = aclnnIm2col(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIm2col failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on device memory to the host side. Modify it according to the definition of the specific API.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -401,7 +401,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclIntArray. Modify it according to the definition of the specific API.
+  // 6. Release aclTensor and aclIntArray. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyIntArray(kernelSize);
   aclDestroyIntArray(dilation);
@@ -409,7 +409,7 @@ int main() {
   aclDestroyIntArray(stride);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it according to the definition of the specific API.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

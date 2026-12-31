@@ -1,6 +1,6 @@
 # aclnnBincount
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:44:17.961Z pushedAt=2026-11-25T07:56:49.821Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:07:26.652Z pushedAt=2026-12-17T06:38:03.755Z nl=2 -->
 
 ## Applicable Products
 
@@ -87,7 +87,7 @@ aclnnStatus aclnnBincount(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Shape</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -95,7 +95,7 @@ aclnnStatus aclnnBincount(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>Must be a non-negative integer.</td>
+      <td>Must be non-negative integers.</td>
       <td>INT8, INT16, INT32, INT64, UINT8</td>
       <td>1D ND</td>
       <td>-</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnBincount(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>The length of out is the maximum of (the maximum value of self + 1) and minlength, and must not exceed 2147483647.</td>
+      <td>The length of out is the maximum of (maximum value of self plus 1) and minlength, and must not exceed 2147483647.</td>
       <td>INT32, INT64, FLOAT, DOUBLE</td>
       <td>1D ND</td>
       <td>-</td>
@@ -134,7 +134,7 @@ aclnnStatus aclnnBincount(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -144,7 +144,7 @@ aclnnStatus aclnnBincount(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -155,7 +155,7 @@ aclnnStatus aclnnBincount(
 
 - **Return value**
 
-  aclnnStatus: return status code. For details, refer to [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -179,7 +179,7 @@ aclnnStatus aclnnBincount(
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data type or data format of self, out, or weights is not in the supported range.</td>
+      <td>The data type or data format of self, out, or weights is not within the supported range.</td>
     </tr>
     <tr>
       <td>self is not 1D.</td>
@@ -191,7 +191,7 @@ aclnnStatus aclnnBincount(
       <td>When weights is not null, the data formats of self and weights are inconsistent.</td>
     </tr>
     <tr>
-      <td>The output length (max(the maximum value of self + 1, minlength)) exceeds 2147483647.</td>
+      <td>The output length (max(maximum value of self + 1, minlength)) exceeds 2147483647.</td>
     </tr>
   </tbody>
   </table>
@@ -215,17 +215,17 @@ aclnnStatus aclnnBincount(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnBincountGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnBincountGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation process.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -237,7 +237,7 @@ aclnnStatus aclnnBincount(
 
 - **Return value**
 
-  aclnnStatus: return status code. For details, refer to [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -258,7 +258,7 @@ aclnnStatus aclnnBincount(
 
 ## Examples
 
-The sample code is as follows, for reference only. For the specific compilation and execution process, refer to [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -305,10 +305,10 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device memory.
+    // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-    // Call aclrtMemcpy to copy host data to the device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -327,7 +327,7 @@ int CreateAclTensor(
 
 int main()
 {
-    // Initialize device/stream. Refer to the acl API manual.
+    // Initialize device/stream. See the acl API manual.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
@@ -379,11 +379,11 @@ int main()
     ret = aclnnBincount(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnBincount failed. ERROR: %d\n", ret); return ret);
 
-    // Synchronize and wait for the task to complete.
+    // Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // Obtain the output value. Copy the result from the device memory to the host.
+    // Obtain the output value and copy the result from device-side memory to the host side.
     auto size = GetShapeSize(outShape);
     std::vector<float> bincountResultData(size, 0);
     ret = aclrtMemcpy(

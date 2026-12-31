@@ -1,6 +1,6 @@
 # aclnnScale
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:59:54.361Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:52:58.959Z pushedAt=2026-12-17T06:38:04.254Z nl=2 -->
 
 ## Applicable Products
 
@@ -41,29 +41,30 @@
   y=x*scale + bias
   $$
 
-  NOTE
-scale/bias supports broadcasting with x. The shape rules for scale/bias are as follows:
+  Note: scale/bias supports broadcasting with x. The shape rules of scale/bias are as follows:
 
   - When scaleFromBlob is True (axis is converted to a positive number, and numAxes being -1 indicates up to the last axis):
 
-    When numAxes=0, scale must contain exactly one element, with rank 0 through 8; (), [1], and [1,1] are scalar forms. x must still have rank 1 through 8 and a valid axis.
+    When numAxes=0, scale must contain exactly one element, with rank 0-8. Single-element shapes such as `()`, `[1]`, and `[1,1]` are allowed to broadcast as a scalar. The rank of x is 1-8, and general constraints such as axis still must be satisfied.
 
-    When numAxes=-1, scaleShape is xShape[axis:]; when numAxes>0, axis + numAxes must not exceed rank(xShape), and scaleShape is xShape[axis:axis + numAxes]. If bias is provided, its shape and dtype must equal those of scale.
+    When numAxes=-1, scaleShape is xShape[axis:]. When numAxes>0, axis + numAxes ≤ rank(xShape) must be satisfied, and scaleShape is xShape[axis:axis + numAxes].
 
-  - When scaleFromBlob is False (axis is normalized; numAxes does not determine the shape but must still be >=-1):
+    When bias is present, its shape and dtype must be consistent with scale.
+
+  - When scaleFromBlob is False (axis is converted to a positive number, and numAxes is not involved in shape inference but still must satisfy numAxes>=-1):
 
     scaleShape is xShape[axis:axis + rank(scaleShape)]
 
     biasShape is xShape[axis:axis + rank(scaleShape)]
 
-    axis + rank(scaleShape) must not exceed rank(xShape). () and [1] use scalar broadcasting; other scale shapes must match the selected x window dimension by dimension. A size-1 dimension cannot replace a non-1 dimension in that window. Bias, when present, must have the same shape as scale.
+    This branch must satisfy axis + rank(scaleShape) ≤ rank(xShape). When scale is `()` or `[1]`, it broadcasts as a scalar. Otherwise, scaleShape must be equal to the above x window dimension by dimension, and a size-1 dimension cannot replace a non-1 dimension in the window. When bias is present, its shape must be the same as scale. For example, xShape=[2,4], scaleShape=[4], axis=1 is valid; scaleShape=[1,4], axis=0 returns ACLNN_ERR_PARAM_INVALID (161002) in the first phase.
   - Example:
 
     - scaleFromBlob = True:
 
-      xShape = [a, b, c, d, e, f] axis = 3 numAxes = 2  --> scaleShape = [d, e]
+      xShape = [a, b, c, d, e, f] axis = 3 numAxes = 2 --> scaleShape = [d, e]
 
-      xShape = [a, b, c, d, e, f] axis = 3 numAxes = 3  --> scaleShape = [d, e, f]
+      xShape = [a, b, c, d, e, f] axis = 3 numAxes = 3 --> scaleShape = [d, e, f]
 
       xShape = [a, b, c, d, e, f] axis = 3 numAxes = -1 --> scaleShape = [d, e, f]
 
@@ -75,11 +76,11 @@ scale/bias supports broadcasting with x. The shape rules for scale/bias are as f
 
       xShape = [a, b, c, d, e, f] axis = 3 rank(scaleShape) = 1 --> scaleShape = [d]
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnScaleGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process. Then, call the "aclnnScale" API to perform computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnScaleGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnScale" API to execute the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnScaleGetWorkspaceSize(
   const aclTensor* x,
   const aclTensor* scale,
@@ -92,7 +93,7 @@ aclnnStatus aclnnScaleGetWorkspaceSize(
   aclOpExecutor**  executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnScale(
   void*          workspace,
   uint64_t       workspaceSize,
@@ -122,15 +123,15 @@ aclnnStatus aclnnScale(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>x (const aclTensor*)</td>
       <td>Input</td>
-      <td>Tensor for the operator input.</td>
-      <td>Must not be a null pointer. Shape dimensions must be nonnegative. Empty tensors have at least one zero-length dimension; all shape, dtype, and axis constraints are checked before returning an empty output with the same shape. A rank-0 x has no valid axis and is rejected.</td>
+      <td>Operator input tensor.</td>
+      <td>Must not be a null pointer. The length of each shape dimension must be a non-negative number. Zero-element tensors are supported (at least one dimension in the shape is 0), but the shape, dtype, axis, and other parameter constraints still must be satisfied. After parameter validation passes, a null output with the same shape is returned. An x with rank 0 has no valid axis and is invalid input.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -139,8 +140,8 @@ aclnnStatus aclnnScale(
     <tr>
       <td>scale (const aclTensor*)</td>
       <td>Input</td>
-      <td>Tensor for the operator input.</td>
-      <td>Must not be a null pointer. The dtype must equal x. Shape dimensions must be nonnegative and satisfy the strict window rules (see <a href="#function">Function</a>). Zero-element scale is valid only when it matches a zero-length x window.</td>
+      <td>Operator input tensor.</td>
+      <td>Must not be a null pointer. The data type must be the same as that of x. The length of each shape dimension must be a non-negative number and must satisfy the broadcast requirement (see <a href="#function">Function</a>). Zero-element tensors are supported only when the valid shape itself contains a 0-length dimension. A zero-element scale cannot be passed in when x is non-null.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -148,9 +149,9 @@ aclnnStatus aclnnScale(
     </tr>
     <tr>
       <td>bias (const aclTensor*)</td>
-      <td>Optional input</td>
-      <td>Tensor for operator input.</td>
-      <td>nullptr omits bias. A present tensor, including a zero-element tensor, must have the same dtype and shape as scale.</td>
+      <td>Optional Input</td>
+      <td>Operator input tensor.</td>
+      <td>nullptr can be passed in to indicate that no bias is provided. When the pointer is non-null, the data type and shape must be consistent with scale, even if bias is a zero-element tensor. A zero-element bias is not equivalent to nullptr.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -159,8 +160,8 @@ aclnnStatus aclnnScale(
     <tr>
       <td>axis (int64_t)</td>
       <td>Input</td>
-      <td>Specifies the starting axis for scale.</td>
-      <td>Value range [-x_rank, x_rank) (x_rank indicates the number of dimensions of x).</td>
+      <td>Specifies the start axis for scaling.</td>
+      <td>Value range [-x_rank, x_rank) (x_rank indicates the shape dimension of x).</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -169,8 +170,8 @@ aclnnStatus aclnnScale(
     <tr>
       <td>numAxes (int64_t)</td>
       <td>Input</td>
-      <td>Specifies the number of axes on which scale is performed.</td>
-      <td>Both branches require numAxes>=-1. Only when scaleFromBlob=True does -1 select the axes from axis to the last axis; False derives its window from scale rank.</td>
+      <td>Specifies the axis length for scaling.</td>
+      <td>Both the True and False branches require the value to be >=-1. Only when scaleFromBlob is True, numAxes=-1 indicates scaling from the axis to the last axis. When False, it is not involved in shape inference.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -179,8 +180,8 @@ aclnnStatus aclnnScale(
     <tr>
       <td>scaleFromBlob (bool)</td>
       <td>Input</td>
-      <td>Selects how the scale/bias broadcast window is derived.</td>
-      <td><ul><li>True: scale from blob, use numAxes + axis to perform scaling;</li><li>False: scale from input scale, scale the input scale length starting from axis, and do not use numAxes to derive the window (numAxes must still be >=-1).</li></ul></td>
+      <td>Specifies the scaleFromBlob type.</td>
+      <td><ul><li>True: scale from blob, using numAxes + axis for scaling.</li><li>False: scale from input scale, inferring the shape from axis according to the rank of scale. numAxes is not involved in shape inference but still must be >=-1.</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -190,7 +191,7 @@ aclnnStatus aclnnScale(
       <td>y (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Must not be a null pointer. Supports empty tensors. The data type must match x, and the shape must exactly match x in both rank and the length of every dimension.</td>
+      <td>Must not be a null pointer. Null tensors are supported. The data type must be the same as x, and the shape must be exactly consistent with x (the number of dimensions and the length of each dimension are the same).</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -199,8 +200,8 @@ aclnnStatus aclnnScale(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
-      <td>Must be a valid non-null output address. Use the workspace size returned by this API; it may include temporary storage for contiguous input copies, intermediate outputs, and output copy-back.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>Must be a valid non-null output address. The actual workspace size is subject to the return value of this API, and may include temporary space required for non-contiguous input conversion, intermediate results, and output copy-back.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -209,7 +210,7 @@ aclnnStatus aclnnScale(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>Must be a valid non-null output address.</td>
       <td>-</td>
       <td>-</td>
@@ -236,14 +237,14 @@ aclnnStatus aclnnScale(
   <thead>
     <tr>
       <th>Return Code</th>
-      <th>Value</th>
+      <th>Code Value</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>x, scale, y, workspaceSize, or executor is a null pointer.</td>
+      <td>The passed-in x, scale, y, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="12">ACLNN_ERR_PARAM_INVALID</td>
@@ -251,22 +252,22 @@ aclnnStatus aclnnScale(
       <td>The data type of x is not within the supported range.</td>
     </tr>
     <tr>
-      <td>If bias is provided, the data types of bias and scale are inconsistent.</td>
+      <td>When the bias pointer is non-null, the data type of bias is inconsistent with that of scale.</td>
     </tr>
     <tr>
-      <td>The data types of scale and x are inconsistent.</td>
+      <td>The data type of scale is inconsistent with that of x.</td>
     </tr>
     <tr>
-      <td>The data types of y and x are inconsistent.</td>
+      <td>The data type of y is inconsistent with that of x.</td>
     </tr>
     <tr>
-      <td>The shapes of x and y are inconsistent.</td>
+      <td>The shape of x and y is inconsistent.</td>
     </tr>
     <tr>
-      <td>If bias is provided, the shapes of bias and scale are inconsistent.</td>
+      <td>When the bias pointer is non-null, the shape of bias is inconsistent with that of scale.</td>
     </tr>
     <tr>
-      <td>x has rank outside 1 through 8, scale or bias has rank greater than 8, or a shape of x, scale, bias, or y contains a negative dimension.</td>
+      <td>The rank of x is not within the range 1-8, the rank of scale or bias is greater than 8, or the shape of x, scale, bias, or y contains a negative dimension length.</td>
     </tr>
     <tr>
       <td>The value of axis is not within the range [-x_rank, x_rank).</td>
@@ -275,13 +276,13 @@ aclnnStatus aclnnScale(
       <td>The value of numAxes is less than -1.</td>
     </tr>
     <tr>
-      <td>scaleFromBlob is True, numAxes is 0, and scale does not contain exactly one element.</td>
+      <td>scaleFromBlob is True, numAxes is 0, and the total number of elements in scale is not equal to 1.</td>
     </tr>
     <tr>
-      <td>When scaleFromBlob=True and numAxes>0, the normalized axis plus numAxes exceeds x_rank.</td>
+      <td>When scaleFromBlob is True and numAxes>0, the sum of axis (converted to a positive number) and numAxes is greater than x_rank.</td>
     </tr>
     <tr>
-      <td>The shape of scale does not match the expected shape (see Function for the derivation of the expected shape).</td>
+      <td>The shape of scale does not match the expectation (refer to Function for the expected shape inference).</td>
     </tr>
   </tbody>
   </table>
@@ -305,22 +306,22 @@ aclnnStatus aclnnScale(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device, obtained by the first-phase API aclnnScaleGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnScaleGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor. It contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for task execution.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -332,21 +333,21 @@ aclnnStatus aclnnScale(
 ## Constraints
 
 - aclnnScale defaults to a deterministic implementation.
-- x, scale, bias, and y must have the same data type. A nullptr bias is excluded from this check.
-- The shape of y must exactly match x in both rank and the length of every dimension.
-- When bias is not nullptr, its shape must exactly match scale.
-- The shape of scale must satisfy the broadcast window rules in [Function](#function).
-- [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, with at most eight dimensions.
-- ND in the parameter table is the publicly supported format. The interface does not uniformly reject every non-ND descriptor; the framework may convert such a descriptor before execution. This does not guarantee support for arbitrary non-ND format combinations.
-- Executable tensor sizes depend on available device memory and framework resources. This interface does not specify a universal limit of 2³¹ elements or 4 GiB.
+- The data type of x, scale, bias, and y must be consistent. bias is not involved in validation when it is nullptr.
+- The shape of y must be exactly consistent with x, including the number of dimensions and the length of each dimension.
+- When bias is not nullptr, its shape must be exactly consistent with scale.
+- The shape of scale must satisfy the broadcast window rule in [Function](#function).
+- [Non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md) are supported, with no more than 8 dimensions.
+- ND in the parameter table is the publicly guaranteed data format. The API does not uniformly report errors for all non-ND formats. Non-ND descriptions may be converted by the framework before execution, which does not mean that any combination of non-ND formats is supported.
+- The executable tensor scale is limited by the available device memory and framework resources. This API does not specify a unified 2³¹-element or 4GiB upper limit.
 
 <!-- npu="950" id8 -->
-- <term>Ascend 950PR&950DT products</term>: FLOAT16 and BFLOAT16 inputs compute in FLOAT, then convert back to the input data type. FLOAT inputs compute directly.
+- <term>Ascend 950PR&950DT products</term>: FLOAT16 and BFLOAT16 inputs are computed using FLOAT, and the result is converted back to the input data type. FLOAT inputs are computed directly.
 <!-- end id8 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <iostream>
@@ -381,7 +382,7 @@ using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
 using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
 
 int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet) {
-  // Boilerplate: resource initialization
+  // Boilerplate: resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   initialized = true;
@@ -399,22 +400,22 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
                     DeviceMemPtr& deviceAddr, TensorPtr& tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   void* rawDeviceAddr = nullptr;
   auto ret = aclrtMalloc(&rawDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
   deviceAddr.reset(rawDeviceAddr);
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
                                        aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
   CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
@@ -423,8 +424,8 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (boilerplate) device/stream initialization. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize the device/stream. Refer to the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   bool initialized = false;
   bool deviceSet = false;
@@ -440,7 +441,7 @@ int main() {
   auto ret = Init(deviceId, stream, initialized, deviceSet);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> tensor1Shape = {4};
   std::vector<int64_t> tensor2Shape = {4};
@@ -475,14 +476,14 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outDeviceAddr, out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator API. Change it to the specific API name.
+  // 3. Call the CANN operator library API. Change it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnScale.
   ret = aclnnScaleGetWorkspaceSize(self.get(), tensor1.get(), tensor2.get(), axis, numAxes, fromBlob, out.get(),
                                    &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnScaleGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize computed by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
   if (workspaceSize > 0) {
     void* rawWorkspaceAddr = nullptr;
@@ -494,11 +495,11 @@ int main() {
   ret = aclnnScale(workspaceAddr.get(), workspaceSize, executor, stream.get());
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnScale failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream.get());
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify it based on the API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),

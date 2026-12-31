@@ -1,6 +1,6 @@
 # aclnnFlatten
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:16:26.445Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:07:17.638Z pushedAt=2026-12-17T06:38:03.027Z nl=2 -->
 
 ## Applicable Products
 
@@ -30,9 +30,9 @@ Flattens the input tensor into a 2D tensor based on the given axis.
 - If the shape of self is (d\_0, d\_1, ..., d\_n), then the shape of the output out is (d\_0\*d\_1 ... \*d\_\(axis-1\), d\_axis\*d\_\(axis+1\)... \*d\_n).
 - If the value of axis is 0, the shape of the output out is (1, d_0*d_1 ...*d_n).
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnFlattenGetWorkspaceSize" to obtain the workspace size required for computation and the executor containing the operator computation process, and then call "aclnnFlatten" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnFlattenGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnFlatten" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnFlattenGetWorkspaceSize(
@@ -67,65 +67,65 @@ aclnnStatus aclnnFlatten(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor to be flattened.</td>
-      <td class="tg-0pky">The maximum dimension of self cannot exceed 8.</td>
-      <td class="tg-0pky">INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64, BOOL, BFLOAT16, FLOAT, FLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">2-8</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Indicates the input to be flattened.</td>
+      <td>The maximum dimension of self cannot exceed 8.</td>
+      <td>INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64, BOOL, BFLOAT16, FLOAT, FLOAT16</td>
+      <td>ND</td>
+      <td>2-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">axis (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input axis.</td>
-      <td class="tg-0pky">Indicates the reference axis for the flatten computation.<br>Value range: [-self.dim(),self.dim()-1]. If the dim of self is 0 or 1, axis=0. Otherwise, only axis=1 is supported.</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">√</td>
+      <td>axis (int64_t)</td>
+      <td>Input</td>
+      <td>Input axis.</td>
+      <td>Indicates the reference axis for the flatten computation.<br>The value range is [-self.dim(), self.dim()-1]. If the dim of self is 0 or 1, axis = 0. Otherwise, only axis = 1 is supported.</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">out (aclTensor*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Output tensor out.</td>
-      <td class="tg-0lax">2D shape.</td>
-      <td class="tg-0lax">Consistent with self</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">2</td>
-      <td class="tg-0lax">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output out.</td>
+      <td>The shape is 2D.</td>
+      <td>Consistent with self</td>
+      <td>ND</td>
+      <td>2</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be allocated on the device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor containing the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -141,36 +141,36 @@ aclnnStatus aclnnFlatten(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Values</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">self or out is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="4">161002</td>
-      <td class="tg-0pky">The data types of self and out are not within the supported range.</td>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>The data type of self or out is not within the supported range.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The data types of self and out are inconsistent.</td>
+      <td>The data types of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">axis is out of the valid dimension range of input self.</td>
+      <td>axis is not within the valid dimension range of the input self.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">self has more than 8 dimensions.</td>
+      <td>The dimension of self is greater than 8.</td>
     </tr>
   </tbody>
   </table>
 
 ## aclnnFlatten
 
-- **Parameters**
+- **Parameters:**
 
   <table style="table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 184px">
@@ -187,22 +187,22 @@ aclnnStatus aclnnFlatten(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnFlattenGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnFlattenGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute the task.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -216,11 +216,11 @@ aclnnStatus aclnnFlatten(
 - Deterministic computation:
   - aclnnFlatten defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -247,7 +247,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -261,21 +261,21 @@ template<typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -293,7 +293,7 @@ int main() {
   aclTensor* self = nullptr;
   aclTensor* out = nullptr;
   std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
-  // outHostData is only a placeholder initial value; after aclnnFlatten is executed, out should equal the flattened result of self {0, 1, 2, 3, 4, 5, 6, 7}.
+  // outHostData is only a placeholder initial value. After aclnnFlatten executes, out should equal the flattened result of self: {0, 1, 2, 3, 4, 5, 6, 7}.
   std::vector<float> outHostData = {1, 1, 1, 1, 0, 0, 0, 0};
 
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);

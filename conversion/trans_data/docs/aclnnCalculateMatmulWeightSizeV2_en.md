@@ -1,6 +1,6 @@
 # aclnnCalculateMatmulWeightSizeV2
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:40:29.678Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:15:44.997Z pushedAt=2026-12-17T06:38:03.132Z nl=2 -->
 
 ## Applicable Products
 
@@ -45,7 +45,7 @@
   result = Align(Shapesize[0], 16) * Align(Shapesize[1], 32)
   $$
 
-## Function Prototype
+## Prototype
 
 ```cpp
 aclnnStatus aclnnCalculateMatmulWeightSizeV2(
@@ -54,7 +54,7 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
     uint64_t          *weightTensorSize)
 ```
 
-## aclnnCalculateMatmulWeightSizeV2
+## Parameters and Return Value
 
 - **Parameters:**
 
@@ -70,45 +70,45 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Shape</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">tensorShape (aclIntArray *)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Shape of the weight matrix loaded for this Matmul, corresponding to Shapesize in the formula.</td>
-      <td class="tg-0pky">The input shape supports 2-6 dimensions, that is, (batch, n, k), where batch indicates the batch size of the weight matrix, which supports 0-4 dimensions, n indicates the size of dimension 1 of the weight matrix in a single batch, and k indicates the size of dimension 2 of the weight matrix in a single batch. Empty arrays are not supported.</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">2-6</td>
-      <td class="tg-0pky">-</td>
+      <td>tensorShape (aclIntArray *)</td>
+      <td>Input</td>
+      <td>Specifies the shape of the weight matrix loaded in this Matmul. It is Shapesize in the formula.</td>
+      <td>The input shape supports 2-6 dimensions, that is, (batch, n, k). batch indicates the batch size of the weight matrix and supports 0-4 dimensions. n indicates the size of the first dimension of a single-batch weight matrix. k indicates the size of the second dimension of a single-batch weight matrix. An empty array is not supported.</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>2-6</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">dataType (aclDataType)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Dtype of weight.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">FLOAT16, BFLOAT16, INT8</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>dataType (aclDataType)</td>
+      <td>Input</td>
+      <td>Dtype of weight</td>
+      <td>-</td>
+      <td>FLOAT16, BFLOAT16, INT8</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">weightTensorSize (uint64_t *)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Space size required for conversion to the NZ format (in the number of elements), which is result in the formula.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>weightTensorSize (uint64_t *)</td>
+      <td>Output</td>
+      <td>Space size occupied after conversion to the NZ format, in units of the number of elements. It is result in the formula.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -124,31 +124,31 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Return Values</th>
-      <th class="tg-0pky">Error Code</th>
-      <th class="tg-0pky">Description</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
+      <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
-      <td class="tg-0pky">161001</td>
-      <td class="tg-0pky">Input is a null pointer.</td>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>The input is a null pointer.</td>
     </tr>
     <tr>
-      <td class="tg-0pky" rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
-      <td class="tg-0pky" rowspan="3">161002</td>
-      <td class="tg-0pky">Empty tensors are not supported as input.</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
+      <td>An empty input tensor is not supported.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The dimensions of the input shape do not meet requirements.</td>
+      <td>The dimension of the input shape does not meet the requirements.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">The data type of the input does not meet requirements.</td>
+      <td>The input data type does not meet the requirements.</td>
     </tr>
     <tr>
-      <td class="tg-0lax">ACLNN_ERR_RUNTIME_ERROR</td>
-      <td class="tg-0lax">361001</td>
-      <td class="tg-0lax">The product model is not supported.</td>
+      <td>ACLNN_ERR_RUNTIME_ERROR</td>
+      <td>361001</td>
+      <td>The product model is not supported.</td>
     </tr>
   </tbody>
   </table>
@@ -158,9 +158,9 @@ aclnnStatus aclnnCalculateMatmulWeightSizeV2(
 - Deterministic computation:
   - aclnnCalculateMatmulWeightSizeV2 defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -191,7 +191,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -211,14 +211,14 @@ int CreateAclTensorWeight(const std::vector<T>& hostData, const std::vector<int6
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCalculateMatmulWeightSizeV2 failed. ERROR: %d\n", ret); return ret);
   size *= sizeof(T);
 
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate device side memory.
   ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host side data to the device side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Calculate the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
@@ -227,7 +227,7 @@ int CreateAclTensorWeight(const std::vector<T>& hostData, const std::vector<int6
   std::vector<int64_t> storageShape;
   storageShape.push_back(GetShapeSize(shape));
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             storageShape.data(), storageShape.size(), *deviceAddr);
   return 0;
@@ -237,34 +237,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate device side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host side data to the device side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Calculate the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API documentation.
-  // Fill in deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output, customized based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> xShape = {16, 32};
   std::vector<int64_t> weightShape = {32, 16};
   std::vector<int64_t> yShape = {16, 16};
@@ -312,7 +312,7 @@ int main() {
   ret = CreateAclTensor(yHostData, yShape, &yFp16DeviceAddr, aclDataType::ACL_FLOAT16, &yFp16);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   void* workspaceAddr = nullptr;
@@ -320,12 +320,12 @@ int main() {
   // Call TransWeight.
   ret = aclnnTransMatmulWeightGetWorkspaceSize(weight, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransMatmulWeightGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated based on the first-phase API.
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API aclnnTransMatmulWeight.
+  // Call the aclnnTransMatmulWeight second-phase API.
   ret = aclnnTransMatmulWeight(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransMatmulWeight failed. ERROR: %d\n", ret); return ret);
 
@@ -333,7 +333,7 @@ int main() {
   // Call cast to generate the FP16 input.
   ret = aclnnCastGetWorkspaceSize(x, aclDataType::ACL_FLOAT16, xFp16, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCastGetWorkspaceSize0 failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated based on the first-phase API.
 
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -347,7 +347,7 @@ int main() {
 
   ret = aclnnCastGetWorkspaceSize(antiquantScale, aclDataType::ACL_FLOAT16, antiquantScaleFp16, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCastGetWorkspaceSize1 failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated based on the first-phase API.
 
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -359,27 +359,27 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // Call the first-phase API aclnnWeightQuantBatchMatmulV2.
+  // Call the aclnnWeightQuantBatchMatmulV2 first-phase API.
   ret = aclnnWeightQuantBatchMatmulV2GetWorkspaceSize(xFp16, weight, antiquantScaleFp16, nullptr, nullptr, nullptr, nullptr, 0, yFp16, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnWeightQuantBatchMatmulV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated based on the first-phase API.
 
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API aclnnWeightQuantBatchMatmulV2.
+  // Call the aclnnWeightQuantBatchMatmulV2 second-phase API.
   ret = aclnnWeightQuantBatchMatmulV2(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnWeightQuantBatchMatmulV2 failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
 // Convert the output to FP32.
   ret = aclnnCastGetWorkspaceSize(yFp16, aclDataType::ACL_FLOAT, y, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCastGetWorkspaceSize2 failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated based on the first-phase API.
 
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -391,7 +391,7 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device memory to the host. Modify the code based on the actual API definition.
+  // 5. Obtain the output value. Copy the result on the device side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(yShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), yDeviceAddr,
@@ -401,7 +401,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the actual API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(x);
   aclDestroyTensor(weight);
   aclDestroyTensor(antiquantScale);

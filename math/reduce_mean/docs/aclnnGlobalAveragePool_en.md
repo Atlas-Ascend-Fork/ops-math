@@ -1,6 +1,6 @@
 # aclnnGlobalAveragePool
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:39:04.953Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:46:05.239Z pushedAt=2026-12-17T06:38:04.181Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,9 +27,9 @@
 
 Passes in an input tensor X and applies average pooling over values in the same channel.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnGlobalAveragePoolGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnGlobalAveragePool" API to perform computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnGlobalAveragePoolGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call the "aclnnGlobalAveragePool" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnGlobalAveragePoolGetWorkspaceSize(
@@ -69,15 +69,15 @@ aclnnStatus aclnnGlobalAveragePool(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension(shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor. Corresponds to self in the formula.</td>
-      <td>Empty tensors are supported. When self is an empty tensor and the reduced dimensions have a length of 0, the corresponding elements of out are filled with NaN.</td>
+      <td>Input tensor, which is self in the formula.</td>
+      <td>-</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND, NCHW, NCDHW</td>
       <td>4-8</td>
@@ -86,8 +86,8 @@ aclnnStatus aclnnGlobalAveragePool(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor. Corresponds to out in the formula.</td>
-      <td>The data type and data format must be the same as those of self.<br>The shape has the same number of dimensions as self. The first two dimensions are the same as those of self, and the remaining dimensions are 1. When self is an empty tensor and the reduced dimensions have a length of 0, out is filled with NaN.</td>
+      <td>Output tensor, which is out in the formula.</td>
+      <td>The data type and data format must be the same as self.<br>The shape dimension is the same as self. The first two dimensions are consistent with self, and the remaining dimensions are 1.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND, NCHW, NCDHW</td>
       <td>4-8</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnGlobalAveragePool(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnGlobalAveragePool(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>, <term>Atlas inference products</term>: the data type BFLOAT16 is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -140,18 +140,18 @@ aclnnStatus aclnnGlobalAveragePool(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self or out is a null pointer.</td>
+      <td>The passed-in self and out are null pointers.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data types of self and out are not in the supported range or are inconsistent.</td>
+      <td>The data types of self and out are not within the supported range or are inconsistent.</td>
     </tr>
     <tr>
-      <td>The data formats of self and out are not in the supported range.<br>1) self and out have the same data format;<br>2) self and out support ND, NCHW, and NCDHW.</td>
+      <td>The data formats of self and out are not within the supported range.<br>1) The data formats of self and out are the same.<br>2) self and out support ND, NCHW, and NCDHW.</td>
     </tr>
     <tr>
-      <td>The dimensions of the shapes of self and out are not in the supported range.<br>1) self and out have at most 8 dimensions;<br>2) self and out have at least 4 dimensions;<br>3) self and out have the same number of dimensions.</td>
+      <td>The shape dimensions of self and out are not within the supported range.<br>1) The maximum dimension of self and out does not exceed 8.<br>2) The minimum dimension of self and out is 4.<br>3) self and out have the same number of dimensions.</td>
     </tr>
   </tbody></table>
 
@@ -174,26 +174,26 @@ aclnnStatus aclnnGlobalAveragePool(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by calling the first-phase API aclnnGlobalAveragePoolGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnGlobalAveragePoolGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor containing the operator computation process.</td>
+      <td>Op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody></table>
 
-- **Error Code:**
+- **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
@@ -203,12 +203,12 @@ aclnnStatus aclnnGlobalAveragePool(
   - aclnnGlobalAveragePool defaults to a deterministic implementation.
 <!-- npu="950" id8 -->
 - Batch consistency:
-  - <term>Ascend 950PR&950DT products</term>: default to a non-Batch consistency implementation and support enabling Batch consistency by calling aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After Batch consistency is enabled, the computation results of non-reduction axes are independent of the batch size and position; Batch consistency is not supported for reduction axes. Enabling Batch consistency may degrade performance.
+  - <term>Ascend 950PR&950DT products</term>: Defaults to a non-Batch consistency implementation. Batch consistency can be enabled through aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After Batch consistency is enabled, the computation results of non-reduction axes are independent of the batch size and position; reduction axes do not support Batch consistency. Enabling Batch consistency may degrade performance.
 <!-- end id8 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about how to compile and run the sample, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -237,7 +237,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -251,11 +251,11 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -265,7 +265,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -274,28 +274,28 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 template <typename T>
 int CreateAclIntArray(const std::vector<T>& hostData, void** deviceAddr, aclIntArray** intArray) {
   auto size = GetShapeSize(hostData) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Call the aclCreateIntArray API to create an aclIntArray.
+  // Call the aclCreateIntArray API to create aclIntArray.
   *intArray = aclCreateIntArray(hostData.data(), hostData.size());
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. The construction is customized based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {1, 3, 2, 2};
   std::vector<int64_t> outShape = {1, 3, 1, 1};
 
@@ -320,7 +320,7 @@ int main() {
   // Call the first-phase API of aclnnGlobalAveragePool.
   ret = aclnnGlobalAveragePoolGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGlobalAveragePoolGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -330,11 +330,11 @@ int main() {
   ret = aclnnGlobalAveragePool(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGlobalAveragePool failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Wait synchronously for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, copy the result on the device memory to the host, and modify it based on the specific API definition.
+  // 5. Obtain the output value. Copy the result from the device-side memory to the host side. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
@@ -344,11 +344,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and modify it based on the specific API definition.
+  // 6. Release aclTensor. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources and modify them based on the specific API definition.
+  // 7. Release device resources. Modify based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

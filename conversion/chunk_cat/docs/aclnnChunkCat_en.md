@@ -1,6 +1,6 @@
 # aclnnChunkCat
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:38:42.529Z pushedAt=2026-11-25T07:56:49.759Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:02:04.346Z pushedAt=2026-12-17T06:38:02.965Z nl=2 -->
 
 ## Applicable Products
 
@@ -36,9 +36,9 @@ The first-dimension size does not need to be divisible by numChunks. For example
  [4, 5, 0]]
 ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnChunkCatGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process, and then call the "aclnnChunkCat" API to perform the computation.
+Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnChunkCatGetWorkspaceSize" API to obtain the workspace size required for computation and the op executor that contains the operator computation flow, and then call the "aclnnChunkCat" API to perform the computation.
 
 ```cpp
 aclnnStatus aclnnChunkCatGetWorkspaceSize(
@@ -87,8 +87,8 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>tensors (aclTensorList*)</td>
       <td>Input</td>
-      <td>Input tensor list.</td>
-      <td>The data types in the list must be consistent.</td>
+      <td>List of input tensors.</td>
+      <td>The data types of the tensors in the list must be consistent.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -97,8 +97,8 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>dim (int64_t)</td>
       <td>Input</td>
-      <td>Dimension of the block that needs to be split.</td>
-      <td>Value of the int type. Currently, only 0 is supported.</td>
+      <td>Dimension of the block to be split.</td>
+      <td>Value of int type. Currently only 0 is supported.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>numChunks (int64_t)</td>
       <td>Input</td>
-      <td>Number of blocks that need to be split.</td>
+      <td>Number of blocks to be split.</td>
       <td>Must be greater than 0.</td>
       <td>INT64</td>
       <td>-</td>
@@ -127,7 +127,7 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size that needs to be applied for on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -137,7 +137,7 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which includes the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -178,7 +178,7 @@ aclnnStatus aclnnChunkCat(
       <td>The data types of the tensors in the tensors list are inconsistent.</td>
     </tr>
     <tr>
-      <td>The shape of a tensor in the tensors list is not in 1-8 dimensions.</td>
+      <td>The shape of a tensor in the tensors list is not in the range of 1-8 dimensions.</td>
     </tr>
     <tr>
       <td>dim is not 0.</td>
@@ -211,17 +211,17 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address applied for on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnChunkCatGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side. It is obtained by the first-phase API aclnnChunkCatGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which includes the operator computation process.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -243,7 +243,7 @@ aclnnStatus aclnnChunkCat(
   - The tensors list must be non-empty, and each tensor in the list must be a non-empty tensor.
   - out must be a non-null pointer.
 
-## Example
+## Examples
 
 The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
@@ -274,7 +274,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: initialize resources.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -309,7 +309,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main() {
   // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-  // Fill in deviceId based on the actual device.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
@@ -329,15 +329,15 @@ int main() {
   std::vector<float> input2HostData = {7, 8, 9};
   std::vector<float> outHostData(12, 0);
 
-  // Create input1 aclTensor.
+  // Create the input1 aclTensor.
   ret = CreateAclTensor(input1HostData, selfShape1, &input1DeviceAddr, aclDataType::ACL_FLOAT, &input1);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create input2 aclTensor.
+  // Create the input2 aclTensor.
   ret = CreateAclTensor(input2HostData, selfShape2, &input2DeviceAddr, aclDataType::ACL_FLOAT, &input2);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create out aclTensor.
+  // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -351,7 +351,7 @@ int main() {
   // Call the first-phase API of aclnnChunkCat.
   ret = aclnnChunkCatGetWorkspaceSize(tensorList, dim, numChunks, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnChunkCatGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -365,7 +365,7 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> outData(size, 0);
   ret = aclrtMemcpy(outData.data(), outData.size() * sizeof(outData[0]), outDeviceAddr,

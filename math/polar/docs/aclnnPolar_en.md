@@ -1,6 +1,6 @@
 # aclnnPolar
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:08:12.144Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:40:04.178Z pushedAt=2026-12-17T06:38:04.116Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Operator function: Converts the polar coordinates corresponding to the absolute value input and angle into Cartesian coordinates, producing a complex tensor out.
+- Operator function: Computes the Cartesian coordinates from the absolute value and angle of the input, and obtains a complex tensor out.
 
 - Formula:
 
@@ -33,9 +33,9 @@
   out = abs*cos(angle) + abs*sin(angle)*j
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnPolarGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the computation process of the operator, and then call the "aclnnPolar" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnPolarGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnPolar" API to execute the computation.
 
 - `aclnnStatus aclnnPolarGetWorkspaceSize(const aclTensor* input, const aclTensor* angle, aclTensor* out,uint64_t* workspaceSize, aclOpExecutor** executor)`
 - `aclnnStatus aclnnPolar(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)`
@@ -44,11 +44,11 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 
 - **Parameters:**
 
-  - input(aclTensor*, calculation input): Input tensor, which is `abs` in the formula. The data type supports FLOAT. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND. The number of dimensions cannot exceed 8.
+  - input(aclTensor*, computation input): Input tensor, which is `abs` in the formula. The data type supports FLOAT. It supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md). The [data format](../../../docs/en/context/data_format.md) supports ND. The maximum dimension does not exceed 8.
 
-  - angle(aclTensor*, calculation input): Input tensor, which is `angle` in the formula. Its data type must be the same as that of input. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND. The dimensions must be the same as those of input.
+  - angle(aclTensor*, computation input): Input tensor, which is `angle` in the formula. The data type must be the same as input. It supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md). The [data format](../../../docs/en/context/data_format.md) supports ND. The dimension must keep consistent with input.
 
-  - out(aclTensor*, calculation output): Output tensor, which is `out` in the formula. The data type supports COMPLEX64. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND. The dimensions must be the same as those of input.
+  - out(aclTensor*, computation output): Output tensor, which is `out` in the formula. The data type supports COMPLEX64. It supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md). The [data format](../../../docs/en/context/data_format.md) supports ND. The dimension must keep consistent with input.
   - workspaceSize (uint64_t*, output parameter): Returns the workspace size to be allocated on the Device side.
 
   - executor (aclOpExecutor**, output parameter): Returns the op executor, which includes computation.
@@ -58,8 +58,8 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ```text
-The first-phase API checks input parameters and reports an error in the following use cases:
-Returns 161001 (ACLNN_ERR_PARAM_NULLPTR): 1. The input, angle, or out is a null pointer.
+The first-phase API performs input parameter validation and reports an error in the following cases:
+Returns 161001 (ACLNN_ERR_PARAM_NULLPTR): 1. The input, angle, and out passed in are null pointers.
 Returns 161002 (ACLNN_ERR_PARAM_INVALID): 1. The data types of input and angle are not within the supported range.
                                       2. The data types of input and angle are inconsistent.
                                       3. The data type of out is not COMPLEX64.
@@ -84,12 +84,12 @@ Returns 161002 (ACLNN_ERR_PARAM_INVALID): 1. The data types of input and angle a
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnPolar defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -133,34 +133,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId according to the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction according to the API.
+  // 2. Construct input and output. Custom construction is required according to the API.
   std::vector<int64_t> inputShape = {1, 2};
   std::vector<int64_t> angleShape = {1, 2};
   std::vector<int64_t> outShape = {1, 2};
@@ -183,13 +183,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_COMPLEX64, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnPolar.
   ret = aclnnPolarGetWorkspaceSize(input, angle, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPolarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory using the workspaceSize computed by the first-phase API.
+  // Apply for device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -199,27 +199,27 @@ int main() {
   ret = aclnnPolar(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPolar failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Wait synchronously for the task to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5.Obtain the output values, copy the results from device memory to host memory, and modify them based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to host side. Modify it according to the API definition of the specific API.
   auto size = GetShapeSize(outShape);
   std::vector<std::complex<float>> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
-   //The first number in the output is the real part, and the second number is the imaginary part.
+   // The first number in the output is the real part, and the second number is the imaginary part.
    std::cout << "result[" << i << "]: " <<resultData[i] << std::endl;
   }
 
-  // 6.Release aclTensor and aclIntArray. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclIntArray. Modify it according to the API definition of the specific API.
   aclDestroyTensor(input);
   aclDestroyTensor(angle);
   aclDestroyTensor(out);
 
-  // 7.Release device resources.
+  // 7. Release device resources.
   aclrtFree(inputDeviceAddr);
   aclrtFree(angleDeviceAddr);
   aclrtFree(outDeviceAddr);

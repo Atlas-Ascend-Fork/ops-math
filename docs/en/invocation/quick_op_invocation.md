@@ -1,6 +1,6 @@
 # Operator Call
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:36:55.676Z pushedAt=2026-11-18T07:58:22.373Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:26:24.480Z pushedAt=2026-12-17T06:38:03.250Z nl=2 -->
 
 ## Precautions
 
@@ -45,7 +45,7 @@ This method requires no call project setup (that is, no compile/run scripts need
     # bash build.sh --experimental --run_example abs eager cust --vendor_name=custom
     ```
 
-  - $\{op\}: Indicates the operator to be executed, in lowercase underscore form of the operator name, such as abs.
+  - $\{op\}: Indicates the operator to be executed, in the operator name lowercase underscore format, such as abs.
   - $\{mode\}: Indicates the call method. Currently, eager (aclnn call) and graph (graph mode call) are supported.
   - $\{pkg_mode\}: Indicates the package mode. Currently, only cust (custom operator package) is supported.
   - $\{vendor\_name\} (optional): Must be consistent with the built custom operator package setting. The default name is custom.
@@ -54,7 +54,7 @@ This method requires no call project setup (that is, no compile/run scripts need
 
     Note: When \$\{mode\} is graph, do not specify \$\{pkg_mode\} and \$\{vendor\_name\}.
 
-- Run the operator sample based on the **ops-math package**. The command is as follows:
+- Run operator samples based on the **ops-math package**. The command is as follows:
 
     ```bash
     bash build.sh --run_example ${op} ${mode} [--soc=${soc_version}]
@@ -62,15 +62,15 @@ This method requires no call project setup (that is, no compile/run scripts need
     # bash build.sh --run_example abs eager
     ```
 
-  - \$\{op\}: Indicates the operator to be executed, in lowercase underscore form of the operator name, such as abs.
+  - \$\{op\}: Indicates the operator to be executed, in the operator name lowercase underscore format, such as abs.
   - \$\{mode\}: Indicates the operator execution mode. Currently, eager (aclnn call) and graph (graph mode call) are supported.
   - \$\{soc_version\} (optional): Indicates the NPU model.
 
-- Run the operator sample based on the **ops-math static library**:
+- Run operator samples based on the **ops-math static library**:
 
     1. **Prerequisites**
 
-        The ops-math static library depends on the ops-legacy static library. Prepare the preceding static libraries, decompress them, and move all lib64 and include directories to the unified directory \$\{static\_lib\_path\}.
+        The ops-math static library depends on the ops-legacy static library. Prepare the static libraries above, decompress them, and move all lib64 and include directories to the unified directory \$\{static\_lib\_path\}.
 
         > Note: The ops-legacy static library ```cann-${soc_name}-ops-legacy-static_${cann_version}_linux-${arch}.tar.gz``` can be obtained by clicking the [download link](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run-release/software/master). The ops-math static library is not provided as a software package yet. Generate it through local compilation.
 
@@ -78,7 +78,7 @@ This method requires no call project setup (that is, no compile/run scripts need
 
         Create a run.sh file in the same directory as the `examples/test_aclnn_${op_name}.cpp` file of the operator to run.
 
-        Take the Abs operator executing test_aclnn_abs.cpp as an example. The example is as follows:
+        Take executing test_aclnn_abs.cpp with the Abs operator as an example. The example is as follows:
 
         ```bash
         # Static library file path
@@ -150,7 +150,7 @@ Different call methods correspond to different build projects. Currently, PyTorc
 
 This method registers the operator Kernel to the PyTorch native framework so that it can be directly called like a native Torch API.
 
-For the specific call principle and process, see [examples/fast_kernel_launch_example](../../../examples/fast_kernel_launch_example/README.md).
+For the specific call principle and process, see [examples/fast_kernel_launch_example](../../../examples/fast_kernel_launch_example/README_en.md).
 
 ### aclnn API
 
@@ -175,13 +175,13 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
    ```cpp
    int main()
    {
-       // 1. Call acl to initialize the device/stream
+       // 1. Call acl to initialize device/stream
        int32_t deviceId = 0;
        aclrtStream stream;
        auto ret = Init(deviceId, &stream);
        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-       // 2. Construct the input and output. Custom construction is required based on the API definition.
+       // 2. Construct input and output. Custom construction is required based on the API definition.
        aclTensor* selfX = nullptr;
        void* selfXDeviceAddr = nullptr;
        std::vector<int64_t> selfXShape = {32, 4, 4, 4};
@@ -207,7 +207,7 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
        uint64_t workspaceSize = 0;
        aclOpExecutor* executor;
 
-       // 4. Call the first-phase API of aclnnAddExample
+       // 4. Call the aclnnAddExample first-phase API
        ret = aclnnAddExampleGetWorkspaceSize(selfX, selfY, out, &workspaceSize, &executor);
        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddExampleGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
@@ -218,11 +218,11 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
            CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
        }
 
-       // 5. Call the second-phase API of aclnnAddExample
+       // 5. Call the aclnnAddExample second-phase API
        ret = aclnnAddExample(workspaceAddr, workspaceSize, executor, stream);
        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddExample failed. ERROR: %d\n", ret); return ret);
 
-       // 6. (Boilerplate) Synchronously wait for the task execution to finish
+       // 6. (Boilerplate) Synchronously wait for task execution to finish
        ret = aclrtSynchronizeStream(stream);
        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
@@ -258,24 +258,24 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
 
         ```cmake
         cmake_minimum_required(VERSION 3.14)
-        # Set the project name
+        # Set project name
         project(ACLNN_EXAMPLE)
 
-        # Set the C++ compilation standard
+        # Set C++ compilation standard
         add_compile_options(-std=c++11)
 
         # Set the compilation output directory to the bin folder in the current directory
         set(CMAKE_RUNTIME_OUTPUT_DIRECTORY  "./bin")
 
-        # Set compilation options for debug and release modes
+        # Set compile options for debug and release modes
         set(CMAKE_CXX_FLAGS_DEBUG "-fPIC -O0 -g -Wall")
         set(CMAKE_CXX_FLAGS_RELEASE "-fPIC -O2 -Wall")
 
-        # Add the executable file (custom: replace with the actual *.cpp file of the operator being called)
+        # Add executable file (custom: replace with the actual *.cpp file that calls the operator)
         add_executable(${test_aclnn_op_name}
         ${test_aclnn_op_name}.cpp)
 
-        # ASCEND_PATH (if the CANN package path is incorrect, modify it based on the actual path)
+        # ASCEND_PATH (if the CANN package path is incorrect, modify it according to the actual path)
         if(NOT "$ENV{ASCEND_HOME_PATH}" STREQUAL "")
             set(ASCEND_PATH $ENV{ASCEND_HOME_PATH})
         else()
@@ -292,10 +292,10 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
         endforeach()
 
         if(NOT DEFINED TARGET_SUBDIR)
-            message(FATAL_ERROR "No custom operator package found in the path ${ASCEND_PATH}")
+            message(FATAL_ERROR "No custom operator package found in path ${ASCEND_PATH}")
         endif()
 
-        # Set the header file path
+        # Set header file path
         set(INCLUDE_BASE_DIR "${ASCEND_PATH}/include")
         include_directories(
             ${INCLUDE_BASE_DIR}
@@ -315,7 +315,7 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
             "-Wl,-rpath,${TARGET_SUBDIR}/op_api/lib"
         )
 
-        # Install the target file to the bin directory (custom: replace with the actual operator executable file)
+        # Install target file to the bin directory (custom: replace with the actual operator executable file)
         install(TARGETS ${test_aclnn_op_name} DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
         ```
 
@@ -323,31 +323,31 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
 
         ```bash
         cmake_minimum_required(VERSION 3.14)
-        # Set the project name
+        # Set project name
         project(ACLNN_EXAMPLE)
 
-        # Set the C++ compilation standard
+        # Set C++ compilation standard
         add_compile_options(-std=c++11)
 
         # Set the compilation output directory to the bin folder in the current directory
         set(CMAKE_RUNTIME_OUTPUT_DIRECTORY  "./bin")
 
-        # Set compilation options for debug and release modes
+        # Set compile options for debug and release modes
         set(CMAKE_CXX_FLAGS_DEBUG "-fPIC -O0 -g -Wall")
         set(CMAKE_CXX_FLAGS_RELEASE "-fPIC -O2 -Wall")
 
-        # Add the executable file (custom: replace with the actual *.cpp file of the operator being called)
+        # Add executable file (custom: replace with the actual *.cpp file that calls the operator)
         add_executable(${test_aclnn_op_name}
         ${test_aclnn_op_name}.cpp)
 
-        # ASCEND_PATH (if the CANN package path is incorrect, modify it based on the actual path)
+        # ASCEND_PATH (if the CANN package path is incorrect, modify it according to the actual path)
         if(NOT "$ENV{ASCEND_HOME_PATH}" STREQUAL "")
             set(ASCEND_PATH $ENV{ASCEND_HOME_PATH})
         else()
             set(ASCEND_PATH "/usr/local/Ascend/cann")
         endif()
 
-        # Set the header file path
+        # Set header file path
         set(INCLUDE_BASE_DIR "${ASCEND_PATH}/include")
         include_directories(
             ${INCLUDE_BASE_DIR}
@@ -361,7 +361,7 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
             ${ASCEND_PATH}/lib64/libopapi_math.so            # Link the built-in operator library file
         )
 
-        # Install the target file to the bin directory (custom: replace with the actual operator executable file)
+        # Install target file to the bin directory (custom: replace with the actual operator executable file)
         install(TARGETS ${test_aclnn_op_name} DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
         ```
 
@@ -383,7 +383,7 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
     rm -rf build
     mkdir -p build
     cd build
-    cmake ../ -DCMAKE_CXX_COMPILER=g++ -DCMAKE_SKIP_RPATH=TRUE  # Execute the build command
+    cmake ../ -DCMAKE_CXX_COMPILER=g++ -DCMAKE_SKIP_RPATH=TRUE  # Run the build command
     make
     cd bin
     ./${test_aclnn_op_name}                                     # Replace with the actual operator executable file name
@@ -405,7 +405,7 @@ To facilitate operator calls, the host side provides C language APIs (that is, A
    ...
    ```
 
-   The preceding is the example output when the current sample uses the fixed random seed `42`. `result[i]` is the element-wise sum of `first input[i]` and `second input[i]`.
+   The above is the example output when the current sample uses the fixed random seed `42`. `result[i]` is the element-wise sum of `first input[i]` and `second input[i]`.
 
 ### GE Graph Mode
 
@@ -423,24 +423,24 @@ This method calls operators through graph construction based on operator GE IR (
 
 2. Create a call script.
 
-   In the `examples` directory of the target operator, create a call script test\_geir\_\$\{op\_name\}.cpp, where \$\{op\_name\} indicates the target operator name. Take the `AddExample` operator as an example. The call script is as follows, for reference only. For the full code, see [test_geir_add_example.cpp](../../../examples/add_example/examples/test_geir_add_example.cpp).
+   In the `examples` directory of the target operator, create a new call script test\_geir\_\$\{op\_name\}.cpp. \$\{op\_name\} indicates the target operator name. Take the `AddExample` operator as an example. The call script is as follows, for reference only. For the full code, see [test_geir_add_example.cpp](../../../examples/add_example/examples/test_geir_add_example.cpp).
 
    ```cpp
    int main() {
        // 1. Create a graph object
        Graph graph(graphName);
 
-       // 2. Initialize the global graph compilation options
+       // 2. Initialize graph global compile options
        Status ret = ge::GEInitialize(globalOptions);
 
        // 3. Create an AddExample operator instance
        auto add1 = op::AddExample("add1");
 
-       // 4. Define the graph input and output vectors
+       // 4. Define graph input and output vectors
        std::vector<Operator> inputs{};
        std::vector<Operator> outputs{};
 
-       // 5. Prepare the input data
+       // 5. Prepare input data
        std::vector<int64_t> xShape = {32,4,4,4};
        // Handle variable assignment through macro expansion
        ADD_INPUT(1, x1, inDtype, xShape);
@@ -470,12 +470,12 @@ This method calls operators through graph construction based on operator GE IR (
 
 3. Create a CMakeLists.txt file.
 
-   Create a CMakeLists.txt file in the same-level directory of test\_geir\_\$\{op\_name\}.cpp. Take the `AddExample` operator as an example. The example is as follows. Modify it yourself based on the actual situation.
+   Create a CMakeLists.txt file in the same-level directory of test\_geir\_\$\{op\_name\}.cpp. Take the `AddExample` operator as an example. The example is as follows. Modify it according to the actual situation.
 
     ```cmake
    cmake_minimum_required(VERSION 3.14)
 
-   # Set the project name
+   # Set project name
    project(GE_IR_EXAMPLE)
 
    if(NOT "$ENV{ASCEND_OPP_PATH}" STREQUAL "")
@@ -494,7 +494,7 @@ This method calls operators through graph construction based on operator GE IR (
         test_geir_add_example.cpp
    )
 
-   # Add the executable file (replace with the actual operator executable file)
+   # Add executable file (replace with the actual operator executable file)
    add_executable(test_geir_add_example ${files})
 
    find_library(GRAPH_LIBRARY_DIR libgraph.so "${ASCEND_PATH}/compiler/lib64/stub")
@@ -510,7 +510,7 @@ This method calls operators through graph construction based on operator GE IR (
         ${GE_COMPILER_LIBRARY_DIR}
    )
 
-   # Set the header file path
+   # Set header file path
    target_include_directories(test_geir_add_example PRIVATE
         ${FWK_INCLUDE_DIR}/graph/
         ${FWK_INCLUDE_DIR}/ge/
@@ -522,7 +522,7 @@ This method calls operators through graph construction based on operator GE IR (
 
 4. Create a run.sh script.
 
-   Create a run.sh file in the same-level directory of test\_geir\_\$\{op\_name\}.cpp. Take the `AddExample` operator as an example. The example is as follows. Modify it yourself based on the actual situation.
+   Create a run.sh file in the same-level directory of test\_geir\_\$\{op\_name\}.cpp. Take the `AddExample` operator as an example. The example is as follows. Modify it according to the actual situation.
 
     ```bash
     if [ -n "$ASCEND_INSTALL_PATH" ]; then                      # Actual CANN package installation path
@@ -538,7 +538,7 @@ This method calls operators through graph construction based on operator GE IR (
     rm -rf build
     mkdir -p build
     cd build
-    cmake ../ -DCMAKE_CXX_COMPILER=g++ -DCMAKE_SKIP_RPATH=TRUE  # Execute the build command
+    cmake ../ -DCMAKE_CXX_COMPILER=g++ -DCMAKE_SKIP_RPATH=TRUE  # Run the build command
     make
     ./test_geir_add_example                                     # Replace with the actual operator executable file name
     ```

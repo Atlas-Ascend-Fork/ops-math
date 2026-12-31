@@ -1,6 +1,6 @@
 # aclnnCumsum
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:49:23.023Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:14:57.024Z pushedAt=2026-12-17T06:38:03.836Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,9 +33,9 @@ $$
 y_{i} = x_{1} + x_{2} + x_{3} + ...... + x_{i}
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator is divided into [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnCumsumGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call "aclnnCumsum" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnCumsumGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that includes the operator computation flow. Then call the "aclnnCumsum" API to perform the computation.
 
 ```Cpp
 aclnnStatus aclnnCumsumGetWorkspaceSize(
@@ -85,7 +85,7 @@ aclnnStatus aclnnCumsum(
       <td>self</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>The data type must be convertible to the data type of out. Tensor dimensions above 8 are not supported.</td>
+      <td>The data type must be convertible to the data type of out. Data dimensions above 8 are not supported.</td>
       <td>FLOAT, FLOAT16, INT32, DOUBLE, UINT8, INT8, INT16, INT64, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -94,8 +94,8 @@ aclnnStatus aclnnCumsum(
     <tr>
       <td>dim</td>
       <td>Input</td>
-      <td>Dimension along which the operation is performed.</td>
-      <td>The value range is [-self.dim(), self.dim()-1].</td>
+      <td>Dimension on which the operation is performed.</td>
+      <td>The value range is within [-self.dim(), self.dim()-1].</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -104,8 +104,8 @@ aclnnStatus aclnnCumsum(
     <tr>
       <td>dtype</td>
       <td>Input</td>
-      <td>Required data type of the output tensor.</td>
-      <td>Must be the same as the data type of the output tensor out.</td>
+      <td>Data type required for the output tensor.</td>
+      <td>Must be consistent with the data type of the output tensor out.</td>
       <td>FLOAT, FLOAT16, INT32, DOUBLE, UINT8, INT8, INT16, INT64, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnCumsum(
       <td>out</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>The data type must be the same as the input dtype, the shape must be the same as self, and tensors with more than 8 dimensions are not supported.</td>
+      <td>The data type must be consistent with the passed dtype. The shape must be consistent with self. Data dimensions above 8 are not supported.</td>
       <td>FLOAT, FLOAT16, INT32, DOUBLE, UINT8, INT8, INT16, INT64, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -124,7 +124,7 @@ aclnnStatus aclnnCumsum(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be applied for on the Device.</td>
+      <td>Returns the workspace size to be allocated on the device.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -134,7 +134,7 @@ aclnnStatus aclnnCumsum(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computing process.</td>
+      <td>Returns the operator executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnCumsum(
   </table>
 
   <!-- npu="910,310p,310b" id7 -->
-  - <term>Atlas inference products</term>, <term>Atlas 200I/500 A2 inference products</term>, and <term>Atlas training products</term>: BFLOAT16 is not supported.
+  - <term>Atlas inference products</term>, <term>Atlas 200I/500 A2 inference products</term>, and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -161,7 +161,7 @@ aclnnStatus aclnnCumsum(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -174,22 +174,22 @@ aclnnStatus aclnnCumsum(
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type of the out parameter is not within the supported range.</td>
+      <td>The data type of the parameter out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data type of self cannot be converted to the data type of out.</td>
+      <td>The data type of the parameter self cannot be converted to the data type of out.</td>
     </tr>
     <tr>
-      <td>When self.dim()=0, the value range of dim is not within [-1, 0]; when self.dim()&gt;0, the value range of dim is not within [-self.dim(), self.dim()-1].</td>
+      <td>When self.dim()=0, the value range of the parameter dim is not within [-1, 0]. When self.dim()&gt;0, the value range of the parameter dim is not within [-self.dim(), self.dim()-1].</td>
     </tr>
     <tr>
-      <td>The data type of dtype is inconsistent with the data type of out.</td>
+      <td>The data types of the parameters dtype and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The shapes of self and out are inconsistent.</td>
+      <td>The shapes of the parameters self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The dimensions of self or out are greater than 8.</td>
+      <td>The dimensions of the parameters self and out are greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -213,22 +213,22 @@ aclnnStatus aclnnCumsum(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory allocated on the device.</td>
+      <td>Workspace memory address allocated on the device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the device, obtained by the first-phase API aclnnCumsumGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnCumsumGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the computation flow of the operator.</td>
+      <td>Operator executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream where tasks are executed.</td>
+      <td>Stream that specifies the execution task.</td>
     </tr>
   </tbody>
   </table>
@@ -242,17 +242,17 @@ aclnnStatus aclnnCumsum(
 - Deterministic computation:
 
   <!-- npu="910b" id9 -->
-  - <term>Atlas A2 products</term>: defaults to a non-deterministic implementation. Deterministic computation can be enabled via aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 1).
+  - <term>Atlas A2 products</term>: Defaults to a non-deterministic implementation. Determinism can be enabled through aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 1).
   <!-- end id9 -->
   <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: defaults to an implementation without batch consistency. Batch consistency can be enabled via aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After enabling, when the accumulation axis is the last dimension and the input is contiguous, the output is independent of the batch size and row position (bitwise consistent), supporting float32/float16/bfloat16; batch consistency is not supported when the accumulation axis is not the last dimension or the input is non-contiguous, and the default path behavior is kept. Enabling batch consistency may degrade performance.
+  - <term>Ascend 950PR&950DT products</term>: Defaults to a non-Batch-consistency implementation. Batch consistency can be enabled through aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After it is enabled, when the accumulation axis is the last dimension and the input is contiguous, the output is independent of the batch size and row position (bitwise consistent), supporting float32/float16/bfloat16. When the accumulation axis is not the last dimension or the input is non-contiguous, Batch consistency is not supported and the default path behavior is retained. After Batch consistency is enabled, performance may degrade.
   <!-- end id8 -->
 
-- If the input and output data types are inconsistent, aclnnCumsum calls Cast before computation to convert the input data type to the output data type. In this case, follow the Cast operator constraints. For details, see [aclnnCast](../../../math/cast/docs/aclnnCast_en.md).
+- When aclnnCumsum encounters a mismatch between the input data type and the output data type, it calls Cast before the computation to convert the input data type to the output data type. In this case, the Cast operator constraints must be followed. For details, see [aclnnCast](../../../math/cast/docs/aclnnCast_en.md).
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -281,7 +281,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate: resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -295,34 +295,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate device memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy host data to device memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Device/stream initialization. For details, see the acl API manual.
-  // Fill in deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> outShape = {2, 2};
   void* selfDeviceAddr = nullptr;
@@ -333,34 +333,34 @@ int main() {
   std::vector<float> outHostData = {0, 0, 0, 0};
   int64_t dim = 0;
   aclDataType dtype = aclDataType::ACL_FLOAT;
-  // Create the self aclTensor.
+  // Create the self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create the out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace the API name with the actual one.
+  // 3. Call the CANN operator library API. Change to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnCumsum.
+  // Call the first-phase API of aclnnCumsum
   ret = aclnnCumsumGetWorkspaceSize(self, dim, dtype, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCumsumGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnCumsum.
+  // Call the second-phase API of aclnnCumsum
   ret = aclnnCumsum(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCumsum failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify the code based on the specific API definition.
+  // 5. Obtain the output value. Copy the result from device memory to host. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -370,11 +370,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

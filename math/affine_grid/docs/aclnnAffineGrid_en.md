@@ -1,6 +1,6 @@
 # aclnnAffineGrid
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:15:39.907Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:03:49.080Z pushedAt=2026-12-17T06:38:03.710Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Generates a 2D or 3D grid given a set of 3D affine parameter matrices (theta) and the output image size, where the grid represents the coordinates of points in the original image after affine transformation.
+Given a set of 3D affine parameter matrices (theta) and the size of the output image, generates a 2D or 3D grid that represents the coordinates of the affine-transformed image points on the original image.
 
-## Function Prototype
+## Prototype
 
-Each operator involves a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnAffineGridGetWorkspaceSize" API first to obtain the input parameters and calculate the required workspace size based on the procedure, and then call the "aclnnAffineGrid" API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnAffineGridGetWorkspaceSize" API to obtain the input parameters and compute the required workspace size based on the process, then call the "aclnnAffineGrid" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnAffineGridGetWorkspaceSize(
@@ -71,14 +71,14 @@ aclnnStatus aclnnAffineGrid(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Shape</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>theta(aclTensor*)</td>
+      <td>theta (aclTensor*)</td>
       <td>Input</td>
-      <td>Affine transformation parameters controlling rotation, scaling, and translation during the affine transformation.</td>
+      <td>Affine transformation parameters that control rotation, scaling, and translation during the affine transformation.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
@@ -86,9 +86,9 @@ aclnnStatus aclnnAffineGrid(
       <td>√</td>
     </tr>
     <tr>
-      <td>size(aclIntArray*)</td>
+      <td>size (aclIntArray*)</td>
       <td>Input</td>
-      <td>Output image size.</td>
+      <td>Size of the output image.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnAffineGrid(
       <td>-</td>
     </tr>
     <tr>
-      <td>alignCorners(bool)</td>
+      <td>alignCorners (bool)</td>
       <td>Input</td>
       <td>Indicates whether corner pixels are aligned.</td>
       <td><ul><li>If True, the corner pixels of the output grid are aligned with the corner pixels of the input grid.</li><li>If False, the center pixels of the output grid are aligned with the center pixels of the input grid.</li><li>Defaults to False.</li></ul></td>
@@ -106,11 +106,11 @@ aclnnStatus aclnnAffineGrid(
       <td>-</td>
     </tr>
     <tr>
-      <td>out(aclTensor*)</td>
+      <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Indicates the coordinates of the affine-transformed image on the original image.</td>
+      <td>Represents the coordinates of the affine-transformed image on the original image.</td>
       <td></td>
-      <td>Same as theta</td>
+      <td>Consistent with theta</td>
       <td>ND</td>
       <td></td>
       <td>√</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnAffineGrid(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -138,7 +138,7 @@ aclnnStatus aclnnAffineGrid(
   </tbody></table>
 
   <!-- npu="910" id7 -->
-  <term>Atlas training products</term>: The data type BFLOAT16 is not supported.
+  <term>Atlas training products</term>: BFLOAT16 is not supported for the data type.
   <!-- end id7 -->
 
 - **Return value**
@@ -162,12 +162,12 @@ aclnnStatus aclnnAffineGrid(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>theta, size, or out is a null pointer.</td>
+      <td>The passed theta, size, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="7">161002</td>
-      <td>The data type of theta is not supported.</td>
+      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="8">161002</td>
+      <td>The data type of theta is not within the supported range.</td>
     </tr>
     <tr>
       <td>The data type of out is inconsistent with that of theta.</td>
@@ -176,16 +176,19 @@ aclnnStatus aclnnAffineGrid(
       <td>The dimension of theta is not 3.</td>
     </tr>
     <tr>
-      <td>The length of size is not 4 or 5.</td>
+      <td>The size of the size array is not 4 or 5.</td>
     </tr>
     <tr>
-      <td>If the length of size is 4, the shape of theta is not (N, 2, 3); if the length of size is 5, the shape of theta is not (N, 3, 4).</td>
+      <td>When the size of size is 4, the shape of theta is not (N, 2, 3); when the size of size is 5, the shape of theta is not (N, 3, 4).</td>
     </tr>
     <tr>
-      <td>When the length of size is 4, the shape of out is not (N, H, W, 2); when the length of size is 5, the shape of out is not (N, D, H, W, 3).</td>
+      <td>When the size of size is 4, the shape of out is not (N, H, W, 2); when the size of size is 5, the shape of out is not (N, D, H, W, 3).</td>
     </tr>
     <tr>
-      <td>N, H, or W in size is outside (0, 100000], or D is not positive when the length of size is 5.</td>
+      <td>theta is an empty tensor (element count is 0).</td>
+    </tr>
+    <tr>
+      <td>N, H, or W in size is not within the range (0, 100000], or when the size of size is 5, D is not a positive number.</td>
     </tr>
   </tbody>
   </table>
@@ -209,22 +212,22 @@ aclnnStatus aclnnAffineGrid(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory allocated on the Device, obtained by the first-phase API aclnnAffineGridGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnAffineGridGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation process.</td>
+      <td>Op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for task execution.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -238,13 +241,13 @@ aclnnStatus aclnnAffineGrid(
 - Deterministic computation:
   - aclnnAffineGrid defaults to a deterministic implementation.
 
-- The values of N, H, and W in size must be in the range (0, 100000].
-- D must be positive when the length of size is 5.
-- C in size does not participate in the computation and has no value constraints.
+- The values of N, H, and W in size must be within the range (0, 100000].
+- When the size of size is 5, D must be a positive number.
+- C in size does not participate in the computation and has no constraint on its value.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -273,7 +276,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -287,36 +290,36 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the ACL API.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as required.
+  // Handle check based on your needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output as required by the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> thetaShape = {1, 2, 3};
   std::vector<int64_t> outShape = {1, 2, 3, 2};
   void* thetaDeviceAddr = nullptr;
@@ -337,7 +340,7 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnAffineGrid.
@@ -352,10 +355,10 @@ int main() {
   // Call the second-phase API of aclnnAffineGrid.
   ret = aclnnAffineGrid(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAffineGrid failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value. Copy the result from device memory to host memory. Modify it based on the definition of the specific API.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
   auto length = GetShapeSize(outShape);
   std::vector<float> resultData(length, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -365,12 +368,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor. Modify it based on the definition of the specific API.
+  // 6. Release aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(theta);
   aclDestroyIntArray(size);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(thetaDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

@@ -1,6 +1,6 @@
 # Operator Debugging and Tuning
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:33:31.222Z pushedAt=2026-11-18T09:29:33.497Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:21:29.065Z pushedAt=2026-12-17T06:38:03.217Z nl=2 -->
 
 ## Debugging and Locating (AI Core Operator)
 
@@ -56,11 +56,11 @@ Common debugging methods are as follows:
 
 * **DumpTensor**
 
-  This API supports dumping the content of a specified Tensor and printing custom additional information, such as the current line number. For detailed introduction, see "Operator Debugging APIs > DumpTensor" in [*Ascend C APIs*](https://hiascend.com/en/document/redirect/CannCommunityAscendCApi).
+  This API supports dumping the content of a specified Tensor and printing custom additional information, for example, the current line number. For details, see "Operator Debugging API > DumpTensor" in [*Ascend C API*](https://hiascend.com/en/document/redirect/CannCommunityAscendCApi).
 
   ```c++
   AscendC::LocalTensor<T> zLocal = outputQueueZ.DeQue<T>();
-  // Print the zLocal Tensor information.
+  // Print zLocal Tensor information.
   DumpTensor(zLocal, 0, 128);
   AscendC::DataCopy(outputGMZ[progress * tileLength_], zLocal, tileLength_);
   ```
@@ -71,7 +71,7 @@ For locating issues in complex use cases, such as operator hang and GM/UB access
 
 During operator runtime, if issues such as operator execution failure or precision exceptions occur, print the information of each stage, such as Kernel intermediate results, to analyze and locate the issue.
 
-### 1. Method for Obtaining Logs on the Host Side
+### 1. Method for Obtaining Logs on the Host
 
    See [Method for Obtaining Logs on the Host](#1-method-for-obtaining-logs-on-the-host) of the AI Core operator.
 
@@ -87,7 +87,7 @@ Common debugging methods are as follows:
   KERNEL_LOG_DEBUG(fmt, ...)      // The fmt parameter indicates the format control string.
   KERNEL_LOG_INFO(fmt, ...)
   KERNEL_LOG_WARN(fmt, ...)
-  KERNEL_LOG_ERROR(fmt, ...)      // Print ERROR level logs by default.
+  KERNEL_LOG_ERROR(fmt, ...)      // Print ERROR level log by default.
   ```
 
   To print non-ERROR level logs, configure the environment variable `ASCEND_GLOBAL_LOG_LEVEL` in advance. For specific usage, see [*Environment Variables*](https://hiascend.com/en/document/redirect/CannCommunityEnvRef).
@@ -100,7 +100,7 @@ Common debugging methods are as follows:
   Tensor* output = ctx.Output(0);
 
   if (input0 == nullptr || input1 == nullptr || output == nullptr) {
-    // Print the error message.
+    // Print error message.
     KERNEL_LOG_ERROR("Invalid argument");
     return kParamInvalid;
   }
@@ -112,7 +112,7 @@ Common debugging methods are as follows:
 
 ## Performance Tuning
 
-During operator runtime, if issues such as execution precision degradation or abnormal memory usage occur, use [msProf](https://www.hiascend.com/en/document/redirect/CannCommunityToolMsprof) to analyze the metric data of each operator runtime stage (such as throughput, memory usage, and time consumption), determine the root cause of the issue, and optimize accordingly.
+During operator runtime, if issues such as execution precision degradation or abnormal memory usage occur, use the [msProf](https://www.hiascend.com/en/document/redirect/CannCommunityToolMsprof) performance analysis tool to analyze the metric data of each operator runtime stage (such as throughput, memory usage, and time consumption), determine the root cause of the issue, and optimize accordingly.
 
 This chapter uses the `AddExample` custom operator as an example to introduce the commonly used on-board performance collection and pipeline diagram simulation methods in operator tuning.
 
@@ -159,7 +159,7 @@ This chapter uses the `AddExample` custom operator as an example to introduce th
 
    After completing operator development and compilation, assuming the use of the aclnn API call method, the directory where the generated operator executable file (test_aclnn_add_example) is located is `examples/add_example/examples/build/bin/` in this project.
 
-* **For Ascend 950PR, use the [NPU Simulator](./npu_sim.md) simulation tool to execute the simulation command and generate simulation data.**
+* **For Ascend 950PR products, use the [NPU Simulator](./npu_sim.md) simulation tool to execute the simulation command and generate simulation data.**
 
    Execute the simulation command to generate simulation data
 
@@ -173,9 +173,9 @@ This chapter uses the `AddExample` custom operator as an example to introduce th
       trace_core0.json
       ```
 
-   Enter "chrome://tracing" in the Chrome browser and drag the generated instruction pipeline diagram file (trace_core0.json) to the blank area to open it. For specific parameter introduction, see the ["Simulation Result Parsing"](./npu_sim.md#simulation-result-parsing) chapter in NPU Simulator.
+   Enter "chrome://tracing" in the Chrome browser and drag the generated instruction pipeline diagram file (trace_core0.json) to the blank area to open it. For specific parameter introduction, see [Simulation Result Parsing](./npu_sim.md#simulation-result-parsing) in NPU Simulator.
 
-* **For Atlas A2/A3 products, use [msProf](https://www.hiascend.com/en/document/redirect/CannCommunityToolMsprof) to execute the simulation command and generate simulation data.**
+* **For Atlas A2/A3 products, use the [msProf](https://www.hiascend.com/en/document/redirect/CannCommunityToolMsprof) tool to execute the simulation command and generate simulation data.**
 
    Before using the msProf tool for operator simulation tuning, execute the following command to configure the environment variables.
 

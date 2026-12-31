@@ -1,6 +1,6 @@
 # aclnnSvd
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:22:32.833Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:00:39.864Z pushedAt=2026-12-17T06:38:04.341Z nl=2 -->
 
 ## Applicable Products
 
@@ -35,9 +35,9 @@ $$
 \mathbf{input} = \mathbf{U} \times \mathrm{diag}(\boldsymbol{sigma}) \times \mathbf{V}^T
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnSvdGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the operator computation process. Then call "aclnnSvd" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnSvdGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnSvd" API to execute the computation.
 
 ```c++
 aclnnStatus aclnnSvdGetWorkspaceSize(
@@ -86,10 +86,10 @@ aclnnStatus aclnnSvd(
     </tr></thead>
   <tbody>
     <tr>
-      <td>input</td>
       <td>Input</td>
-      <td>Tensor that requires singular value decomposition, corresponding to input in the formula.</td>
-      <td>Empty tensors are not supported.<br>The shape must have at least two dimensions.</td>
+      <td>Input</td>
+      <td>Tensor on which singular value decomposition is to be performed, corresponding to input in the formula.</td>
+      <td>Empty tensors are not supported.<br>The shape dimension must be at least 2.</td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -98,8 +98,8 @@ aclnnStatus aclnnSvd(
     <tr>
       <td>fullMatrices</td>
       <td>Input</td>
-      <td>Input parameter that specifies whether to fully compute output tensors u and v.</td>
-      <td>Controls whether to compute the full SVD decomposition.<br>If set to true, the full u and v are output.<br>If set to false, only the economy version is computed to save memory and computing resources.<br>If the shape of input is [..., M, N], let K=min(M, N).<br>If set to true, the output shapes are:<br>u: [..., M, M], sigma: [..., K], v: [..., N, N].<br>If set to false, the output shapes are:<br>u: [..., M, K], sigma: [..., K], v: [..., N, K].</td>
+      <td>Input parameter that indicates whether to fully compute the output tensors u and v.</td>
+      <td>Controls whether to compute the complete SVD decomposition.<br>When set to true, the complete u and v are output.<br>When set to false, only the economy version is computed to save memory and computation resources.<br>When the shape of input is [..., M, N], let K = min(M, N).<br>When set to true, the output shapes are:<br>u: [..., M, M], sigma: [..., K], v: [..., N, N].<br>When set to false, the output shapes are:<br>u: [..., M, K], sigma: [..., K], v: [..., N, K].</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -108,8 +108,8 @@ aclnnStatus aclnnSvd(
     <tr>
       <td>computeUV</td>
       <td>Input</td>
-      <td>Input parameter, indicating whether to compute output tensors u and v.</td>
-      <td>If set to true, output tensors sigma, u, and v are all computed.<br>If set to false, only sigma is computed, and the shapes of u and v are no longer validated.</td>
+      <td>Input parameter that indicates whether to compute the output tensors u and v.</td>
+      <td>When set to true, the output tensors sigma, u, and v are all computed.<br>When set to false, only sigma is computed, and the shapes of u and v are no longer validated.</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnSvd(
       <td>sigma</td>
       <td>Output</td>
       <td>Output tensor, corresponding to sigma in the formula.</td>
-      <td>The shape must be derived based on the shape of input and the fullMatrices parameter.<br>The data type must be the same as that of input.</td>
+      <td>The shape needs to be derived based on the shape of input and the fullMatrices parameter.<br>The data type needs to be consistent with input.</td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-7</td>
@@ -128,8 +128,8 @@ aclnnStatus aclnnSvd(
     <tr>
       <td>u</td>
       <td>Output</td>
-      <td>Output tensor corresponding to U in the formula.</td>
-      <td>The shape is derived based on the shape of input and the fullMatrices parameter.<br>The data type must be the same as that of input.</td>
+      <td>Output tensor, corresponding to U in the formula.</td>
+      <td>The shape needs to be derived based on the shape of input and the fullMatrices parameter.<br>The data type needs to be consistent with input.</td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -138,8 +138,8 @@ aclnnStatus aclnnSvd(
     <tr>
       <td>v</td>
       <td>Output</td>
-      <td>Output tensor corresponding to V in the formula.</td>
-      <td>The shape is derived from the shape of input and the fullMatrices parameter.<br>The data type must be the same as that of input.</td>
+      <td>Output tensor, corresponding to V in the formula.</td>
+      <td>The shape needs to be derived based on the shape of input and the fullMatrices parameter.<br>The data type needs to be consistent with input.</td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -148,7 +148,7 @@ aclnnStatus aclnnSvd(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -158,7 +158,7 @@ aclnnStatus aclnnSvd(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -188,21 +188,21 @@ aclnnStatus aclnnSvd(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>input, sigma, u, or v is a null pointer.</td>
+      <td>input, sigma, u, or v contains a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data types of input, sigma, u, and v are not within the supported range.</td>
+      <td>The data type of input, sigma, u, or v is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The data type of input is inconsistent with that of sigma, u, and v.</td>
+      <td>The data type of input is inconsistent with that of sigma, u, or v.</td>
     </tr>
     <tr>
       <td>The dimension of input is less than 2 or greater than 8.</td>
     </tr>
     <tr>
-      <td>The shapes of sigma, u, and v are inconsistent with the shapes inferred from input.</td>
+      <td>The shape of sigma, u, or v is inconsistent with the shape derived from input.</td>
     </tr>
   </tbody>
   </table>
@@ -226,22 +226,22 @@ aclnnStatus aclnnSvd(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the device, obtained from the first-phase API aclnnSvdGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnSvdGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -255,11 +255,11 @@ aclnnStatus aclnnSvd(
 - Deterministic computation:
   - aclnnSvd defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -306,7 +306,7 @@ struct SVDWorkspace {
 
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -320,20 +320,20 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -344,7 +344,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 int SetupAndExecuteSVD(aclrtStream stream, SVDTensors& tensors, SVDWorkspace& workspace) {
   auto ret = 0;
 
-  // Construct the inputs and outputs as required by the API.
+  // Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> inputShape = {2, 3};
   std::vector<float> inputHostData = {1, 2, 3, 4, 5, 6};
   std::vector<float> uHostData = {0, 0, 0, 0};
@@ -374,7 +374,7 @@ int SetupAndExecuteSVD(aclrtStream stream, SVDTensors& tensors, SVDWorkspace& wo
                                  &workspace.size, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSvdGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   workspace.addr = nullptr;
   if (workspace.size > 0) {
     ret = aclrtMalloc(&workspace.addr, workspace.size, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -385,7 +385,7 @@ int SetupAndExecuteSVD(aclrtStream stream, SVDTensors& tensors, SVDWorkspace& wo
   ret = aclnnSvd(workspace.addr, workspace.size, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSvd failed. ERROR: %d\n", ret); return ret);
 
-  // Synchronize and wait for the task to complete.
+  // Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
@@ -395,7 +395,7 @@ int SetupAndExecuteSVD(aclrtStream stream, SVDTensors& tensors, SVDWorkspace& wo
 int ProcessAndCleanupSVD(SVDTensors& tensors, SVDWorkspace& workspace) {
   auto ret = 0;
 
-  // Obtain the output values and copy the results from device to host. Modify the code based on the actual API definition.
+  // Obtain the output value and copy the result from the device-side memory to the host side. Modify according to the specific API definition.
   auto uSize = GetShapeSize(tensors.uShape);
   std::vector<float> uData(uSize, 0);
   ret = aclrtMemcpy(uData.data(), uData.size() * sizeof(uData[0]), tensors.uDeviceAddr,
@@ -426,7 +426,7 @@ int ProcessAndCleanupSVD(SVDTensors& tensors, SVDWorkspace& workspace) {
     LOG_PRINT("v[%ld] is: %f\n", i, vData[i]);
   }
 
-  // Release aclTensor and aclScalar. Modify the code based on the actual API definition.
+  // Release aclTensor and aclScalar. Modify according to the specific API definition.
   aclDestroyTensor(tensors.input);
   aclDestroyTensor(tensors.u);
   aclDestroyTensor(tensors.sigma);
@@ -459,14 +459,14 @@ int ExecuteSVDOperator(aclrtStream stream) {
 
 
 int main() {
-  // Initialize device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // Execute the SVD operation.
+  // Perform the SVD operation.
   ret = ExecuteSVDOperator(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("ExecuteSVDOperator failed. ERROR: %d\n", ret); return ret);
 

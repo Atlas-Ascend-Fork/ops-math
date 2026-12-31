@@ -1,6 +1,6 @@
 # aclnnLtTensor&aclnnInplaceLtTensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:31:32.764Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:30:06.695Z pushedAt=2026-12-17T06:38:04.010Z nl=2 -->
 
 ## Applicable Products
 
@@ -30,16 +30,16 @@
 - Formula:
 
   $$
-  out_i = (self_i < other_i)  ?  [True] : [False]
+  out_i = (self_i < other_i) ? [True] : [False]
   $$
 
-## Function Prototype
+## Prototype
 
 - aclnnLtTensor and aclnnInplaceLtTensor implement the same functionality. The differences are as follows. Select the appropriate operator based on your actual scenario.
 
   - aclnnLtTensor: Requires creating a new output tensor object to store the computation result.
   - aclnnInplaceLtTensor: Does not require creating a new output tensor object. The computation result is stored directly in the memory of the input tensor.
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnLtTensorGetWorkspaceSize" or "aclnnInplaceLtTensorGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation flow. Then, call the "aclnnLtTensor" or "aclnnInplaceLtTensor" API to perform the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnLtTensorGetWorkspaceSize" or "aclnnInplaceLtTensorGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call "aclnnLtTensor" or "aclnnInplaceLtTensor" to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnLtTensorGetWorkspaceSize(
@@ -90,82 +90,88 @@ aclnnStatus aclnnInplaceLtTensor(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimensions (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">        <ul>
-          <li>The data type must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor.</td>
+      <td>
+        <ul>
+          <li>Supports null tensor.</li>
+          <li>The data type and the data type of other must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li>
         </ul>
       </td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">other (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">        <ul>
-          <li>The data type must satisfy the data type derivation rule of self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>).</li>
+      <td>other (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor.</td>
+      <td>
+        <ul>
+          <li>Supports null tensor.</li>
+          <li>The data type and the data type of self must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
         </ul>
       </td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">out (aclTensor*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Output tensor.</td>
-      <td class="tg-0pky">        <ul>
-          <li>The shape must be consistent with the shape after self and other are broadcast.</li>
-          <li>The data type must be a data type that BOOL can be converted to (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">Conversion Relationship</a>).</li>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor.</td>
+      <td>
+        <ul>
+          <li>Supports null tensor.</li>
+          <li>The shape is consistent with the shape after broadcasting self and other.</li>
+          <li>The data type must be a data type convertible to BOOL (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
         </ul>
       </td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL, COMPLEX64, COMPLEX128</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be requested on the Device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor(aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor containing the operator computation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910,310b" id7 -->
-  - <term>Atlas 200I/500 A2 inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas 200I/500 A2 inference products</term>, <term>Atlas training products</term>: the BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -181,7 +187,7 @@ aclnnStatus aclnnInplaceLtTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -189,7 +195,7 @@ aclnnStatus aclnnInplaceLtTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, other, or out is a null pointer.</td>
+      <td>The passed-in self, other, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -200,13 +206,13 @@ aclnnStatus aclnnInplaceLtTensor(
       <td>The dimension of self, other, or out is greater than 8.</td>
     </tr>
     <tr>
-      <td>The data types of self and other cannot be derived.</td>
+      <td>The data types of self and other cannot be deduced.</td>
     </tr>
     <tr>
       <td>The shapes of self and other cannot be broadcast.</td>
     </tr>
     <tr>
-      <td>The shape of out is not consistent with the shape after broadcast.</td>
+      <td>The shape of out is inconsistent with the shape after broadcasting.</td>
     </tr>
   </tbody>
   </table>
@@ -230,22 +236,22 @@ aclnnStatus aclnnInplaceLtTensor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address applied for on the Device.</td>
+      <td>Workspace memory address allocated on the Device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace applied for on the Device. The value is obtained by the first-phase API aclnnLtTensorGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnLtTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for task execution.</td>
+      <td>Stream specified for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -270,70 +276,74 @@ aclnnStatus aclnnInplaceLtTensor(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimensions (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">selfRef (aclTensor*)</td>
-      <td class="tg-0pky">Input|Output</td>
-      <td class="tg-0pky">Input|Output tensor.</td>
-      <td class="tg-0pky">        <ul>
-          <li>The data type must satisfy the data type derivation rules together with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+      <td>selfRef (aclTensor*)</td>
+      <td>Input|Output</td>
+      <td>Input|output tensor.</td>
+      <td>
+        <ul>
+          <li>Supports null tensor.</li>
+          <li>The data type and the data type of other must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li>
           <li>The shape after broadcasting must be consistent with the shape of selfRef.</li>
         </ul>
       </td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">other (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor.</td>
-      <td class="tg-0pky">        <ul>
-          <li>The data type must satisfy the data type derivation rule with the data type of selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+      <td>other (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor.</td>
+      <td>
+        <ul>
+          <li>Supports null tensor.</li>
+          <li>The data type and the data type of selfRef must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
-          <li>The shape after broadcast must be consistent with the shape of selfRef.</li>
+          <li>The shape after broadcasting must be consistent with the shape of selfRef.</li>
         </ul>
       </td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32, UINT32, INT64, UINT64, INT16, UINT16, INT8, UINT8, DOUBLE, BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the size of the workspace to be requested on the device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, which contains the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910,310b" id8 -->
-  - <term>Atlas 200I/500 A2 inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas 200I/500 A2 inference products</term>, <term>Atlas training products</term>: the BFLOAT16 data type is not supported.
   <!-- end id8 -->
 
 - **Return value**
@@ -357,21 +367,21 @@ aclnnStatus aclnnInplaceLtTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef or other is a null pointer.</td>
+      <td>The passed-in selfRef or other is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types of selfRef and other are not in the supported range.</td>
+      <td>The data type of selfRef or other is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data types of selfRef and other cannot be derived.</td>
+      <td>The data types of selfRef and other cannot be deduced.</td>
     </tr>
     <tr>
       <td>The shapes of selfRef and other cannot be broadcast.</td>
     </tr>
     <tr>
-      <td>The shape of selfRef and other after broadcast is not equal to the shape of selfRef.</td>
+      <td>The shape after broadcasting selfRef and other is not equal to the shape of selfRef.</td>
     </tr>
     <tr>
       <td>The dimension of selfRef or other is greater than 8.</td>
@@ -398,12 +408,12 @@ aclnnStatus aclnnInplaceLtTensor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address allocated on the Device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory allocated on the Device side, obtained by calling the first-phase API aclnnInplaceLtTensorGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnInplaceLtTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -413,7 +423,7 @@ aclnnStatus aclnnInplaceLtTensor(
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for task execution.</td>
+      <td>Stream specified for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -427,9 +437,9 @@ aclnnStatus aclnnInplaceLtTensor(
 - Deterministic computation:
   - aclnnLtTensor&aclnnInplaceLtTensor default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following example code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 **aclnnLtTensor Example:**
 
@@ -460,7 +470,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -477,20 +487,20 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate device memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host data to the device memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -517,13 +527,13 @@ struct LtTensorData {
 int CreateInputAndOutputTensors(LtTensorData& data) {
   auto ret = 0;
 
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(data.selfHostData, data.selfShape, &data.selfDeviceAddr, aclDataType::ACL_DOUBLE, &data.self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the other aclTensor.
+  // Create other aclTensor
   ret = CreateAclTensor(data.otherHostData, data.otherShape, &data.otherDeviceAddr, aclDataType::ACL_DOUBLE, &data.other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor
   ret = CreateAclTensor(data.outHostData, data.outShape, &data.outDeviceAddr, aclDataType::ACL_DOUBLE, &data.out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -534,22 +544,22 @@ int ExecuteLtTensorComputation(aclrtStream stream, LtTensorData& data) {
   auto ret = 0;
   aclOpExecutor* executor;
 
-  // Call the first-phase API of aclnnLtTensor.
+  // Call the first-phase API of aclnnLtTensor
   ret = aclnnLtTensorGetWorkspaceSize(data.self, data.other, data.out, &data.workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLtTensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API
   data.workspaceAddr = nullptr;
   if (data.workspaceSize > 0) {
     ret = aclrtMalloc(&data.workspaceAddr, data.workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
 
-  // Call the second-phase API of aclnnLtTensor.
+  // Call the second-phase API of aclnnLtTensor
   ret = aclnnLtTensor(data.workspaceAddr, data.workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLtTensor failed. ERROR: %d\n", ret); return ret);
 
-  // Wait synchronously for the task execution to complete.
+  // Synchronize and wait for the task to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
@@ -570,12 +580,12 @@ int ProcessAndPrintResults(const LtTensorData& data) {
 }
 
 void ReleaseResources(LtTensorData& data) {
-  // Release aclTensor and aclScalar.
+  // Release aclTensor and aclScalar
   aclDestroyTensor(data.self);
   aclDestroyTensor(data.other);
   aclDestroyTensor(data.out);
 
-  // Release device resources.
+  // Release device resources
   aclrtFree(data.selfDeviceAddr);
   aclrtFree(data.otherDeviceAddr);
   aclrtFree(data.outDeviceAddr);
@@ -587,19 +597,19 @@ void ReleaseResources(LtTensorData& data) {
 int ExecuteLtTensorOperator(aclrtStream stream) {
   LtTensorData data;
 
-  // Create input and output tensors.
+  // Create input and output tensors
   auto ret = CreateInputAndOutputTensors(data);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Execute the LtTensor operator.
+  // Execute the LtTensor operator operation
   ret = ExecuteLtTensorComputation(stream, data);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Process and print the result.
+  // Process and print the result
   ret = ProcessAndPrintResults(data);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Release resources.
+  // Release resources
   ReleaseResources(data);
 
   return 0;
@@ -611,11 +621,11 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // Execute the LtTensor operation.
+  // Execute the LtTensor operation
   ret = ExecuteLtTensorOperator(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("ExecuteLtTensorOperator failed. ERROR: %d\n", ret); return ret);
 
-  // Reset the device and finalize ACL.
+  // Reset the device and terminate ACL
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);
   aclFinalize();
@@ -652,7 +662,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -669,21 +679,21 @@ template<typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device.
+  // Call aclrtMemcpy to copy host data to the device memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -748,11 +758,11 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // Execute the InplaceLtTensor operation.
+  // Execute the InplaceLtTensor operation
   ret = ExecuteInplaceLtTensorOperator(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("ExecuteInplaceLtTensorOperator failed. ERROR: %d\n", ret); return ret);
 
-  // Reset the device and deinitialize ACL.
+  // Reset the device and terminate ACL
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);
   aclFinalize();

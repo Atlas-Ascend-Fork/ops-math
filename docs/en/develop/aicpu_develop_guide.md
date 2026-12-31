@@ -1,8 +1,8 @@
 # AI CPU Operator Development Guide
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:33:48.304Z pushedAt=2026-11-18T07:58:22.351Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:22:20.801Z pushedAt=2026-12-17T06:38:03.222Z nl=2 -->
 
-## Instructions
+## Instruction
 
 Operators are classified into AI Core operators and AI CPU operators (a few) based on the hardware unit on which they run. The former are developed in Ascend C and run on the AI Core hardware unit. The latter are developed in C++ and run on the AI CPU hardware unit.
 
@@ -16,15 +16,15 @@ Before developing an operator, understand the following information:
 
 Using the `AddExample` operator as an example, this section describes the complete process and deliverables of standard AI CPU operator development. For the complete sample, see the `examples` directory of the project.
 
-1. [Prerequisites](../../../README.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
-2. [Project Creation](#project-creation): Create a standard operator project directory to facilitate subsequent operator compilation and deployment.
+1. [Prerequisites](../../../README_en.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
+2. [Project Creation](#project-creation): Create the standard operator project directory to facilitate subsequent operator compilation and deployment.
 3. [Operator Definition](#operator-definition): Determine the operator function and prototype definition.
 
 4. [Kernel Implementation](#kernel-implementation): Implement the operator kernel function on the device side.
 
 5. [aclnn Adaptation](#aclnn-adaptation): For custom operators, the aclnn API call is recommended, and binary release must be completed in advance. **If the operator is called in graph mode**, refer to [Graph Mode Adaptation Guide](./graph_develop_guide.md).
 
-6. [Build and Deployment](#build-and-deployment): Complete the compilation and installation of the custom operator through the project build script.
+6. [Build and Deployment](#build-and-deployment): Complete the build and installation of the custom operator through the project build script.
 
 7. [Operator Verification](#operator-verification): Verify the custom operator function through common operator call methods.
 
@@ -35,9 +35,9 @@ Directory creation is an important step in operator development. It provides a u
 Use `build.sh` to quickly create the operator directory. Go to the project root directory and run the following command:
 
 ```bash
-# Create the specified operator directory, for example, bash build.sh --genop_aicpu=examples/add_example
-# ${op_class} indicates the operator type, such as the math type.
-# ${op_name} indicates the lowercase underscore form of the operator name. For example, the `AddExample` operator corresponds to add_example. A newly added operator must not have the same name as an existing operator.
+# Create the directory of the specified operator, for example, bash build.sh --genop_aicpu=examples/add_example
+# ${op_class} indicates the operator type, for example, the math type.
+# ${op_name} indicates the lowercase underscore form of the operator name. For example, the `AddExample` operator corresponds to add_example. A newly added operator is not allowed to have the same name as an existing operator.
 bash build.sh --genop_aicpu=${op_class}/${op_name}
 ```
 
@@ -54,10 +54,10 @@ ${op_name}                              # Replace with the lowercase underscore 
 ├── examples                            # Operator call examples
 │   └── test_aclnn_${op_name}.cpp       # aclnn call example of the operator
 ├── op_host                             # Host-side implementation
-│   └── ${op_name}_infershape.cpp       # InferShape implementation, which implements operator shape inference and derives the output shape at runtime
+│   └── ${op_name}_infershape.cpp       # InferShape implementation, which implements operator shape deduction and deduces the output shape at runtime
 ├── op_kernel_aicpu                     # Device-side Kernel implementation
-│   ├── ${op_name}_aicpu.cpp            # Kernel entry file, which contains the main function and scheduling logic
-│   ├── ${op_name}_aicpu.h              # Kernel header file, which contains function declarations, structure definitions, and logic implementation
+│   ├── ${op_name}_aicpu.cpp            # Kernel entry file, which includes the main function and scheduling logic
+│   ├── ${op_name}_aicpu.h              # Kernel header file, which includes function declarations, structure definitions, and logic implementation
 │   └── ${op_name}.json                 # Operator information library, which defines basic operator information such as name, input, output, and data type
 ├── tests                               # UT implementation
 │   └── ut                              # kernel/aclnn UT implementation
@@ -68,11 +68,11 @@ ${op_name}                              # Replace with the lowercase underscore 
 
   ```text
   if(ENABLE_EXPERIMENTAL)
-    # genop adds the experimental operator category
+    # genop adds an experimental operator classification
     # add_subdirectory(${op_class})
     add_subdirectory(experimental/math)
   else()
-    # genop adds the non-experimental operator category
+    # genop adds a non-experimental operator classification
     # add_subdirectory(${op_class})
     add_subdirectory(math)
   endif()
@@ -80,13 +80,13 @@ ${op_name}                              # Replace with the lowercase underscore 
 
 ## Operator Definition
 
-Operator definition requires two deliverables: `README.md` and ```${op_name}.json```
+Operator definition requires two deliverables: `README.md` and ```${op_name}.json```.
 
 **Deliverable 1: README.md**
 
 Before developing an operator, determine the function and computation logic of the target operator.
 
-Using the custom `AddExample` operator description as an example, see [AddExample Operator Description](../../../examples/add_example_aicpu/README.md).
+Using the custom `AddExample` operator description as an example, see [AddExample Operator Description](../../../examples/add_example_aicpu/README_en.md).
 
 **Deliverable 2: ${op_name}.json**
 
@@ -102,24 +102,24 @@ Kernel is the core part of an operator executed on the NPU. Kernel implementatio
 
 ```mermaid
 graph LR
-  H([Operator class declaration]) -->A([Compute function implementation])
-  A -->B([Register the operator])
+  H([operator class declaration]) -->A([Compute function implementation])
+  A -->B([register operator])
 ```
 
 ### Code Implementation
 
-Kernel requires two deliverables: ```${op_name}_aicpu.cpp``` and ```${op_name}_aicpu.h```
+Kernel requires two deliverables: ```${op_name}_aicpu.cpp``` and ```${op_name}_aicpu.h```.
 
 **Deliverable 1: ${op_name}_aicpu.h**
 
 Operator class declaration
 
 The first step of Kernel implementation is to declare the operator class in the header file ```op_kernel_aicpu/${op_name}_aicpu.h```. The operator class must inherit the CpuKernel base class.
-For details about the implementation, see [add_example_aicpu.h](../../../scripts/opgen/template/add_example_aicpu/op_kernel_aicpu/add_example_aicpu.h).
+For details of the implementation, see [add_example_aicpu.h](../../../scripts/opgen/template/add_example_aicpu/op_kernel_aicpu/add_example_aicpu.h).
 
 ```cpp
 // 1. Operator class declaration
-// Include the AI CPU base library header file
+// Include the AI CPU basic library header file
 #include "cpu_kernel.h"
 // Define the namespace aicpu (fixed and not allowed to be modified), and define the operator Compute implementation function
 namespace aicpu {
@@ -127,7 +127,7 @@ namespace aicpu {
 class AddExampleCpuKernel : public CpuKernel {
  public:
   ~AddExampleCpuKernel() = default;
-  // Declare the Compute function (which needs to be overridden). The parameter CpuKernelContext is the context of CPUKernel, including operator input, output, and attribute information
+  // Declare the function Compute (to be overridden). The parameter CpuKernelContext is the context of CPUKernel, including operator input, output, and attribute information
   uint32_t Compute(CpuKernelContext &ctx) override;
 };
 }  // namespace aicpu
@@ -139,7 +139,7 @@ Compute function implementation and AI CPU operator registration
 
 Obtain the input/output Tensor information and perform validity verification, then implement the core computation logic (such as addition), and set the computation result to the output Tensor.
 
-For details about the implementation, see [add_example_aicpu.cpp](../../../scripts/opgen/template/add_example_aicpu/op_kernel_aicpu/add_example_aicpu.cpp).
+For details of the implementation, see [add_example_aicpu.cpp](../../../scripts/opgen/template/add_example_aicpu/op_kernel_aicpu/add_example_aicpu.cpp).
 
 ```C++
 // 2. Compute function implementation
@@ -161,7 +161,7 @@ uint32_t AddExampleCpuKernel::Compute(CpuKernelContext& ctx) {
   // Obtain the output tensor from CpuKernelContext
   Tensor* output = ctx.Output(0);
 
-  // Perform basic verification on the tensor to check whether it is a null pointer
+  // Perform basic validation on the tensor to check whether it is a null pointer
   if (input0 == nullptr || input1 == nullptr || output == nullptr) {
     return kParamInvalid;
   }
@@ -195,11 +195,11 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
 
 ## aclnn Adaptation
 
-AI CPU operators do not support automatic generation of aclnn APIs. During operator development, refer to the aclnn code under [math/cross/op_api/](../../../math/cross/op_api/) to complete the operator development. After compilation, call the aclnn API in the application to call the operator.
+aicpu operators do not support automatic generation of aclnn APIs. During operator development, refer to the aclnn code under [math/cross/op_api/](../../../math/cross/op_api/) to complete the development of the operator. After compilation is complete, call the aclnn API in the application to call the operator.
 
 ## Build and Deployment
 
-After operator development is complete, compile the operator project to generate the custom operator installation package \*\.run. Perform the following operations:
+After operator development is complete, build the operator project to generate the custom operator installation package \*\.run. Perform the following operations:
 
 1. **Prepare the environment.**
 
@@ -210,7 +210,7 @@ After operator development is complete, compile the operator project to generate
     Using the `AddExample` operator as an example, assume that the development deliverables are in the `examples` directory. For the complete code, see the [add_example](../../../examples/add_example_aicpu) directory.
 
     ```bash
-    # Compile the specified operator, for example, bash build.sh --pkg --ops=add_example -j16
+    # Build the specified operator, for example, bash build.sh --pkg --ops=add_example -j16
     bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} [--experimental] [-j${n}]
     ```
 
@@ -237,10 +237,10 @@ After operator development is complete, compile the operator project to generate
 
 4. **(Optional) Uninstall the custom operator package.**
 
-    After the custom operator package is installed, `uninstall.sh` is generated in the ```${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts``` directory. Use this script to uninstall the custom operator package. The command is as follows:
+    After the custom operator package is installed, `uninstall.sh` is generated in the ```${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts``` directory. Use this script to uninstall the custom operator package. The vendor_name in the path must be consistent with the --vendor_name parameter used during compilation. If it is not specified, custom is used. The command is as follows:
 
     ```bash
-    bash ${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts/uninstall.sh
+    bash "${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-custom}_math/scripts/uninstall.sh"
     ```
 
 ## Operator Verification
@@ -254,7 +254,7 @@ export ASCEND_CUSTOM_OPP_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_mat
 
 - **UT Verification**
 
-  During operator development, quick verification can be performed through UT verification (such as Kernel). For details about the implementation, see [Kernel UT](../../../examples/add_example/tests/ut/op_kernel/test_add_example.cpp).
+  During operator development, use UT verification (such as Kernel) for quick verification. For details of the implementation, see [Kernel UT](../../../examples/add_example/tests/ut/op_kernel/test_add_example.cpp).
 
 - **aclnn Call Verification**
 

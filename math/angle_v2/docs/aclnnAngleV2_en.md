@@ -1,6 +1,6 @@
 # aclnnAngleV2
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:17:08.251Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:04:34.702Z pushedAt=2026-12-17T06:38:03.721Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,9 +33,9 @@ $$
 out_i = angle(x_i)
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnAngleV2GetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnAngleV2" API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnAngleV2GetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator compute flow, and then call the "aclnnAngleV2" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnAngleV2GetWorkspaceSize(
@@ -81,8 +81,8 @@ aclnnStatus aclnnAngleV2(
   <tbody>
     <tr>
       <td>x (const aclTensor*)</td>
-      <td>input</td>
-      <td>Input tensor for the angle computation, which is x in the formula.</td>
+      <td>Input</td>
+      <td>Input parameter for the angle computation to be performed, which is x in the formula.</td>
       <td>-</td>
       <td>BOOL, UINT8, INT8, INT16, INT32, INT64, BFLOAT16, FLOAT16, FLOAT, COMPLEX64</td>
       <td>ND</td>
@@ -92,7 +92,7 @@ aclnnStatus aclnnAngleV2(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor for the angle computation, which is out in the formula.</td>
+      <td>Output parameter for the angle computation to be performed, which is out in the formula.</td>
       <td>The shape is the same as that of x.</td>
       <td>FLOAT16, FLOAT, BFLOAT16</td>
       <td>ND</td>
@@ -102,7 +102,7 @@ aclnnStatus aclnnAngleV2(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnAngleV2(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator compute flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnAngleV2(
   </table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -139,7 +139,7 @@ aclnnStatus aclnnAngleV2(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr>
@@ -148,15 +148,15 @@ aclnnStatus aclnnAngleV2(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input tensor is a null pointer.</td>
+      <td>The passed tensor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type of x is not in the supported range.</td>
+      <td>The data type of x is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of x exceeds 8.</td>
+      <td>The dimension of x exceeds 8.</td>
     </tr>
     <tr>
       <td>The shapes of x and out are inconsistent.</td>
@@ -181,22 +181,22 @@ aclnnStatus aclnnAngleV2(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address requested on the Device.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The workspace size requested on the Device, obtained by calling the first-phase API aclnnAngleV2GetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnAngleV2GetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>An op executor that contains the operator computation process.</td>
+      <td>Op executor, which includes the operator compute flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -210,9 +210,9 @@ aclnnStatus aclnnAngleV2(
 - Deterministic computation:
   - aclnnAngleV2 defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -252,7 +252,7 @@ void PrintOutResult(std::vector<int64_t> &shape, void** deviceAddr) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -266,14 +266,14 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
@@ -292,7 +292,7 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs.
+  // 2. Construct the input and output.
   std::vector<int64_t> xShape = {2, 3};
   std::vector<int64_t> yShape = {2, 3};
 
@@ -318,7 +318,7 @@ int main() {
   ret = aclnnAngleV2GetWorkspaceSize(x, y, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAngleV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Request device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -329,7 +329,7 @@ int main() {
   ret = aclnnAngleV2(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAngleV2 failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Wait synchronously for the task to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 

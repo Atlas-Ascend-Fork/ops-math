@@ -1,35 +1,35 @@
 # aclnnInplaceNormalTensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:43:50.080Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:09:10.764Z pushedAt=2026-12-17T06:38:04.428Z nl=2 -->
 
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: support
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: support
+- <term>Atlas A3 products</term>: Supported
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: support
+- <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: not supported
+- <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: not supported
+- <term>Atlas inference products</term>: Not supported
 <!-- end id5 -->
 <!-- npu="910" id6 -->
-- <term>Atlas training products</term>: not supported
+- <term>Atlas training products</term>: Not supported
 <!-- end id6 -->
 
 ## Function
 
-Fills the tensor with elements from a normal distribution parameterized by mean and std. Random numbers are drawn from a discrete normal distribution with the given mean and standard deviation std to fill the selfRef tensor. The mean is a base type float that contains the mean of the normal distribution associated with each output element. std is a base type float that contains the standard deviation of the normal distribution associated with each output element. The random number offset of this API is the sum of the offsetTensor value and offset.
+Fills the tensor with elements drawn from a normal distribution defined by the mean and std parameters. Random numbers are drawn from a discrete normal distribution with the given mean and standard deviation std to fill the selfRef tensor. The mean is a base-type float that contains the mean of the normal distribution for each output element. std is a base-type float that contains the standard deviation of the normal distribution for each output element. The random number offset of this API is the sum of the offsetTensor value and offset.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call "aclnnInplaceNormalTensorGetWorkspaceSize" to obtain the workspace size required for computation and the executor that includes calculation of the operator, and then call "aclnnInplaceNormalTensor" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnInplaceNormalTensorGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnInplaceNormalTensor" API to perform computation.
 
 ```Cpp
 aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
@@ -80,8 +80,8 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>selfRef</td>
       <td>Input/Output</td>
-      <td>Input/output tensor.</td>
-      <td>If selfRef is an empty tensor, success is returned directly and no calculation is performed.</td>
+      <td>Input and output tensor.</td>
+      <td>When selfRef is an empty tensor, success is returned directly without performing computation.</td>
       <td>FLOAT32, FLOAT16, BFLOAT16, INT32, INT16, INT8, UINT8, INT64, BOOL, DOUBLE</td>
       <td>ND</td>
       <td>0-8 dimensions</td>
@@ -90,7 +90,7 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>mean</td>
       <td>Input</td>
-      <td>Random mean. Host-side scalar.</td>
+      <td>Represents the random mean, a Host-side scalar.</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -100,7 +100,7 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>std</td>
       <td>Input</td>
-      <td>Standard deviation of random numbers. Host-side scalar. Must be greater than or equal to 0.</td>
+      <td>Represents the standard deviation of the random numbers, a Host-side scalar that must be greater than or equal to 0.</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>offsetTensor</td>
       <td>Input</td>
-      <td>The accumulation result with the scalar offset is used as the offset of the random number operator.</td>
+      <td>The sum of this value and the scalar offset is used as the offset of the random number operator.</td>
       <td>-</td>
       <td>INT64</td>
       <td>ND</td>
@@ -130,7 +130,7 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>offset</td>
       <td>Input</td>
-      <td>Accumulation amount for offsetTensor. Host-side scalar.</td>
+      <td>Used as the addend of offsetTensor, a Host-side scalar.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -140,7 +140,7 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the Device-allocated workspace size required by the user.</td>
+      <td>Returns the workspace size that the user needs to allocate on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which includes calculation of the operator computation flow.</td>
+      <td>Returns the operator executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -180,22 +180,22 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The incoming selfRef is a null pointer.</td>
+      <td>The passed-in selfRef is a null pointer.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The incoming seedTensor is a null pointer.</td>
+      <td>The passed-in seedTensor is a null pointer.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The incoming offsetTensor is a null pointer.</td>
+      <td>The passed-in offsetTensor is a null pointer.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>The incoming std is less than 0.</td>
+      <td>The passed-in std is less than 0.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
@@ -203,7 +203,7 @@ aclnnStatus aclnnInplaceNormalTensor(
       <td>The data type of selfRef is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The data types of std and mean do not meet the API input parameter requirements.</td>
+      <td>The data types of std and mean do not meet the input parameter requirements of the API.</td>
     </tr>
     <tr>
       <td>The shape of selfRef exceeds 8 dimensions.</td>
@@ -230,29 +230,29 @@ aclnnStatus aclnnInplaceNormalTensor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address side-applied on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace side-applied on the Device, obtained by the first-phase API aclnnInplaceNormalTensorGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceNormalTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor. It includes the calculation process of the operator.</td>
+      <td>Operator executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute tasks.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: Returned status code. For details, see [aclnn return codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -264,9 +264,9 @@ aclnnStatus aclnnInplaceNormalTensor(
 
 <!-- end id7 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -295,7 +295,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -308,33 +308,33 @@ int Init(int32_t deviceId, aclrtStream* stream) {
 template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr, aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate Device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy Host-side data to Device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the continuous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
-  // Set deviceId based on your actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API reference.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
@@ -367,7 +367,7 @@ int main() {
   // Call the first-phase API of aclnnInplaceNormalTensor.
   ret = aclnnInplaceNormalTensorGetWorkspaceSize(selfRef, mean, std, seed, offset, offset2, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceNormalTensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate Device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -377,11 +377,11 @@ int main() {
   ret = aclnnInplaceNormalTensor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceNormalTensor failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on device-side memory to the host side. Change it based on the API definition.
+  // 5. Obtain the output value and copy the result from Device-side memory to the Host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(selfShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
@@ -391,12 +391,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Change it based on the API definition.
+  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
   aclDestroyTensor(selfRef);
   aclDestroyTensor(seed);
   aclDestroyTensor(offset);
 
-  // 7. Release device resources. Change it based on the API definition.
+  // 7. Release Device resources. Modify it according to the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(seedDeviceAddr);
   aclrtFree(offsetDeviceAddr);

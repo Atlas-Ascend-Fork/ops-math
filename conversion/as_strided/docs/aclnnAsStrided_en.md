@@ -1,6 +1,6 @@
 # aclnnAsStrided
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:38:20.058Z pushedAt=2026-11-25T07:56:49.754Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:02:18.355Z pushedAt=2026-12-17T06:38:02.972Z nl=2 -->
 
 ## Applicable Products
 
@@ -81,7 +81,7 @@ aclnnStatus aclnnAsStrided(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension (shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr>
   </thead>
@@ -91,7 +91,7 @@ aclnnStatus aclnnAsStrided(
       <td>Input</td>
       <td>Source data tensor, corresponding to x in the Formula.</td>
       <td><ul>
-        <li>Supports empty tensor, which is meaningful only when the output is also empty.</li>
+        <li>Supports null tensor, which is meaningful only when the output is also null.</li>
       </ul></td>
       <td>INT64, UINT64, INT32, UINT32, FLOAT, FLOAT16, INT8, UINT8, BFLOAT16, INT16, UINT16, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
       <td>ND</td>
@@ -103,8 +103,8 @@ aclnnStatus aclnnAsStrided(
       <td>Input</td>
       <td>Shape of the output tensor, corresponding to D and the length of each dimension in the Formula.</td>
       <td><ul>
-        <li>Length is 1-8.</li>
-        <li>Elements are non-negative. A value of 0 indicates that the output is an empty tensor.</li>
+        <li>Length ranges from 1 to 8.</li>
+        <li>Elements are non-negative. A value of 0 indicates that the output is a null tensor.</li>
       </ul></td>
       <td>INT64</td>
       <td>-</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnAsStrided(
       <td>Input</td>
       <td>Starting storage offset for reading x, corresponding to storageOffset in the Formula.</td>
       <td><ul>
-        <li>Non-negative, relative to the view start point of x.</li>
+        <li>Non-negative, relative to the view start of x.</li>
       </ul></td>
       <td>-</td>
       <td>-</td>
@@ -141,8 +141,8 @@ aclnnStatus aclnnAsStrided(
       <td>Output</td>
       <td>Output tensor, corresponding to y in the Formula.</td>
       <td><ul>
-        <li>Supports empty tensor (when size contains 0).</li>
-        <li>shape must be equal to size.</li>
+        <li>Supports null tensor (when size contains 0).</li>
+        <li>Shape must be equal to size.</li>
       </ul></td>
       <td>Consistent with x.</td>
       <td>ND</td>
@@ -152,7 +152,7 @@ aclnnStatus aclnnAsStrided(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -162,7 +162,7 @@ aclnnStatus aclnnAsStrided(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -242,21 +242,21 @@ aclnnStatus aclnnAsStrided(
             <tr>
               <td>workspace</td>
               <td>Input</td>
-              <td>Workspace memory address applied for on the Device side.</td></tr>
+              <td>Workspace memory address allocated on the Device side.</td></tr>
             <tr>
               <td>workspaceSize</td>
               <td>Input</td>
-              <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnAsStridedGetWorkspaceSize.</td>
+              <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnAsStridedGetWorkspaceSize.</td>
           </tr>
             <tr>
               <td>executor</td>
               <td>Input</td>
-              <td>Op executor, which includes the operator computation flow.</td>
+              <td>Op executor, which contains the operator computation flow.</td>
           </tr>
             <tr>
               <td>stream</td>
               <td>Input</td>
-              <td>Stream that specifies the execution task.</td>
+              <td>Stream that specifies the task to be executed.</td>
           </tr>
         </tbody>
     </table>
@@ -324,7 +324,7 @@ void PrintOutResult(std::vector<int64_t>& shape, DeviceMemPtr& deviceAddr)
 
 int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
 {
-    // Boilerplate, initialization.
+    // Boilerplate. Initialize.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     initialized = true;
@@ -358,7 +358,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create aclTensor.
+    // Call aclCreateTensor to create an aclTensor.
     aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
                                            aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
     CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
@@ -368,8 +368,8 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main()
 {
-    // 1. (Boilerplate) Initialize device/stream. See the acl API documentation.
-    // Fill in deviceId according to your actual device.
+    // 1. (Boilerplate) Initialize the device/stream. See the acl API documentation.
+    // Fill in deviceId based on your actual device.
     int32_t deviceId = 0;
     bool initialized = false;
     bool deviceSet = false;
@@ -385,9 +385,9 @@ int main()
     auto ret = Init(deviceId, stream, initialized, deviceSet);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output. Custom construction is required based on the API definition.
-    // x is the source data tensor. Materialize and generate the output with size={2,3}, stride={4,2}, storageOffset=1,
-    // that is, y[i0,i1] = x[1 + i0 * 4 + i1 * 2]
+    // 2. Construct the input and output. Customize the construction based on the API definition.
+    // x is the source data tensor. Materialize the output with size={2,3}, stride={4,2}, and storageOffset=1.
+    // That is, y[i0,i1] = x[1 + i0*4 + i1*2].
     std::vector<int64_t> xShape = {16};
     std::vector<int64_t> yShape = {2, 3};
     std::vector<int64_t> sizeValue = {2, 3};
@@ -443,13 +443,13 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("aclnnAsStrided failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
 
-    // 4. (Boilerplate) Synchronously wait for the task execution to finish.
+    // 4. (Boilerplate) Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg());
               return ret);
 
-    // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
+    // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
     PrintOutResult(yShape, yDeviceAddr);
 
     return 0;

@@ -1,6 +1,6 @@
 # aclnnTrace
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:28:29.042Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:04:36.599Z pushedAt=2026-12-17T06:38:04.375Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,9 +32,9 @@
   out=sum(diag(self))
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md). Call the "aclnnTraceGetWorkspaceSize" API first to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnTrace" API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnTraceGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnTrace" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnTraceGetWorkspaceSize(
@@ -74,14 +74,14 @@ aclnnStatus aclnnTrace(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self</td>
       <td>Input</td>
-      <td>Input tensor, corresponding to self in the formula.</td>
+      <td>Represents the input tensor, which is the input self in the formula.</td>
       <td>-</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, DOUBLE, COMPLEX64, COMPLEX128, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
       <td>ND</td>
@@ -91,7 +91,7 @@ aclnnStatus aclnnTrace(
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td>Output tensor, corresponding to out in the formula. Allocate a rank-0 scalar; integer/BOOL input requires INT64 output, otherwise the dtype must match self.</td>
+      <td>Represents the output tensor, which is the output out in the formula. Allocate a 0D scalar before the call. Integer and BOOL inputs require INT64 output. Other types are consistent with self.</td>
       <td>-</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, DOUBLE, COMPLEX64, COMPLEX128, INT64</td>
       <td>ND</td>
@@ -100,8 +100,8 @@ aclnnStatus aclnnTrace(
     </tr>
     <tr>
       <td>workspaceSize</td>
-      <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device side.</td>
+      <td>Output parameter</td>
+      <td>Returns the workspace size to apply for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnTrace(
     </tr>
     <tr>
       <td>executor</td>
-      <td>Output</td>
+      <td>Output parameter</td>
       <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnTrace(
   </tbody>
   </table>
 
-A rank-2 input may be empty: (0,N), (M,0), and (0,0) return a scalar zero.
+Supports two-dimensional empty input. (0,N), (M,0), and (0,0) all return a 0D scalar 0.
 
 <!-- npu="910,310p" id7 -->
 - <term>Atlas training products</term> and <term>Atlas inference products</term>: The data types of self and out do not support BFLOAT16.
@@ -140,7 +140,7 @@ A rank-2 input may be empty: (0,N), (M,0), and (0,0) return a scalar zero.
   </colgroup>
   <thead>
     <tr>
-      <th>Return value</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -148,21 +148,21 @@ A rank-2 input may be empty: (0,N), (M,0), and (0,0) return a scalar zero.
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self or out is a null pointer.</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data types of self and out are not within the supported range.</td>
+      <td>The data types of self and out are not in the supported range.</td>
     </tr>
     <tr>
       <td>The dimension of self is not 2, or the dimension of out is not 0.</td>
     </tr>
     <tr>
-      <td>When the data type of self is BFLOAT16, FLOAT16, FLOAT32, DOUBLE, COMPLEX64, or COMPLEX128 and the types of self and out are inconsistent.</td>
+      <td>When the data type of self is BFLOAT16, FLOAT16, FLOAT32, DOUBLE, COMPLEX64, or COMPLEX128, the types of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>When the data type of self is INT32, INT64, INT16, INT8, UINT8, or BOOL and the type of out is not INT64.</td>
+      <td>When the data type of self is INT32, INT64, INT16, INT8, UINT8, or BOOL, the type of out is not INT64.</td>
     </tr>
   </tbody>
   </table>
@@ -186,22 +186,22 @@ A rank-2 input may be empty: (0,N), (M,0), and (0,0) return a scalar zero.
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device side.</td>
+      <td>The workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace requested on the Device side, obtained by calling the first-phase API aclnnTraceGetWorkspaceSize.</td>
+      <td>The workspace size applied for on the Device side, obtained by the first-phase API aclnnTraceGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the computation flow of the operator.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>The stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -215,11 +215,11 @@ A rank-2 input may be empty: (0,N), (M,0), and (0,0) return a scalar zero.
 - Deterministic computation:
   - aclnnTrace defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -266,7 +266,7 @@ using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
 
 int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
 {
-    // 固定写法，资源初始化
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     initialized = true;
@@ -286,22 +286,22 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 {
     auto size = GetShapeSize(shape) * sizeof(T);
     void* rawDeviceAddr = nullptr;
-    // 调用aclrtMalloc申请device侧内存
+    // Call aclrtMalloc to apply for device-side memory.
     auto ret = aclrtMalloc(&rawDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
     deviceAddr.reset(rawDeviceAddr);
 
-    // 调用aclrtMemcpy将host侧数据拷贝到device侧内存上
+    // Call aclrtMemcpy to copy host-side data to device-side memory.
     ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // 计算连续tensor的strides
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // 调用aclCreateTensor接口创建aclTensor
+    // Call the aclCreateTensor API to create aclTensor.
     aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
                                            aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
     CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
@@ -311,8 +311,8 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main()
 {
-    // 1. （固定写法）device/stream初始化, 参考acl API手册
-    // 根据自己的实际device填写deviceId
+    // 1. (Boilerplate) Initialize device/stream. See the ACL API manual.
+    // Fill in deviceId according to your actual device.
     int32_t deviceId = 0;
     bool initialized = false;
     bool deviceSet = false;
@@ -326,9 +326,9 @@ int main()
     });
     StreamPtr stream(nullptr, &aclrtDestroyStream);
     auto ret = Init(deviceId, stream, initialized, deviceSet);
-    // check根据自己的需要处理
+    // Handle check according to your needs.
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. 构造输入与输出，需要根据API的接口自定义构造
+    // 2. Construct the input and output. Customize the construction according to the API.
     std::vector<int64_t> selfShape = {4, 2};
     std::vector<int64_t> outShape = {};
     DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
@@ -337,20 +337,20 @@ int main()
     TensorPtr out(nullptr, &aclDestroyTensor);
     std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
     std::vector<float> outHostData = {0};
-    // 创建self aclTensor
+    // Create the self aclTensor.
     ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建out aclTensor
+    // Create the out aclTensor.
     ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outDeviceAddr, out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. 调用CANN算子库API
+    // 3. Call the CANN operator library API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
-    // 调用aclnnTrace第一段接口
+    // Call the first-phase API of aclnnTrace.
     ret = aclnnTraceGetWorkspaceSize(self.get(), out.get(), &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnntraceGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // 根据第一段接口计算出的workspaceSize申请device内存
+    // Apply for device memory according to the workspaceSize computed by the first-phase API.
     DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
     if (workspaceSize > static_cast<uint64_t>(0)) {
         void* rawWorkspaceAddr = nullptr;
@@ -358,13 +358,13 @@ int main()
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
         workspaceAddr.reset(rawWorkspaceAddr);
     }
-    // 调用aclnnTrace第二段接口
+    // Call the second-phase API of aclnnTrace.
     ret = aclnnTrace(workspaceAddr.get(), workspaceSize, executor, stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnntrace failed. ERROR: %d\n", ret); return ret);
-    // 4. （固定写法）同步等待任务执行结束
+    // 4. (Boilerplate) Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+    // 5. Obtain the output value. Copy the result from device-side memory to the host side. Modify according to the specific API definition.
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr.get(),

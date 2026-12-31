@@ -1,6 +1,6 @@
 # aclnnChannelShuffle
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:39:41.597Z pushedAt=2026-11-25T07:56:49.769Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:16:32.391Z pushedAt=2026-12-17T06:38:03.139Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,7 +27,7 @@
 
 Divide the (N, C, *) tensor into groups along the channel dimension (fixed as dimension 1, subscript starts from 0, length C), then rearrange the channels in each channel group, and finally merge all channels for output while keeping the output tensor shape consistent with the input tensor.
 
-## Function Prototype
+## Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnChannelShuffleGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnChannelShuffle" API to execute the computation.
 
@@ -78,7 +78,7 @@ aclnnStatus aclnnChannelShuffle(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>The data dimension is greater than 2 and does not support 7 dimensions or above.</td>
+      <td>The data dimension is greater than 2 and does not support 7 dimensions and above. Empty tensors are supported.</td>
       <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>3-7</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnChannelShuffle(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>The data dimension is greater than 2 and does not support 7 dimensions or above.</td>
+      <td>The data dimension is greater than 2 and does not support 7 dimensions and above. Empty tensors are supported.</td>
       <td>FLOAT16, FLOAT, DOUBLE, INT8, UINT8, INT16, INT32, INT64, BOOL, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>3-7</td>
@@ -127,7 +127,7 @@ aclnnStatus aclnnChannelShuffle(
   </tbody></table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: The data type does not support BFLOAT16.
+  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -155,7 +155,7 @@ aclnnStatus aclnnChannelShuffle(
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of the parameter out is unsupported or inconsistent with self.</td>
+      <td>The data type of the parameter out is inconsistent with that of self.</td>
     </tr>
     <tr>
       <td>The shapes of the parameters self and out are inconsistent.</td>
@@ -202,7 +202,7 @@ aclnnStatus aclnnChannelShuffle(
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for executing the task.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -216,7 +216,7 @@ aclnnStatus aclnnChannelShuffle(
 - Deterministic computation:
   - aclnnChannelShuffle defaults to a deterministic implementation.
 
-## Example
+## Examples
 
 The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
@@ -247,7 +247,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: initialize resources.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -261,7 +261,7 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
   // Call aclrtMemcpy to copy host-side data to the device-side memory.
@@ -288,7 +288,7 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {1, 4, 2, 2};
   std::vector<int64_t> outShape = {1, 4, 2, 2};
   void* selfDeviceAddr = nullptr;
@@ -311,7 +311,7 @@ int main() {
   // Call the first-phase API of aclnnChannelShuffle.
   ret = aclnnChannelShuffleGetWorkspaceSize(self, groups, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnChannelShuffleGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);

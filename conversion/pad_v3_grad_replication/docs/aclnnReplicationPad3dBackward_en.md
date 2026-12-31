@@ -1,6 +1,6 @@
 # aclnnReplicationPad3dBackward
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:35:30.153Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:12:33.471Z pushedAt=2026-12-17T06:38:03.097Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Computes the backward propagation of [aclnnReplicationPad3d](../../pad_v3/docs/aclnnReplicationPad3d.md).
+Computes the backward propagation of [aclnnReplicationPad3d](../../pad_v3/docs/aclnnReplicationPad3d_en.md).
 
-## Function Prototype
+## Prototype
 
-Each operator has a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnReplicationPad3dBackwardGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call "aclnnReplicationPad3dBackward" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnReplicationPad3dBackwardGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call "aclnnReplicationPad3dBackward" to execute the computation.
 
 ```cpp
 aclnnStatus aclnnReplicationPad3dBackwardGetWorkspaceSize(
@@ -79,17 +79,17 @@ aclnnStatus aclnnReplicationPad3dBackward(
       <td>gradOutput (aclTensor*)</td>
       <td>Input</td>
       <td>Input of backward propagation.</td>
-      <td>Dimension support: 4D or 5D, consistent with self and gradInput. The shape and dtype must be consistent with out, the output of forward propagation API aclnnReplicationPad3d. Empty tensor support: a 4D empty tensor is not supported; for a 5D empty tensor, only the first dimension may be 0, in which case gradInput is fully zero; any 0 in the last 4 dimensions is invalid.</td>
+      <td>Supports four or five dimensions and must be consistent with self and gradInput. The shape and dtype must be consistent with the output out of the forward propagation aclnnReplicationPad3d. Empty tensor support: a 4D empty tensor is not supported. For a 5D empty tensor, only dimension 0 can be 0, in which case the output gradInput is all zeros. An error is reported when any of the last four dimensions is 0.</td>
       <td>FLOAT16, FLOAT32, BFLOAT16, DOUBLE, COMPLEX64, COMPLEX128.</td>
       <td>ND</td>
-      <td>Dimension consistent with self</td>
+      <td>The dimension remains consistent with self.</td>
       <td>√</td>
     </tr>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor of forward propagation.</td>
-      <td>Supports four or five dimensions and is consistent with gradOutput and gradInput. The shape and dtype must be consistent with gradInput. Empty tensor support: same as gradOutput.</td>
+      <td>Input tensor of the forward propagation.</td>
+      <td>Supports four or five dimensions and must be consistent with gradOutput and gradInput. The shape and dtype must be consistent with gradInput. Empty tensor support: same as gradOutput.</td>
       <td>FLOAT16, FLOAT32, BFLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>4-5</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnReplicationPad3dBackward(
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
       <td>-</td>
-      <td>The length is 6. The values indicate, in order, the padding sizes for the left, right, top, bottom, front, and back. For FLOAT16, FLOAT32, and BFLOAT16, each element must be greater than or equal to 0; DOUBLE, COMPLEX64, and COMPLEX128 use the AICPU path. The last three dimensions must satisfy: gradOutput size = self size + the corresponding pair of padding values (left+right, top+bottom, front+back).</td>
+      <td>The length is 6. The values represent the padding amounts for left, right, top, bottom, front, and back in order. For FLOAT16, FLOAT32, and BFLOAT16, each element must be greater than or equal to 0. For DOUBLE, COMPLEX64, and COMPLEX128, the AICPU path is used. The following must be satisfied: the last dimension of gradOutput = the last dimension of self + the sum of the first two values, the second-to-last dimension of gradOutput = the second-to-last dimension of self + the sum of the middle two values, and the third-to-last dimension of gradOutput = the third-to-last dimension of self + the sum of the last two values.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -109,16 +109,16 @@ aclnnStatus aclnnReplicationPad3dBackward(
       <td>gradInput (aclTensor*)</td>
       <td>Output</td>
       <td>Output of backward propagation.</td>
-      <td>Dimension support: four or five dimensions, consistent with gradOutput and self. The dtype must be consistent with gradOutput. Empty tensor support: same as self.</td>
-      <td>Consistent with self</td>
+      <td>Supports four or five dimensions and must be consistent with gradOutput and self. The dtype must be consistent with gradOutput. Empty tensor support: same as self.</td>
+      <td>Remains consistent with self.</td>
       <td>ND</td>
-      <td>Consistent with self</td>
+      <td>Remains consistent with self.</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -137,14 +137,14 @@ aclnnStatus aclnnReplicationPad3dBackward(
     </tr>
   </tbody></table>
 
-> Note: FLOAT16, FLOAT32, and BFLOAT16 are implemented by AscendC; DOUBLE, COMPLEX64, and COMPLEX128 are executed through the AICPU fallback. Availability depends on whether the CANN AICPU kernel is shipped for the target product; the AICPU path may be slower than the AI Core path.
+> Note: FLOAT16, FLOAT32, and BFLOAT16 are implemented by AscendC. DOUBLE, COMPLEX64, and COMPLEX128 fall back to AICPU for execution. Their availability depends on the CANN AICPU kernel delivery of the corresponding product. The AICPU path may have lower performance than the AI Core path.
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: BFLOAT16 is not supported as a data type.
   <!-- end id7 -->
 
   <!-- npu="950,A3,910b" id8 -->
-  - For <term>Ascend 950PR&950DT products</term>, <term>Atlas A2 products</term>, and <term>Atlas A3 products</term>, when the data type is FLOAT16, FLOAT32, or BFLOAT16, each element of padding must be greater than or equal to 0.
+  - <term>Ascend 950PR&950DT products</term>, <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: when the data type is FLOAT16, FLOAT32, or BFLOAT16, each element of padding must be greater than or equal to 0.
   <!-- end id8 -->
 
 - **Return Value**
@@ -167,21 +167,21 @@ aclnnStatus aclnnReplicationPad3dBackward(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Tensor is a null pointer.</td>
+      <td>The tensor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type or data format of gradOutput, self, padding, or gradInput is out of the supported range.</td>
+      <td>The data type or data format of gradOutput, self, padding, or gradInput is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The input shape of gradOutput, self, padding, or gradInput is out of the supported range.</td>
+      <td>The input shape of gradOutput, self, padding, or gradInput is outside the supported range.</td>
     </tr>
     <tr>
-      <td>self is an empty tensor and one of the last 4 dimensions has a size of 0.</td>
+      <td>self is an empty tensor and any of the last four dimensions has a size of 0.</td>
     </tr>
     <tr>
-      <td>The size of padding is not 6.</td>
+      <td>The size of padding is not equal to 6.</td>
     </tr>
     <tr>
       <td>The shape of gradOutput must be consistent with the output of the replication_pad3d forward propagation.</td>
@@ -191,7 +191,6 @@ aclnnStatus aclnnReplicationPad3dBackward(
     </tr>
   </tbody>
   </table>
-
 
 ## aclnnReplicationPad3dBackward
 
@@ -212,22 +211,22 @@ aclnnStatus aclnnReplicationPad3dBackward(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device. Obtained by the first-phase API aclnnReplicationPad3dBackwardGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnReplicationPad3dBackwardGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor for the op. Contains the computation flow of the operator.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -241,13 +240,13 @@ aclnnStatus aclnnReplicationPad3dBackward(
 - Deterministic computation:
   - aclnnReplicationPad3dBackward defaults to a deterministic implementation.
 
-When the number of elements in gradOutput exceeds 300 * 1024 * 1024, there is a risk of execution timeout.
+When the number of elements in gradOutput exceeds 300\*1024\*1024, there is a risk of execution timeout.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_replication_pad3d_backward.h"
 #include <iostream>
@@ -274,7 +273,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate for resource initialization.
+    // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -288,36 +287,36 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to apply for memory on the device.
+    // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-    // Call aclrtMemcpy to copy host data to the device memory.
+    // Call aclrtMemcpy to copy host-side data to device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. Boilerplate: initialize the device/stream. For details, see the acl API manual.
-    // Fill in deviceId based on the actual device.
+    // 1. Boilerplate: initialize device/stream. See the acl API manual.
+    // Fill in deviceId according to the actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Handle the check as required.
+    // Handle check according to your needs.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the inputs and outputs based on the API definition.
+    // 2. Construct the input and output according to the API definition.
     std::vector<int64_t> gradOutputShape = {1, 1, 4, 4, 4};
     std::vector<int64_t> selfShape = {1, 1, 2, 2, 2};
     std::vector<int64_t> gradInputShape = {1, 1, 2, 2, 2};
@@ -335,16 +334,16 @@ int main() {
     std::vector<float> selfHostData = {1, 2, 3, 4, 5, 6, 7, 8};
     std::vector<int64_t> paddingData = {1, 1, 1, 1, 1, 1};
     std::vector<float> gradInputHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-    // Create the gradOutput aclTensor.
+    // Create gradOutput aclTensor.
     ret = CreateAclTensor(gradOutputHostData, gradOutputShape, &gradOutputDeviceAddr, aclDataType::ACL_FLOAT, &gradOutput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the self aclTensor.
+    // Create self aclTensor.
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the padding aclIntArray.
+    // Create padding aclIntArray.
     padding = aclCreateIntArray(paddingData.data(), 6);
     CHECK_RET(padding != nullptr, return ret);
-    // Create the gradInput aclTensor.
+    // Create gradInput aclTensor.
     ret = CreateAclTensor(gradInputHostData, gradInputShape, &gradInputDeviceAddr, aclDataType::ACL_FLOAT, &gradInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -354,7 +353,7 @@ int main() {
     // Call the first-phase API of aclnnReplicationPad3dBackward.
     ret = aclnnReplicationPad3dBackwardGetWorkspaceSize(gradOutput, self, padding, gradInput, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReplicationPad3dBackwardGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+    // Allocate device memory according to the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -364,11 +363,11 @@ int main() {
     ret = aclnnReplicationPad3dBackward(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReplicationPad3dBackward failed. ERROR: %d\n", ret); return ret);
 
-    // 4. Boilerplate. Synchronously wait for the task execution to complete.
+    // 4. Boilerplate: synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value, and copy the result from the device side to the host side. Modify it based on the specific API definition.
+    // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the specific API definition.
     auto size = GetShapeSize(gradInputShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInputDeviceAddr, size * sizeof(float),
@@ -379,7 +378,7 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release the aclTensor. Modify it based on the specific API definition.
+    // 6. Release aclTensor. Modify it according to the specific API definition.
     aclDestroyTensor(gradOutput);
     aclDestroyTensor(self);
     aclDestroyIntArray(padding);

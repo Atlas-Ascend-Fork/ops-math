@@ -1,6 +1,6 @@
 # aclnnMaskedSelect
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:20:19.303Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:09:06.989Z pushedAt=2026-12-17T06:38:03.047Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,9 +32,9 @@ $$
 out = \left[ self[i] \right]_{i \in \mathcal{I}}, \quad \text{where } \mathcal{I} = \left\{ i \mid mask[i] = \text{True} \right\}
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnMaskedSelectGetWorkspaceSize" to obtain the workspace size required for the computation and an executor containing the operator computation process. Then call "aclnnMaskedSelect" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnMaskedSelectGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow, and then call the "aclnnMaskedSelect" API to perform computation.
 
 ```Cpp
 aclnnStatus aclnnMaskedSelectGetWorkspaceSize(
@@ -69,89 +69,89 @@ aclnnStatus aclnnMaskedSelect(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dim (shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor self described in Function.</td>
-      <td class="tg-0pky">
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>The input tensor self in the Function.</td>
+      <td>
         <ul>
-          <li>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with mask.</li>
-          <li>Supports empty tensor: when the number of elements in self, mask, or out is 0 and the parameter checks are passed, the first-phase API returns success, workspaceSize is 0, and no computation is performed and out is not written.</li>
+          <li>The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with mask.</li>
+          <li>Empty tensors are supported: when the number of any element in self, mask, or out is 0 and parameter validation passes, the first-phase API returns success, workspaceSize is 0, and computation is not performed and out is not written.</li>
         </ul>
       </td>
-      <td class="tg-0pky">BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">mask (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Boolean mask tensor mask described in Function.</td>
-      <td class="tg-0pky">        <ul>
-          <li>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
-          <li>When the data type is UINT8, the API does not validate the mask values: 0 is treated as False, and non-zero values (such as 2 and 255) are treated as True.</li>
-          <li>Supports empty tensor: when the number of elements in self, mask, or out is 0 and the parameter checks are passed, the first-phase API returns success, workspaceSize is 0, and no computation is performed and out is not written.</li>
-        </ul>
-      </td>
-      <td class="tg-0pky">UINT8, BOOL</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
-    </tr>
-    <tr>
-      <td class="tg-0pky">out (aclTensor*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">The one-dimensional output tensor in Function.</td>
-      <td class="tg-0pky">
+      <td>mask (aclTensor*)</td>
+      <td>Input</td>
+      <td>The boolean mask tensor mask in the Function.</td>
+      <td>
         <ul>
-          <li>shape is one-dimensional, and the number of elements equals the shape size of mask and self after broadcasting.</li>
-          <li>dtype can be different from that of self. In the non-empty path, self is first converted to the data type of out (Cast) and then selected. Cross-type conversion may cause precision loss and is subject to the representable range of the target type and the Cast rules.</li>
-          <li>Supports empty tensor: when the number of elements in self, mask, or out is 0 and the parameter checks are passed, the first-phase API returns success, workspaceSize is 0, and no computation is performed and out is not written.</li>
+          <li>The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
+          <li>When the data type is UINT8, the API does not validate the mask value: 0 is treated as False, and non-zero values (such as 2 and 255) are treated as True.</li>
+          <li>Empty tensors are supported: when the number of any element in self, mask, or out is 0 and parameter validation passes, the first-phase API returns success, workspaceSize is 0, and computation is not performed and out is not written.</li>
         </ul>
       </td>
-      <td class="tg-0pky">BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1</td>
-      <td class="tg-0pky">×</td>
+      <td>UINT8, BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be allocated on the Device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>The output one-dimensional tensor in the Function.</td>
+      <td>
+        <ul>
+          <li>The shape is one-dimensional, and the number of elements is the shape size after mask and self are broadcast.</li>
+          <li>Empty tensors are supported: when the number of any element in self, mask, or out is 0 and parameter validation passes, the first-phase API returns success, workspaceSize is 0, and computation is not performed and out is not written.</li>
+        </ul>
+      </td>
+      <td>BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
+      <td>ND</td>
+      <td>1</td>
+      <td>×</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, which contains the operator computation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the operator executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
   <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: self and out support the following data types: BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL.
+  - <term>Ascend 950PR&950DT products</term>: Data types of self and out support BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL.
   <!-- end id8 -->
 
 - **Return value**
@@ -167,23 +167,23 @@ aclnnStatus aclnnMaskedSelect(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Value</th>
-      <th>Error Code</th>
+      <th>Return Code</th>
+      <th>Code Value</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, mask, or out is a null pointer.</td>
+      <td>The passed self, mask, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types of self, mask, or out are not within the supported range.</td>
+      <td>The data type of self, mask, or out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of self or mask is greater than 8.</td>
+      <td>The dimension of self or mask is greater than 8.</td>
     </tr>
     <tr>
       <td>The shapes of self and mask cannot be broadcast.</td>
@@ -192,7 +192,7 @@ aclnnStatus aclnnMaskedSelect(
       <td>The shape of out is not one-dimensional.</td>
     </tr>
     <tr>
-      <td>The number of elements in out is not equal to the shape size of self and mask after broadcasting.</td>
+      <td>The number of elements of out is not equal to the shape size after self and mask are broadcast.</td>
     </tr>
       </tbody>
   </table>
@@ -216,22 +216,22 @@ aclnnStatus aclnnMaskedSelect(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device, obtained by the first-phase API aclnnMaskedSelectGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnMaskedSelectGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>The operator executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>The Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -245,19 +245,25 @@ aclnnStatus aclnnMaskedSelect(
 - Deterministic computation:
   - aclnnMaskedSelect defaults to a deterministic implementation.
 
-- The broadcast scenario is functionally supported, but performance is not guaranteed.
+- The broadcast use case is supported, but performance is not guaranteed.
 
-- <term>Ascend 950PR&950DT products</term>, <term>Atlas A3 products</term>, and <term>Atlas A2 products</term>: The broadcast scenario is resolved by additionally inserting the BroadcastTo operator.
-- <term>Atlas inference products</term> and <term>Atlas training products</term>: The BroadcastTo operator is not additionally inserted in the broadcast scenario.
+<!-- npu="950,A3,910b" id9 -->
+- <term>Ascend 950PR&950DT products</term>, <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: The broadcast use case is resolved by additionally inserting the BroadcastTo operator.
+<!-- end id9 -->
+<!-- npu="910,310p" id10 -->
+- <term>Atlas inference products</term>, <term>Atlas training products</term>: The BroadcastTo operator is not additionally inserted in the broadcast use case.
+<!-- end id10 -->
 
-- <term>Ascend 950PR&950DT products</term>: out must be a contiguous Tensor. If out is a non-contiguous Tensor, the first-phase API returns 161002.
-- <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>: The continuity of out is not checked, and the API does not report an error when out is a non-contiguous Tensor.
+<!-- npu="950" id11 -->
+- <term>Ascend 950PR&950DT products</term>: out must be a contiguous tensor. When out is a non-contiguous tensor, the first-phase API returns 161002.
+<!-- end id11 -->
+<!-- npu="A3,910b,910,310p" id12 -->
+- <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The contiguity of out is not validated. When out is a non-contiguous tensor, the API does not report an error for this reason.
+<!-- end id12 -->
 
-- Empty tensor semantics: when self, mask, and out are all valid Tensor pointers and pass the parameter checks of the first-phase API, if the number of elements in self, mask, or out is 0, the first-phase API returns SUCCESS with workspaceSize being 0, and no type conversion, selection, or write to out is performed. This is regarded as a valid no-op.
+## Examples
 
-## Example
-
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -296,7 +302,7 @@ int64_t GetTrueElementNum(const std::vector<int8_t>& data) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -310,10 +316,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -323,21 +329,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction according to the API.
+  // 2. Construct input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> maskShape = {4, 2};
   std::vector<int64_t> outShape = {8};
@@ -361,27 +367,27 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API, and replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnMaskedSelect.
+  // Call the aclnnMaskedSelect first-phase API.
   ret = aclnnMaskedSelectGetWorkspaceSize(self, mask, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMaskedSelectGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnMaskedSelect.
+  // Call the aclnnMaskedSelect second-phase API.
   ret = aclnnMaskedSelect(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMaskedSelect failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, and copy the result from device memory to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetTrueElementNum(maskHostData);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -391,12 +397,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(mask);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it based on the specific API definition.
+  // 7. Release Device resources. Modify it according to the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(maskDeviceAddr);
   aclrtFree(outDeviceAddr);

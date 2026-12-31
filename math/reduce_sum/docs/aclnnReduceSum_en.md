@@ -1,6 +1,6 @@
 # aclnnReduceSum
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:50:23.574Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:50:25.418Z pushedAt=2026-12-17T06:38:04.227Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Returns the sum of each row in the input tensor along the given dimension.
+Returns the sum of each row of the input tensor in the given dimensions.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnReduceSumGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnReduceSum" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). The "aclnnReduceSumGetWorkspaceSize" API must be called first to obtain the workspace size required for the computation and the executor that contains the operator computation flow. Then the "aclnnReduceSum" API is called to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnReduceSumGetWorkspaceSize(
@@ -80,7 +80,7 @@ aclnnStatus aclnnReduceSum(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>Empty tensors are supported.<br>If the input is an empty tensor, the output data type cannot be COMPLEX64 or COMPLEX128.</td>
+      <td>Empty tensor is supported.<br>When the input is an empty tensor, the output type cannot be the complex types COMPLEX64 and COMPLEX128.</td>
       <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -89,7 +89,7 @@ aclnnStatus aclnnReduceSum(
     <tr>
       <td>dims (aclIntArray*)</td>
       <td>Input</td>
-      <td>Dimensions to reduce.</td>
+      <td>Specifies the reduce dimensions.</td>
       <td>The value range is [-self.dim(), self.dim()-1].</td>
       <td>INT64</td>
       <td>-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnReduceSum(
     <tr>
       <td>keepDims (bool)</td>
       <td>Input</td>
-      <td>Specifies whether to keep the dimensions of the input tensor in the output tensor.</td>
+      <td>Specifies whether to retain the dimensions of the input tensor in the output tensor.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnReduceSum(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Supports empty tensors.<br>The shape must be the shape of self after computation.</td>
+      <td>Empty tensor is supported.<br>The shape must be the shape of self after computation.</td>
       <td>FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, BOOL, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnReduceSum(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be allocated on the device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -173,12 +173,12 @@ aclnnStatus aclnnReduceSum(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, dims, or out is a null pointer.</td>
+      <td>The passed self, dims, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type of self or out is not supported.</td>
+      <td>The data type of self or out is not within the supported range.</td>
     </tr>
     <tr>
       <td>The out shape does not match the actual shape.</td>
@@ -187,13 +187,13 @@ aclnnStatus aclnnReduceSum(
       <td>A dimension in the dims array exceeds the dimension range of the input tensor.</td>
     </tr>
     <tr>
-      <td>Axes in the dims array are duplicated.</td>
+      <td>An axis in the dims array is duplicated.</td>
     </tr>
     <tr>
-      <td>The data type of dtype is not supported.</td>
+      <td>The data type of dtype is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The dtype is inconsistent with the data type of out.</td>
+      <td>The value of dtype is inconsistent with the data type of out.</td>
     </tr>
   </tbody>
   </table>
@@ -217,22 +217,22 @@ aclnnStatus aclnnReduceSum(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by calling the first-phase API aclnnReduceSumGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the device side, obtained by the first-phase API aclnnReduceSumGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor containing the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -247,12 +247,12 @@ aclnnStatus aclnnReduceSum(
   - aclnnReduceSum defaults to a deterministic implementation.
 <!-- npu="950" id8 -->
 - Batch consistency:
-  - <term>Ascend 950PR&950DT products</term>: defaults to a non-batch consistency implementation. Batch consistency can be enabled by calling aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After batch consistency is enabled, the computation results of non-reduction axes are independent of the batch size and position; reduction axes do not support batch consistency. Enabling batch consistency may degrade performance.
+  - <term>Ascend 950PR&950DT products</term>: Defaults to a non-Batch consistency implementation. Batch consistency can be enabled through aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3). After Batch consistency is enabled, the computation results of non-reduction axes are independent of the batch size and position; reduction axes do not support Batch consistency. Enabling Batch consistency may degrade performance.
 <!-- end id8 -->
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -281,7 +281,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -295,27 +295,27 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of a contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
   // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
@@ -338,33 +338,33 @@ int main() {
   // Create the self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create out aclTensor.
+  // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create dims aclIntArray.
+  // Create the dims aclIntArray.
   dims = aclCreateIntArray(dimsData.data(), dimsData.size());
   CHECK_RET(dims != nullptr, return ret);
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Change it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the aclnnReduceSum first-phase API.
+  // Call the first-phase API of aclnnReduceSum.
   ret = aclnnReduceSumGetWorkspaceSize(self, dims, keepDims, dtype, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceSumGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnReduceSum second-phase API.
+  // Call the second-phase API of aclnnReduceSum.
   ret = aclnnReduceSum(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceSum failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task to complete.
+  // 4. (Boilerplate) Wait synchronously for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,

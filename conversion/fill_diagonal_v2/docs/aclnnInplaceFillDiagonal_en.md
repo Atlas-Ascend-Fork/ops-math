@@ -1,6 +1,6 @@
 # aclnnInplaceFillDiagonal
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:39:16.682Z pushedAt=2026-11-25T07:56:49.762Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:07:18.598Z pushedAt=2026-12-17T06:38:03.030Z nl=2 -->
 
 ## Applicable Products
 
@@ -79,7 +79,7 @@ aclnnStatus aclnnInplaceFillDiagonal(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Indicates the input and output tensor to be filled.</td>
-      <td>The dimension of selfRef must be greater than or equal to 2 and not exceed 8. When the dimension of selfRef is greater than 2, the length of each dimension must be the same. Zero-element empty tensors are supported (no fill is performed and success is returned directly). 0D scalar tensors are not supported. When the total bytes of selfRef exceed 2 GB, operator execution times out.</td>
+      <td>The dimension of selfRef must be greater than or equal to 2 and not exceed 8. When the dimension of selfRef is greater than 2, the length of each dimension must be the same. A zero-element empty tensor is supported (no fill is executed and success is returned directly). A 0-dimensional scalar tensor is not supported. When the total bytes of selfRef exceed 2 GB, operator execution times out.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16.</td>
       <td>ND</td>
       <td>2-8</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnInplaceFillDiagonal(
       <td>wrap (bool)</td>
       <td>Input</td>
       <td>Indicates the fill mode, which is wrap in the formula.</td>
-      <td>Valid only for 2D input tensors. This parameter is ignored when the input dimension is greater than 2. For a tall matrix (where the number of rows row is greater than the number of columns col), if True, a new diagonal is formed every m+1 rows, where m = min(col, row).</td>
+      <td>Effective only for a two-dimensional input tensor. This parameter is ignored when the input dimension is greater than 2. For a tall matrix (the number of rows row is greater than the number of columns col), if it is True, a new diagonal is formed every m+1 rows, where m = min(col, row).</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceFillDiagonal(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnInplaceFillDiagonal(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -195,22 +195,22 @@ aclnnStatus aclnnInplaceFillDiagonal(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the device.</td>
+      <td>The workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The workspace size allocated on the device, obtained by the first-phase API aclnnInplaceFillDiagonalGetWorkspaceSize.</td>
+      <td>The workspace size applied for on the Device side, obtained by the first-phase API aclnnInplaceFillDiagonalGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>The op executor, which contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for executing the task.</td>
+      <td>Specifies the stream that executes the task.</td>
     </tr>
   </tbody>
   </table>
@@ -269,11 +269,11 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -283,7 +283,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -297,7 +297,7 @@ int main() {
   auto ret = Init(deviceId, &stream);
   // Handle check based on your needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Customize the construction based on the API definition.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {3, 3};
   void* selfDeviceAddr = nullptr;
   aclTensor* self = nullptr;
@@ -318,7 +318,7 @@ int main() {
   // Call the first-phase API of aclnnInplaceFillDiagonal.
   ret = aclnnInplaceFillDiagonalGetWorkspaceSize(self, fillValue, wrap, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFillDiagonalGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -330,7 +330,7 @@ int main() {
   // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from device memory to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the API definition of the specific API.
   auto size = GetShapeSize(selfShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr, size * sizeof(float),
@@ -340,11 +340,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the API definition of the specific API.
   aclDestroyTensor(self);
   aclDestroyScalar(fillValue);
 
-  // 7. Release device resources. Modify it based on the specific API definition.
+  // 7. Release device resources. Modify it based on the API definition of the specific API.
   aclrtFree(selfDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

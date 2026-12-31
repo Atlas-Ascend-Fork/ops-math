@@ -1,6 +1,6 @@
 # aclnnSimThreadExponential
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:45:50.800Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:11:09.279Z pushedAt=2026-12-17T06:38:04.455Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,16 +25,16 @@
 
 ## Function
 
-- Description: Generates random numbers following an exponential distribution with parameter lambda and fills them into the selfRef tensor.
+- Description: Generates random numbers that follow an exponential distribution with parameter lambda and fills them into the selfRef tensor.
 - Formula:
 
   $$
   f(x) = -\frac{1}{\lambda} \ln(1 - u), u \sim \text{Uniform}(0, 1]
   $$
 
-## Function Prototype
+## Prototype
 
-This operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnSimThreadExponentialGetWorkspaceSize" API to obtain the input parameters and calculate the required workspace size based on the computation process, and then call the "aclnnSimThreadExponential" API to perform the computation.
+The operator execution API is a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnSimThreadExponentialGetWorkspaceSize" to obtain the input parameters and compute the required workspace size according to the computation flow. Then call "aclnnSimThreadExponential" to execute the computation.
 
 ```cpp
 aclnnStatus aclnnSimThreadExponentialGetWorkspaceSize(
@@ -78,7 +78,7 @@ aclnnStatus aclnnSimThreadExponential(
         <th>Instruction</th>
         <th>Data Type</th>
         <th>Data Format</th>
-        <th>Dimensions (shape)</th>
+        <th>Shape</th>
         <th>Non-contiguous Tensor</th>
       </tr></thead>
     <tbody>
@@ -89,7 +89,7 @@ aclnnStatus aclnnSimThreadExponential(
         <td>-</td>
         <td>FLOAT16, BFLOAT16, FLOAT32</td>
         <td>ND</td>
-        <td>8 dimensions or less</td>
+        <td>Less than or equal to 8 dimensions</td>
         <td>-</td>
       </tr>
       <tr>
@@ -135,7 +135,7 @@ aclnnStatus aclnnSimThreadExponential(
       <tr>
         <td>workspaceSize</td>
         <td>Output</td>
-        <td>Returns the workspace size that the user needs to request on the Device side.</td>
+        <td>Returns the workspace size that the user needs to allocate on the Device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnSimThreadExponential(
       <tr>
         <td>executor</td>
         <td>Output</td>
-        <td>Returns the op executor that contains the operator computation process.</td>
+        <td>Returns the op executor, which contains the operator computation flow.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnSimThreadExponential(
     </div>
 - **Return Value**
 
-  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  Returns the aclnnStatus status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -167,8 +167,8 @@ aclnnStatus aclnnSimThreadExponential(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
-      <th>Error Codes</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr>
   </thead>
@@ -176,12 +176,12 @@ aclnnStatus aclnnSimThreadExponential(
     <tr>
       <td> ACLNN_ERR_PARAM_NULLPTR </td>
       <td> 161001 </td>
-      <td>selfRef is a null pointer.</td>
+      <td>The passed selfRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3"> ACLNN_ERR_PARAM_INVALID </td>
       <td rowspan="3"> 161002 </td>
-      <td>The data type of selfRef is not within the supported range.</td>
+      <td>The data type of selfRef is not in the supported range.</td>
     </tr>
     <tr>
       <td>The shape of selfRef exceeds 8 dimensions.</td>
@@ -212,12 +212,12 @@ aclnnStatus aclnnSimThreadExponential(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address requested on the device.</td>
+        <td>Workspace memory address allocated on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnSimThreadExponentialGetWorkspaceSize.</td>
+        <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnSimThreadExponentialGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
@@ -227,13 +227,13 @@ aclnnStatus aclnnSimThreadExponential(
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream used to execute the task.</td>
+        <td>Stream that specifies the task to execute.</td>
       </tr>
     </tbody></table>
     </div>
 
-- **Return value**:
-  - aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+- ​**Return value**​:
+  Returns the aclnnStatus status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -248,9 +248,9 @@ aclnnStatus aclnnSimThreadExponential(
 
 <!-- end id7 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include "acl/acl.h"
@@ -279,7 +279,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate: resource initialization.
+    // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -293,11 +293,11 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device memory.
+    // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-    // Call aclrtMemcpy to copy host-side data to device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -314,30 +314,30 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-    // 1. Boilerplate: device/stream initialization. Refer to the acl API manual.
-    // Fill in deviceId based on the actual device.
+    // 1. Boilerplate: initialize device/stream. See the acl API manual.
+    // Fill in deviceId based on your own device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Handle checks as required.
+    // Handle check based on your own needs.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the inputs and outputs based on the API definition.
+    // 2. Construct the input and output based on the API definition.
     std::vector<int64_t> selfRefShape = {2, 5};
     void* selfRefDeviceAddr = nullptr;
     aclTensor* selfRef = nullptr;
     std::vector<float> selfRefHostData = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
-    // Create a selfRef aclTensor.
+    // Create the selfRef aclTensor.
     ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     int64_t count = 10;
     double lambda = 1.0;
     int64_t seed = 5;
     int64_t offset = 0;
-    // 3. Call the CANN operator library API. Replace it with the actual API.
+    // 3. Call the CANN operator library API. Modify it to the specific API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // Call the aclnnSimThreadExponential first-phase API.
+    // Call the first-phase API of aclnnSimThreadExponential.
     ret = aclnnSimThreadExponentialGetWorkspaceSize(selfRef, count, lambda, seed, offset, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSimThreadExponentialGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // Allocate device memory based on the workspaceSize computed by the first-phase API.
@@ -346,13 +346,13 @@ int main() {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-    // Call the aclnnSimThreadExponential second-phase API.
+    // Call the second-phase API of aclnnSimThreadExponential.
     ret = aclnnSimThreadExponential(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSimThreadExponential failed. ERROR: %d\n", ret); return ret);
-    // 4. Boilerplate: wait for the task execution to complete.
+    // 4. Boilerplate: synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value and copy the result from device memory to host memory. Modify the code based on the specific API definition.
+    // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
     auto size = GetShapeSize(selfRefShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfRefDeviceAddr, size * sizeof(float),
@@ -362,10 +362,10 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor. Modify the code based on the specific API definition.
+    // 6. Release aclTensor. Modify it based on the specific API definition.
     aclDestroyTensor(selfRef);
 
-    // 7. Release device resources. Modify the code based on the specific API definition.
+    // 7. Release device resources. Modify it based on the specific API definition.
     aclrtFree(selfRefDeviceAddr);
     if (workspaceSize > 0) {
       aclrtFree(workspaceAddr);

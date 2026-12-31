@@ -1,6 +1,6 @@
 # aclnnRound&aclnnInplaceRound
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:47:12.004Z pushedAt=2026-11-25T07:56:49.862Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:52:22.024Z pushedAt=2026-12-17T06:38:04.247Z nl=2 -->
 
 ## Applicable Products
 
@@ -105,7 +105,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Supports null tensor.<br>The shape is consistent with self.<br>The dtype is consistent with self.</td>
+      <td>Supports null tensor.<br>Shape is consistent with self.<br>Dtype is consistent with self.</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, DOUBLE, INT32, INT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -114,7 +114,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -139,7 +139,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -158,7 +158,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The tensor is a null pointer.</td>
+      <td>Tensor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
@@ -193,12 +193,12 @@ Rounds the input value to the nearest integer. If the value is equally close to 
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnRoundGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnRoundGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -215,7 +215,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## aclnnInplaceRoundGetWorkspaceSize
 
@@ -256,7 +256,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -281,7 +281,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -305,7 +305,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
     <tr>
       <td>ACLNN_ERR_INNER_CREATE_EXECUTOR</td>
       <td>561101</td>
-      <td>Internal error. The executor creation failed.</td>
+      <td>Internal error. Failed to create the executor.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
@@ -337,12 +337,12 @@ Rounds the input value to the nearest integer. If the value is equally close to 
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnInplaceRoundGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceRoundGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -359,7 +359,7 @@ Rounds the input value to the nearest integer. If the value is equally close to 
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -414,11 +414,11 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to request Device-side memory.
+    // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-    // Call aclrtMemcpy to copy host-side data to the Device-side memory.
+    // Call aclrtMemcpy to copy host-side data to device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -428,7 +428,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create aclTensor.
+    // Call aclCreateTensor to create an aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
@@ -436,13 +436,13 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main() {
     // 1. Boilerplate. Initialize device/stream. Refer to the acl API manual.
-    // Fill in deviceId based on your own actual device.
+    // Fill in deviceId based on the actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Handle check based on your own needs.
+    // Handle check based on your needs.
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. Construct input and output. Construct them according to the API definition.
+    // 2. Construct input and output based on the API definition.
     std::vector<int64_t> selfShape = {1, 3};
     std::vector<int64_t> outShape = {1, 3};
 
@@ -468,7 +468,7 @@ int main() {
     // 3. Call the first-phase API of aclnnRound.
     ret = aclnnRoundGetWorkspaceSize(self, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoundGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Request Device memory according to the workspaceSize calculated by the first-phase API.
+    // Allocate device memory based on the workspaceSize calculated by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -477,10 +477,10 @@ int main() {
     // Call the second-phase API of aclnnRound.
     ret = aclnnRound(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRound failed. ERROR: %d\n", ret); return ret);
-    // 4. Boilerplate. Synchronously wait for the task to complete.
+    // 4. Boilerplate. Synchronously wait for the task execution to complete.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value. Copy the result on the Device-side memory to the host side. Modify it according to the specific API definition.
+    // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify based on the specific API definition.
     auto size = GetShapeSize(outShape);
     std::vector<double> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -496,7 +496,7 @@ int main() {
     // step3. Call the first-phase API of aclnnInplaceRound.
     ret = aclnnInplaceRoundGetWorkspaceSize(self, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRoundGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Request Device memory according to the workspaceSize calculated by the first-phase API.
+    // Allocate device memory based on the workspaceSize calculated by the first-phase API.
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
@@ -504,10 +504,10 @@ int main() {
     // Call the second-phase API of aclnnInplaceRound.
     ret = aclnnInplaceRound(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRound failed. ERROR: %d\n", ret); return ret);
-    // step4. Boilerplate. Synchronously wait for the task to complete.
+    // step4. Boilerplate. Synchronously wait for the task execution to complete.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // step5. Obtain the output value. Copy the result on the Device-side memory to the host side. Modify it according to the specific API definition.
+    // step5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify based on the specific API definition.
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                       size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
@@ -516,11 +516,11 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
+    // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
     aclDestroyTensor(self);
     aclDestroyTensor(out);
 
-    // 7. Release Device resources.
+    // 7. Release device resources.
     aclrtFree(selfDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > 0) {

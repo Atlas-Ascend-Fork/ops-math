@@ -1,6 +1,6 @@
 # aclnnGroupedBiasAddGrad
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:14:06.580Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:24:46.075Z pushedAt=2026-12-17T06:38:03.945Z nl=2 -->
 
 ## Applicable Products
 
@@ -30,11 +30,11 @@
   (1) When the optional input groupIdxOptional is provided:
 
   $$
-  out(G,H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)-1}  gradY(i, H), & 1 \leq j \leq G-1 \\  \sum_{i=0}^{groupIdxOptional(0)-1}  gradY(i, H), & j = 0 \end{cases}
+  out(G, H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)-1}  gradY(i, H), & 1 \leq j \leq G-1 \\  \sum_{i=0}^{groupIdxOptional(0)-1}  gradY(i, H), & j = 0 \end{cases}
   $$
 
-  Where gradY is a 2D tensor, H indicates the dimension size of the last dimension of gradY, and G indicates the dimension size of dimension 0 of groupIdxOptional, that is, groupIdxOptional has G numbers. groupIdxOptional(j) denotes the exclusive end position of group j. After computation, out is a 2D tensor with shape (G, H).<br>
-  (2) When the optional input groupIdxOptional is not provided:
+  where gradY has 2 dimensions, H indicates the size of the last dimension of gradY, G indicates the size of dimension 0 of groupIdxOptional, that is, groupIdxOptional has G numbers, and groupIdxOptional(j) indicates the end position (exclusive) of the j-th group. After computation, out has 2 dimensions with shape (G, H).<br>
+  (2) When there is no optional input groupIdxOptional:
 
   $$
   out(G, H) = \sum_{i=0}^{C-1} gradY(G, i, H)
@@ -48,9 +48,9 @@
 (2) When the optional input groupIdxOptional is not provided:<br>
   The shape of gradY is (10, 100, 30). gradY is divided into 10 groups, and the number of rows accumulated in each group is 100. After computation, the shape of out is (10, 30).
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnGroupedBiasAddGradGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnGroupedBiasAddGrad" API to perform computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnGroupedBiasAddGradGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnGroupedBiasAddGrad" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnGroupedBiasAddGradGetWorkspaceSize(
@@ -98,8 +98,8 @@ aclnnStatus aclnnGroupedBiasAddGrad(
     <tr>
       <td>gradY (aclTensor*)</td>
       <td>Input</td>
-      <td>Backward propagation gradient, which is gradY in the formula.</td>
-      <td>When the optional input groupIdxOptional is provided, the shape only supports 2 dimensions.<br>When the optional input groupIdxOptional is not provided, the shape only supports 3 dimensions.</td>
+      <td>Backward propagation gradient, that is, gradY in the formula.</td>
+      <td>When there is an optional input groupIdxOptional, the shape only supports 2 dimensions.<br>When there is no optional input groupIdxOptional, the shape only supports 3 dimensions.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2-3</td>
@@ -108,8 +108,8 @@ aclnnStatus aclnnGroupedBiasAddGrad(
     <tr>
       <td>groupIdxOptional (aclTensor*)</td>
       <td>Input</td>
-      <td>End position of each group, which is groupIdxOptional in the formula.</td>
-      <td>Only 1D is supported.</td>
+      <td>End position of each group, that is, groupIdxOptional in the formula.</td>
+      <td>Only one-dimensional is supported.</td>
       <td>INT32, INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -118,8 +118,8 @@ aclnnStatus aclnnGroupedBiasAddGrad(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Gradient of bias, the out in the formula.</td>
-      <td>The data type must be the same as that of gradY. Only 2D shapes are supported.<br> If the input is 3D (G, C, H), the output shape is (G, H);<br>If the input is 2D (GB, H) and group_idx is (G), the output shape is (G, H).</td>
+      <td>Gradient of the bias, that is, out in the formula.</td>
+      <td>The data type must be the same as the data type of gradY, and the shape only supports 2 dimensions.<br> If the input is three-dimensional (G, C, H), the output shape is (G, H).<br>If the input is two-dimensional (GB, H) and group_idx is (G), the output shape is (G, H).</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size that needs to be side-applied on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -138,7 +138,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -160,7 +160,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -168,15 +168,15 @@ aclnnStatus aclnnGroupedBiasAddGrad(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>When gradY or out is a null pointer.</td>
+      <td>The passed gradY or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type/dimension of gradY or out is not in the supported range.</td>
+      <td>The data type or dimension of gradY or out is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The dimension relationships of gradY, groupIdxOptional, and out do not match.</td>
+      <td>The dimension relationship among gradY, groupIdxOptional, and out does not match.</td>
     </tr>
     <tr>
       <td>The number of groups exceeds 2048.</td>
@@ -202,22 +202,22 @@ aclnnStatus aclnnGroupedBiasAddGrad(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address side-applied on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace side-applied on the Device, obtained by the first-phase API aclnnGroupedBiasAddGradGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnGroupedBiasAddGradGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the computation flow of the operator.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody></table>
 
@@ -233,9 +233,9 @@ aclnnStatus aclnnGroupedBiasAddGrad(
 - When the optional input groupIdxOptional is provided, ensure that the Tensor data is in ascending order and the last value equals the dimension size of dim 0 in gradY.
 - When the optional input groupIdxOptional is present, the tensor values must not exceed the INT32 maximum value and must be non-negative.
 
-## Example
+## Examples
 
-The sample code is as follows for reference only. For the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -282,31 +282,31 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle check as needed.
+  // Handle check based on your own needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. The construction must be customized based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> gradYShape = {40, 10};
   std::vector<int64_t> groupIdxShape = {4};
   std::vector<int64_t> outShape = {4, 10};
@@ -322,23 +322,23 @@ int main() {
   std::vector<int32_t> groupIdxHostData = {5, 15, 30, 40};
   std::vector<float> outHostData(40, 0.0);
 
-  // Create gradY aclTensor.
+  // Create the gradY aclTensor.
   ret = CreateAclTensor(gradYHostData, gradYShape, &gradYDeviceAddr, aclDataType::ACL_FLOAT, &gradY);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create groupIdxOptional aclTensor.
+  // Create the groupIdxOptional aclTensor.
   ret = CreateAclTensor(groupIdxHostData, groupIdxShape, &groupIdxDeviceAddr, aclDataType::ACL_INT32, &groupIdx);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create out aclTensor.
+  // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnGroupedBiasAddGrad.
   ret = aclnnGroupedBiasAddGradGetWorkspaceSize(gradY, groupIdx, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGroupedBiasAddGradGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -347,10 +347,10 @@ int main() {
   // Call the second-phase API of aclnnGroupedBiasAddGrad.
   ret = aclnnGroupedBiasAddGrad(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGroupedBiasAddGrad failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to end.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the definition of the specific API.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(float),
@@ -360,12 +360,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify it based on the definition of the specific API.
+  // 6. Release the aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(gradY);
   aclDestroyTensor(groupIdx);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(groupIdxDeviceAddr);
   aclrtFree(outDeviceAddr);
   aclrtFree(gradYDeviceAddr);

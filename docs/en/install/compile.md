@@ -1,12 +1,12 @@
 # Build from Source Code
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:35:29.520Z pushedAt=2026-11-18T07:58:22.363Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:24:05.802Z pushedAt=2026-12-17T06:38:03.232Z nl=2 -->
 
 Before building from source code, refer to the README of this project to complete environment preparation and source code download. This is not repeated here.
 
 ## Installing Third-Party Dependencies
 
-> **Note**: For CANNLab, Docker, and Spack environments, the default is online compilation. During compilation, third-party dependencies are automatically downloaded, and no manual installation is required. You can skip the operations in this chapter.
+> **Note**: For CANNLab, Docker, and Spack environments, the default is online. Third-party dependencies are automatically downloaded during compilation, and no manual installation is required. You can skip the operations in this chapter.
 
 The third-party open-source software that the compilation process of this project depends on is listed as follows:
 
@@ -20,7 +20,7 @@ The third-party open-source software that the compilation process of this projec
 | opbase (download required for CANN 9.0.0 and later) | master | [opbase](https://gitcode.com/cann/opbase) |
 | cann-cmake | master-066 | [cmake-master-066.tar.gz](https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/cmake/cmake-master-066.tar.gz) |
 
-If your compilation environment can access the network, refer to [Online Compilation](#online-compilation). The build script will automatically download third-party software. Otherwise, refer to [Offline Compilation](#offline-compilation) to manually download third-party software.
+If your compilation environment can access the network, refer to [Online Compilation](#online-compilation). The build script will automatically download third-party software online. Otherwise, refer to [Offline Compilation](#offline-compilation) to manually download third-party software.
 
 After the open-source third-party software is ready, use one of the following compilation methods as needed:
 
@@ -48,19 +48,19 @@ If compilation is performed in an environment with internet access, third-party 
 
 1. **Compile the custom operator package**
 
-    Enter the project root directory and execute the following compile command:
+    Enter the project root directory and execute the following build command:
 
     ```bash
     bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}] [-j${n}]
-    # Use the Abs operator compilation as an example
+    # Take the Abs operator compilation as an example
     # bash build.sh --pkg --soc=ascend910b --ops=abs -j16
-    # Compile user operators under the experimental contrib directory (use the Abs operator as an example; when compiling, refer to the actual contributed operators)
+    # Compile the user operators under the experimental contrib directory (take the Abs operator as an example; when compiling, refer to the actual contributed operators)
     # bash build.sh --pkg --experimental --soc=ascend910b --ops=abs -j16
     ```
 
     - --soc: \$\{soc\_version\} indicates the NPU model. Atlas A2 products use "ascend910b" (default), Atlas A3 products use "ascend910_93", and Ascend 950PR&950DT products use "ascend950".
     - --vendor_name (optional): \$\{vendor\_name\} indicates the name of the custom operator package to build. The default name is custom.
-    - --ops (optional): \$\{op\_list\} indicates the operator to be compiled. When not specified, all operators are compiled by default. The format is like "abs,add_lora,...", and multiple operators are separated with English commas ",".
+    - --ops (optional): \$\{op\_list\} indicates the operator to be compiled. When not specified, all operators are compiled by default. The format is such as "abs,add_lora,...". Separate multiple operators with English commas ",".
     - --experimental (optional): Indicates compiling the operators that the user stores under the experimental contrib directory.
     - -j (optional): Specifies the number of compilation threads to speed up compilation.
 
@@ -82,7 +82,7 @@ If compilation is performed in an environment with internet access, third-party 
 
     > Note: You can define the operator package installation directory by configuring the --install-path=\$\{install\_path\} parameter. Before using the custom operator package, execute the source \$\{install_path\}/vendors/${vendor_name}_math/bin/set_env.bash command. The set\_env.bash script appends the custom operator package installation path to the environment variable ASCEND\_CUSTOM\_OPP\_PATH so that the custom operator package takes effect in the current environment.
 
-3. **(Optional) Uninstall the custom operator package**
+3. **(Optional) Uninstall the custom operator package.**
 
     After the custom operator package is installed, `uninstall.sh` is generated in the ```${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts``` directory. This script can uninstall the custom operator package. The command is as follows:
 
@@ -96,7 +96,7 @@ If compilation is performed in an environment with internet access, third-party 
 
 1. **Compile the ops-math package**
 
-    Enter the project root directory and execute the following compile command:
+    Enter the project root directory and execute the following build command:
 
     ```bash
     # Compile all operators except those in the experimental directory
@@ -110,7 +110,7 @@ If compilation is performed in an environment with internet access, third-party 
     - --experimental (optional): Indicates compiling the operators that the user stores under the experimental directory.
     - -j (optional): Specifies the number of compilation threads to speed up compilation.
 
-    If the following information is displayed, the compilation is successful.
+    If the following information is prompted, the compilation is successful.
 
     ```bash
     Self-extractable archive "cann-${soc_name}-ops-math_${cann_version}_linux-${arch}.run" successfully created.
@@ -131,7 +131,7 @@ If compilation is performed in an environment with internet access, third-party 
 
     ```bash
     # Uninstall command
-    ./${install_path}/cann/share/info/ops_math/script/uninstall.sh
+    "${install_path}/cann/share/info/ops_math/script/uninstall.sh"
     ```
 
 #### ops-math Static Library
@@ -140,7 +140,7 @@ If compilation is performed in an environment with internet access, third-party 
 
 1. **Compile the ops-math static library**
 
-    Enter the project root directory and execute the following compile command:
+    Enter the project root directory and execute the following build command:
 
     ```bash
     bash build.sh --pkg --static --soc=${soc_version} [-j${n}]
@@ -185,15 +185,15 @@ If compilation is performed in an environment with internet access, third-party 
 
     ```bash
     source prepare_cann_env.sh "cann-ops-math@{cann_version} +pkg soc=${soc_version} [vendor_name=${vendor_name}] [ops=${op_list}] [j=${n}]"
-    # Use the Abs operator compilation as an example
+    # Take the Abs operator compilation as an example
     # source prepare_cann_env.sh "cann-ops-math@master +pkg soc=ascend910b ops=abs j=16"
-    # Compile user operators under the experimental contrib directory (use the Abs operator as an example; when compiling, refer to the actual contributed operators)
+    # Compile the user operators under the experimental contrib directory (take the Abs operator as an example; when compiling, refer to the actual contributed operators)
     # source prepare_cann_env.sh "cann-ops-math@master +pkg +experimental soc=ascend910b ops=abs j=16"
     ```
 
     - soc: \$\{soc\_version\} indicates the NPU model. Atlas A2 products use "ascend910b" (default), Atlas A3 products use "ascend910_93", and Ascend 950PR&950DT products use "ascend950".
     - vendor_name (optional): \$\{vendor\_name\} indicates the name of the custom operator package to build. The default name is custom.
-    - ops (optional): \$\{op\_list\} indicates the operator to be compiled. When not specified, all operators are compiled by default. The format is like "abs,add_lora,...", and multiple operators are separated with English commas ",".
+    - ops (optional): \$\{op\_list\} indicates the operator to be compiled. When not specified, all operators are compiled by default. The format is such as "abs,add_lora,...". Separate multiple operators with English commas ",".
     - experimental (optional): Indicates compiling the operators that the user stores under the experimental contrib directory.
     - j (optional): Specifies the number of compilation threads to speed up compilation.
 
@@ -203,7 +203,7 @@ If compilation is performed in an environment with internet access, third-party 
     ==> cann-ops-math: Successfully installed cann-ops-math-master-xxxxxxxxxxxxxxxxx
     ```
 
-2. **View artifact location**
+2. **View the artifact location**
 
     Execute the command:
 
@@ -211,9 +211,9 @@ If compilation is performed in an environment with internet access, third-party 
     spack location -i cann-ops-math
     ```
 
-    Here the artifact refers to the run package. Actually, the run package is automatically installed to `$ASCEND_HOME_PATH`, and it can also be found in the build_out directory under the code root directory.
+    Here the artifact refers to the run package. Actually, the run package has been automatically installed to `$ASCEND_HOME_PATH`. The run package can also be found in the build_out directory under the code root directory.
 
-3. **(Optional) Uninstall the custom operator package**
+3. **(Optional) Uninstall the custom operator package.**
 
     After the custom operator package is installed, `uninstall.sh` is generated in the ```${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts``` directory. This script can uninstall the custom operator package. The command is as follows:
 
@@ -227,7 +227,7 @@ If compilation is performed in an environment with internet access, third-party 
 
 1. **Compile the ops-math package**
 
-    Enter the project root directory and execute the following compile command:
+    Enter the project root directory and execute the following build command:
 
     ```bash
     # Compile all operators except those in the experimental directory
@@ -240,27 +240,27 @@ If compilation is performed in an environment with internet access, third-party 
     - experimental (optional): Indicates compiling the operators that the user stores under the experimental directory.
     - j (optional): Specifies the number of compilation threads to speed up compilation.
 
-    If the following information is displayed, the compilation is successful.
+    If the following information is prompted, the compilation is successful.
 
     ```bash
     ==> cann-ops-math: Successfully installed cann-ops-math-master-xxxxxxxxxxxxxxxxx
     ```
 
-2. **View artifact location**
+2. **View the artifact location**
 
-    Execute the command
+    Run the command
 
     ```bash
     spack location -i cann-ops-math
     ```
 
-    Here the artifact refers to the run package. Actually, the run package is automatically installed to `$ASCEND_HOME_PATH`, and it can also be found in the build_out directory under the code root directory.
+    Here the artifact refers to the run package. Actually, the run package has been automatically installed to `$ASCEND_HOME_PATH`. The run package can also be found in the build_out directory under the code root directory.
 
 3. **(Optional) Uninstall the ops-math package**
 
     ```bash
-    # Uninstall command
-    ./${install_path}/cann/share/info/ops_math/script/uninstall.sh
+    # uninstall command
+    "${install_path}/cann/share/info/ops_math/script/uninstall.sh"
     ```
 
 #### ops-math Static Library
@@ -269,7 +269,7 @@ If compilation is performed in an environment with internet access, third-party 
 
 1. **Compile the ops-math static library**
 
-    Enter the project root directory and execute the following compile command:
+    Enter the project root directory and execute the following build command:
 
     ```bash
     source prepare_cann_env.sh "cann-ops-math@{cann_version} +pkg +static soc=${soc_version} [j=${n}]"
@@ -283,15 +283,15 @@ If compilation is performed in an environment with internet access, third-party 
     ==> cann-ops-math: Successfully installed cann-ops-math-master-xxxxxxxxxxxxxxxxx
     ```
 
-2. **View artifact location**
+2. **View the artifact location**
 
-    Execute the command
+    Run the command
 
     ```bash
     spack location -i cann-ops-math
     ```
 
-    Here the artifact refers to the tar package, and it can also be found in the build_out directory under the code root directory.
+    Here the artifact refers to the tar package. The tar package can also be found in the build_out directory under the code root directory.
 
 3. **Decompress the ops-math static library**
 
@@ -319,7 +319,7 @@ If compilation is performed in an environment without internet access, prepare t
 
     Download third-party software in advance in an online environment. The following methods are available. Select one as needed:
 
-    - Method 1: Manually download according to the table provided in [Third-Party Software Dependencies](#installing-third-party-dependencies). If downloading from other addresses, please ensure the version numbers are consistent.
+    - Method 1: Manually download according to the table provided in [Third-Party Software Dependencies](#installing-third-party-dependencies). If downloading from other addresses, ensure the version numbers are consistent.
 
     - Method 2: Download with one click through the [third_lib_download.py](../../../scripts/tools/third_lib_download.py) script. The script is in the `scripts/tools/` directory of this project. Download the script and execute the following command:
 
@@ -331,15 +331,15 @@ If compilation is performed in an environment without internet access, prepare t
 
 2. **Compile the operator package**
 
-    Upload the downloaded third-party software to the offline environment. It can be stored in the `third_party` directory or a custom directory. **The former is recommended, and its compile command is consistent with the command in the online compilation scenario.**
+    Upload the downloaded third-party software to the offline environment. It can be stored in the `third_party` directory or a custom directory. **The former is recommended, and its build command is consistent with the command in online compilation.**
 
-    - **third\_party directory **(recommended)**
+    - **third\_party directory** (recommended)
 
-        Create a `third_party` directory under the project root directory (no need to create it if it already exists), and copy the third-party software to the specified directory. At this point, the compile command is consistent with the online compilation command. For details, refer to [Online Compilation](#online-compilation).
+        Create a `third_party` directory in the project root directory (no need to create it if it already exists), and copy the third-party software to the specified directory. At this time, the compilation command is consistent with the online compilation command. Refer to [Online Compilation](#online-compilation) for details.
 
     - **Custom directory**
 
-        Create a `${cann_3rd_lib_path}` directory at any location in the offline environment, and copy the third-party software to this directory. Please ensure that this directory has access permission.
+        Create a `${cann_3rd_lib_path}` directory at any location in the offline environment, and copy the third-party software to this directory. Ensure that you have the access permission for this directory.
 
         ```bash
         mkdir -p ${cann_3rd_lib_path}
@@ -351,7 +351,7 @@ If compilation is performed in an environment without internet access, prepare t
 
             ```bash
             bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}] --cann_3rd_lib_path=${cann_3rd_lib_path}
-            # Use the Abs operator compilation as an example
+            # Take the Abs operator compilation as an example
             # bash build.sh --pkg --soc=ascend910b --ops=abs -j16 --cann_3rd_lib_path=/path/cann_3rd_lib_path
             ```
 
@@ -371,7 +371,7 @@ If compilation is performed in an environment without internet access, prepare t
 
 3. **Install/uninstall the operator package**
 
-    The operator packages obtained from offline and online compilation are the same. By default, they are stored in the build_out directory under the project root directory, and the install and uninstall commands are also the same. For details, see [Online Compilation](#online-compilation).
+    The operator packages obtained from offline and online compilation are the same. By default, they are stored in the `build_out` directory under the project root directory, and the install and uninstall commands are also the same. For details, see [Online Compilation](#online-compilation).
 
 ## Local Verification
 
@@ -386,13 +386,13 @@ pip3 install -r tests/requirements.txt
 bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu] --ops=abs
 # Method 2: Compile and execute all UT test cases
 # bash build.sh -u
-# Method 3: Compile all UT test cases but do not execute them
+# Method 3: Compile all UT test cases but not execute them
 # bash build.sh -u --noexec
 # Method 4: Compile and execute the UT test cases of the corresponding function (choose one)
 # bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu]
-# Method 5: Compile the UT test cases of the corresponding function but do not execute them (choose one)
+# Method 5: Compile the UT test cases of the corresponding function but not execute them (choose one)
 # bash build.sh -u --noexec --[opapi|ophost|opkernel|opkernel_aicpu]
-# Method 6: Specify soc for compilation when executing UT test cases
+# Method 6: Specify soc compilation when executing UT test cases
 # bash build.sh -u --[opapi|ophost|opkernel|opkernel_aicpu] [--soc=${soc_version}]
 ```
 

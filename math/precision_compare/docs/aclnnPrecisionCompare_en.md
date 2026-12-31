@@ -1,6 +1,6 @@
 # aclnnPrecisionCompare
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:18:53.548Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:41:20.510Z pushedAt=2026-12-17T06:38:04.132Z nl=2 -->
 
 ## Applicable Products
 
@@ -35,9 +35,9 @@
 
   Performs element-wise comparison between golden and realdata to check whether they are identical. out returns the comparison result status code (0 indicates pass, non-zero indicates an exception).
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnPrecisionCompareGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call "aclnnPrecisionCompare" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnPrecisionCompareGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnPrecisionCompare" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnPrecisionCompareGetWorkspaceSize(
@@ -85,8 +85,8 @@ aclnnStatus aclnnPrecisionCompare(
     <tr>
       <td>golden (aclTensor*)</td>
       <td>Input</td>
-      <td>Reference data for the precision comparison.</td>
-      <td>The data type must be consistent with realdata, and the shape must be consistent with realdata.</td>
+      <td>The reference data for precision comparison.</td>
+      <td>The data type needs to be consistent with realdata, and the shape needs to be consistent with realdata.</td>
       <td>FLOAT16, FLOAT, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -95,8 +95,8 @@ aclnnStatus aclnnPrecisionCompare(
     <tr>
       <td>realdata (aclTensor*)</td>
       <td>Input</td>
-      <td>Data to be tested for the precision comparison.</td>
-      <td>The data type and shape must be the same as those of golden.</td>
+      <td>The data under test for precision comparison.</td>
+      <td>The data type needs to be consistent with golden, and the shape needs to be consistent with golden.</td>
       <td>FLOAT16, FLOAT, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -105,8 +105,8 @@ aclnnStatus aclnnPrecisionCompare(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Status code of the precision comparison result.</td>
-      <td>Only 0-d tensors are supported. Return value meanings:<br>0: Success.<br>1: Internal input parameter validation of the precision comparison operator fails.<br>2: Internal execution of the precision comparison operator fails.<br>503: Precision comparison exception. No management plane fault is reported.</td>
+      <td>The result status code of precision comparison.</td>
+      <td>Only 0 dimension is supported. Return value meaning:<br>0: Success.<br>1: Input parameter validation inside the precision comparison operator failed.<br>2: Execution inside the precision comparison operator failed.<br>503: Precision comparison exception, which does not trigger management-plane fault reporting.</td>
       <td>UINT32</td>
       <td>ND</td>
       <td>0</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnPrecisionCompare(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the device.</td>
+      <td>Returns the workspace size that needs to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnPrecisionCompare(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnPrecisionCompare(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The golden, realdata, or out parameter is a null pointer.</td>
+      <td>The passed golden, realdata, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -197,40 +197,42 @@ aclnnStatus aclnnPrecisionCompare(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>The workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnPrecisionCompareGetWorkspaceSize.</td>
+      <td>The workspace size applied for on the Device side, obtained by the first-phase API aclnnPrecisionCompareGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation process.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>The Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: return value. For details, see [aclnn return codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+
+  When the data of golden and realdata are inconsistent, out is written with 503, indicating a precision comparison exception. The stream synchronization API aclrtSynchronizeStream returns 507018 (ACL_ERROR_RT_AICPU_EXCEPTION).
 
 ## Constraints
 
 - Deterministic computation:
   - aclnnPrecisionCompare defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following is sample code for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include <cmath>
@@ -259,7 +261,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -273,35 +275,35 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for device-side memory.
+  // Call aclrtMalloc to apply for device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Device/stream initialization. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your own actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as needed.
+  // Handle check based on your own needs
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Perform the custom construction based on the API.
+  // 2. Construct input and output. Custom construction is needed based on the API.
   std::vector<int64_t> goldenShape = {4, 2};
   std::vector<int64_t> realdataShape = {4, 2};
   std::vector<int64_t> outShape = {};
@@ -314,35 +316,35 @@ int main() {
   std::vector<float> goldenHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   std::vector<float> realdataHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   std::vector<uint32_t> outHostData = {0};
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(goldenHostData, goldenShape, &goldenDeviceAddr, aclDataType::ACL_FLOAT, &golden);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the other aclTensor.
+  // Create other aclTensor
   ret = CreateAclTensor(realdataHostData, realdataShape, &realdataDeviceAddr, aclDataType::ACL_FLOAT, &realdata);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create out aclTensor.
+  // Create out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_UINT32, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Change it to the specific API.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnPrecisionCompare.
+  // Call the first-phase API of aclnnPrecisionCompare
   ret = aclnnPrecisionCompareGetWorkspaceSize(golden, realdata, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPrecisionCompareGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
   }
-  // Call the second-phase API of aclnnPrecisionCompare.
+  // Call the second-phase API of aclnnPrecisionCompare
   ret = aclnnPrecisionCompare(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPrecisionCompare failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronously wait for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result on the device to the host. Modify the code based on the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<uint32_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(uint32_t), ACL_MEMCPY_DEVICE_TO_HOST);
@@ -351,12 +353,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify the code based on the specific API definition.
+  // 6. Release aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(golden);
   aclDestroyTensor(realdata);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(goldenDeviceAddr);
   aclrtFree(realdataDeviceAddr);
   aclrtFree(outDeviceAddr);

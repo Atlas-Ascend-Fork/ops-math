@@ -1,6 +1,6 @@
 # aclnnGer
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:08:51.144Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:23:02.857Z pushedAt=2026-12-17T06:38:03.928Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,9 +33,9 @@ $$
 out= self^T * vec2
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnGerGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation flow, and then call the "aclnnGer" API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnGerGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnGer" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnGerGetWorkspaceSize(
@@ -76,15 +76,15 @@ aclnnStatus aclnnGer(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension (shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input self in the formula, the first vector for outer product computation.</td>
-      <td>The data types of self and vec2 must meet the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a>.</td>
+      <td>Input self in the formula, the first vector of the outer product computation.</td>
+      <td>The data types of self and vec2 satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type inference rules</a>.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT8, INT16, INT32, INT64, UINT8, BOOL, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>1</td>
@@ -93,8 +93,8 @@ aclnnStatus aclnnGer(
     <tr>
       <td>vec2 (aclTensor*)</td>
       <td>Input</td>
-      <td>Input vec2 in the formula, the second vector for outer product computation.</td>
-      <td>The data types of self and vec2 satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type deduction rules</a>.</td>
+      <td>Input vec2 in the formula, the second vector of the outer product computation.</td>
+      <td>The data types of self and vec2 satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type inference rules</a>.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT8, INT16, INT32, INT64, UINT8, BOOL, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>1</td>
@@ -104,7 +104,7 @@ aclnnStatus aclnnGer(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output out in the formula, the result of the outer product computation.</td>
-      <td><ul><li>The data type is a data type that can be <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">converted</a> from the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction</a> result of self and vec2. The API first performs the computation using the deduced data type and then converts the result to the data type specified by out.</li><li>The shape is {self.shape[0], vec2.shape[0]}.</li></ul></td>
+      <td><ul><li>The data type is the data type that can be <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">converted</a> after the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type inference rules</a> of self and vec2. The computation is first completed using the inferred data type, and then the computation result is converted to the data type specified by out.</li><li>The shape is {self.shape[0], vec2.shape[0]}.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT8, INT16, INT32, INT64, UINT8, BOOL, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnGer(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnGer(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor that contains the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnGer(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr>
@@ -159,18 +159,18 @@ aclnnStatus aclnnGer(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self, vec2, or out is a null pointer.</td>
+      <td>The passed self, vec2, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type of self or vec2 is not in the supported range.</td>
+      <td>The data types of self and vec2 are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data format of self or vec2 is not in the supported range.</td>
+      <td>The data formats of self and vec2 are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The deduced data type cannot be converted to the type of the specified output out.</td>
+      <td>The inferred data type cannot be converted to the type specified for output out.</td>
     </tr>
     <tr>
       <td>The shape of self or vec2 is not 1-dimensional.</td>
@@ -179,7 +179,7 @@ aclnnStatus aclnnGer(
       <td>The shape of out is not 2-dimensional.</td>
     </tr>
     <tr>
-      <td>The size of out in dimensions 0 and 1 is not exactly the same as the size of self and vec2, respectively.</td>
+      <td>The sizes of out in dimensions 0 and 1 are not exactly the same as the sizes of self and vec2.</td>
     </tr>
   </tbody></table>
 
@@ -201,22 +201,22 @@ aclnnStatus aclnnGer(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace allocated on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device side, obtained by calling the first-phase API aclnnGerGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnGerGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor for the op, containing the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -227,12 +227,12 @@ aclnnStatus aclnnGer(
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnGer defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -272,7 +272,7 @@ void PrintOutResult(std::vector<int64_t> &shape, void** deviceAddr) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -289,34 +289,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data on the host to memory on the device.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensors.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the ACL API documentation.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output, which need to be customized according to the API.
+  // 2. Construct inputs and outputs. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {2};
   std::vector<int64_t> vec2Shape = {3};
   std::vector<int64_t> outShape = {2, 3};
@@ -330,40 +330,40 @@ int main() {
   std::vector<float> vec2HostData = {1, 2, 3.0};
   std::vector<float> outHostData = {0, 0.1, 0, 0, 0, 0};
 
-  // Create the self aclTensor.
+  // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the vec2 aclTensor.
+  // Create vec2 aclTensor.
   ret = CreateAclTensor(vec2HostData, vec2Shape, &vec2DeviceAddr, aclDataType::ACL_FLOAT, &vec2);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Modify it to the specific API name.
+  // 3. Call the CANN operator library API. Change to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API aclnnGer.
+  // Call the aclnnGer first-phase API.
   ret = aclnnGerGetWorkspaceSize(self, vec2, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGerGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API aclnnGer.
+  // Call the aclnnGer second-phase API.
   ret = aclnnGer(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGer failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to the host. Modify it according to the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify according to the specific API definition.
   PrintOutResult(outShape, &outDeviceAddr);
 
-  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(vec2);
   aclDestroyTensor(out);

@@ -1,6 +1,6 @@
 # aclnnAddr&aclnnInplaceAddr
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:15:34.486Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:03:52.942Z pushedAt=2026-12-17T06:38:03.713Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,12 +32,12 @@
   \text{out} = \beta\ \text{self} + \alpha\ (\text{vec1} \otimes\text{vec2})
   $$
 
-## Function Prototype
+## Prototype
 
 - aclnnAddr and aclnnInplaceAddr implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnAddr: Create a new output tensor object to store the computation result.
   - aclnnInplaceAddr: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnAddrGetWorkspaceSize" or "aclnnInplaceAddrGetWorkspaceSize" API to obtain the input parameters and calculate the required workspace size based on the process, and then call the "aclnnAddr" or "aclnnInplaceAddr" API to perform the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnAddrGetWorkspaceSize" or "aclnnInplaceAddrGetWorkspaceSize" API to obtain the input parameters and compute the required workspace size based on the flow. Then call the "aclnnAddr" or "aclnnInplaceAddr" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnAddrGetWorkspaceSize(
@@ -100,15 +100,15 @@ aclnnStatus aclnnInplaceAddr(
         <th>Instruction</th>
         <th>Data Type</th>
         <th>Data Format</th>
-        <th>Shape</th>
+        <th>Dimension (shape)</th>
         <th>Non-contiguous Tensor</th>
       </tr></thead>
     <tbody>
       <tr>
         <td>self (aclTensor*)</td>
         <td>Input</td>
-        <td>Outer product extension matrix.</td>
-        <td>The shape dimensions must not exceed 2 and must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with vec1 and vec2.</td>
+        <td>Outer product extended matrix.</td>
+        <td>The shape dimension cannot exceed 2, and must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with vec1 and vec2.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -117,8 +117,8 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>vec1 (aclTensor*)</td>
         <td>Input</td>
-        <td>The first vector of the outer product input, a one-dimensional vector.</td>
-        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
+        <td>First outer product input vector, a one-dimensional vector.</td>
+        <td>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -127,8 +127,8 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>vec2 (aclTensor*)</td>
         <td>Input</td>
-        <td>Second vector of the outer product input, which is a one-dimensional vector.</td>
-        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
+        <td>Second outer product input vector, a one-dimensional vector.</td>
+        <td>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -137,8 +137,8 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>betaOptional (aclScalar*)</td>
         <td>Input</td>
-        <td>Scale factor of the outer product extension matrix, that is, β in the formula.</td>
-        <td>If betaOptional is of the bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 is an integer, betaOptional and alphaOptional cannot be floating-point.</td>
+        <td>Outer product extended matrix scale factor, that is, β in the formula.</td>
+        <td>If betaOptional is of bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 are integer types, betaOptional and alphaOptional cannot be floating-point types.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -147,8 +147,8 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>alphaOptional (aclScalar*)</td>
         <td>Input</td>
-        <td>Outer product scaling factor, that is, α in the formula.</td>
-        <td>If alphaOptional is of the bool data type, the data type of self/vec1/vec2 can only be bool; if self/vec1/vec2 is of an integer type, betaOptional and alphaOptional cannot be of floating-point types.</td>
+        <td>Outer product scale factor, that is, α in the formula.</td>
+        <td>If alphaOptional is of bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 are integer types, betaOptional and alphaOptional cannot be floating-point types.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>workspaceSize (uint64_t*)</td>
         <td>Output</td>
-        <td>Returns the workspace size to be requested on the device.</td>
+        <td>Returns the workspace size to be allocated on the Device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -177,7 +177,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>executor (aclOpExecutor**)</td>
         <td>Output</td>
-        <td>Returns the op executor, which contains the operator computation process.</td>
+        <td>Returns the OP executor, which contains the operator computation flow.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -187,7 +187,7 @@ aclnnStatus aclnnInplaceAddr(
     </tbody></table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -203,7 +203,7 @@ aclnnStatus aclnnInplaceAddr(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -211,24 +211,24 @@ aclnnStatus aclnnInplaceAddr(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The tensor or out is a null pointer.</td>
+      <td>The passed-in Tensor or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types and data formats of self, vec1, and vec2 are not within the supported range.</td>
+      <td>The data type and data format of self, vec1, and vec2 are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The dimensions of vec1 and vec2 are not 1, or the dimension of self exceeds 2.</td>
+      <td>The dimension of vec1 and vec2 is not 1, or the dimension of self exceeds 2.</td>
     </tr>
     <tr>
-      <td>self cannot be extended to the shape of the outer product result of vec1 and vec2.</td>
+      <td>self cannot be extended to the outer product result shape of vec1 and vec2.</td>
     </tr>
     <tr>
-      <td>When beta or alpha is of the bool type, the data types of self, vec1, and vec2 are not bool.</td>
+      <td>When beta or alpha is of bool type, the data type of self, vec1, and vec2 is not bool.</td>
     </tr>
     <tr>
-      <td>When self, vec1, and vec2 are all of the integer type, bool type, or "integer + bool", beta or alpha is of the floating-point type.</td>
+      <td>When the types of self, vec1, and vec2 are all integer or bool or "integer+bool", beta or alpha is a floating-point type.</td>
     </tr>
   </tbody>
   </table>
@@ -252,22 +252,22 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address requested on the Device side.</td>
+        <td>Workspace memory address allocated on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Size of the workspace memory requested on the Device side, obtained by calling the first-phase API aclnnAddrGetWorkspaceSize.</td>
+        <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnAddrGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>op executor that contains the operator computation flow.</td>
+        <td>OP executor, which contains the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream used to execute tasks.</td>
+        <td>Stream that specifies the task to execute.</td>
       </tr>
     </tbody>
     </table>
@@ -298,15 +298,15 @@ aclnnStatus aclnnInplaceAddr(
         <th>Instruction</th>
         <th>Data Type</th>
         <th>Data Format</th>
-        <th>Dimensions (shape)</th>
+        <th>Dimension (shape)</th>
         <th>Non-contiguous Tensor</th>
       </tr></thead>
     <tbody>
       <tr>
         <td>selfRef (aclTensor*)</td>
         <td>Input/Output</td>
-        <td>Outer product extension matrix and output matrix.</td>
-        <td>The shape dimension is 2. Empty tensors are not supported. It must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with vec1 and vec2.</td>
+        <td>Outer product extended matrix and output matrix.</td>
+        <td>The shape dimension is 2, empty tensors are not supported, and it must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with vec1 and vec2.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -315,8 +315,8 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>vec1 (aclTensor*)</td>
         <td>Input</td>
-        <td>The first vector of the outer product input, a one-dimensional vector.</td>
-        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
+        <td>First outer product input vector, a one-dimensional vector.</td>
+        <td>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -325,8 +325,8 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>vec2 (aclTensor*)</td>
         <td>Input</td>
-        <td>The second vector of the outer product input, a one-dimensional vector.</td>
-        <td>shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
+        <td>Second outer product input vector, a one-dimensional vector.</td>
+        <td>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -335,8 +335,8 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>betaOptional (aclScalar*)</td>
         <td>Input</td>
-        <td>Scale factor of the outer product extension matrix, that is, β in the formula.</td>
-        <td>If betaOptional is of the bool type, the data type of self/vec1/vec2 can only be bool; if self/vec1/vec2 are of integer types, betaOptional and alphaOptional cannot be of floating-point types.</td>
+        <td>Outer product extended matrix scale factor, that is, β in the formula.</td>
+        <td>If betaOptional is of bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 are integer types, betaOptional and alphaOptional cannot be floating-point types.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -345,8 +345,8 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>alphaOptional (aclScalar*)</td>
         <td>Input</td>
-        <td>Scale factor of the outer product, that is, α in the formula.</td>
-        <td>If alphaOptional is of bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 is of integer type, betaOptional and alphaOptional cannot be of floating-point type.</td>
+        <td>Outer product scale factor, that is, α in the formula.</td>
+        <td>If alphaOptional is of bool type, the data type of self/vec1/vec2 can only be bool. If self/vec1/vec2 are integer types, betaOptional and alphaOptional cannot be floating-point types.</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>-</td>
@@ -355,7 +355,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>workspaceSize (uint64_t*)</td>
         <td>Output</td>
-        <td>Returns the workspace size to be requested on the Device side.</td>
+        <td>Returns the workspace size to be allocated on the Device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -365,7 +365,7 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>executor (aclOpExecutor**)</td>
         <td>Output</td>
-        <td>Returns the executor that contains the operator computation flow.</td>
+        <td>Returns the OP executor, which contains the operator computation flow.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -375,7 +375,7 @@ aclnnStatus aclnnInplaceAddr(
     </tbody></table>
 
   <!-- npu="910" id8 -->
-  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id8 -->
 
 - **Return value**
@@ -391,7 +391,7 @@ aclnnStatus aclnnInplaceAddr(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -399,24 +399,24 @@ aclnnStatus aclnnInplaceAddr(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The tensor is a null pointer.</td>
+      <td>The passed-in Tensor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types and data formats of selfRef, vec1, and vec2 are not within the supported range.</td>
+      <td>The data type and data format of selfRef, vec1, and vec2 are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The dimension of vec1 or vec2 is not 1, or the dimension of selfRef is not 2.</td>
+      <td>The dimension of vec1 and vec2 is not 1, or the dimension of selfRef is not 2.</td>
     </tr>
     <tr>
-      <td>selfRef cannot be expanded to the shape of the outer product result of vec1 and vec2.</td>
+      <td>selfRef cannot be extended to the outer product result shape of vec1 and vec2.</td>
     </tr>
     <tr>
-      <td>When beta or alpha is of the bool type, the data type of selfRef, vec1, or vec2 is not bool.</td>
+      <td>When beta or alpha is of bool type, the data type of selfRef, vec1, and vec2 is not bool.</td>
     </tr>
     <tr>
-      <td>When the types of selfRef, vec1, and vec2 are all integer, bool, or "integer + bool", beta or alpha is of the floating-point type.</td>
+      <td>When the types of selfRef, vec1, and vec2 are all integer or bool or "integer+bool", beta or alpha is a floating-point type.</td>
     </tr>
   </tbody>
   </table>
@@ -440,22 +440,22 @@ aclnnStatus aclnnInplaceAddr(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address requested on the Device.</td>
+        <td>Workspace memory address allocated on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Workspace size requested on the Device, obtained by the first-phase API aclnnInplaceAddrGetWorkspaceSize.</td>
+        <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceAddrGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>Executor of the op, containing the operator computation flow.</td>
+        <td>OP executor, which contains the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing tasks.</td>
+        <td>Stream that specifies the task to execute.</td>
       </tr>
     </tbody>
     </table>
@@ -467,13 +467,13 @@ aclnnStatus aclnnInplaceAddr(
 ## Constraints
 
 - Deterministic computation:
-  - aclnnAddr&aclnnInplaceAddr defaults to a deterministic implementation.
+  - aclnnAddr&aclnnInplaceAddr default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -500,7 +500,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -514,10 +514,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate memory on the device side.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy the host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -534,14 +534,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  //(Boilerplate) device/stream initialization, refer to the acl API manual.
-  // Set deviceId based on your actual device.
+  // (Boilerplate) Initialize the device/stream. See the acl API manual.
+  // Fill in the deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // Construct the input and output. Customize the construction according to the API.
+  // Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> inputShape = {3, 2};
   std::vector<int64_t> vec1Shape = {3};
   std::vector<int64_t> vec2Shape = {2};
@@ -575,7 +575,7 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create beta and alpha scalar values.
+  // Create the beta and alpha scalar values.
   beta = aclCreateScalar(&betaValue, aclDataType::ACL_FLOAT);
   CHECK_RET(beta != nullptr, return ret);
   alpha = aclCreateScalar(&alphaValue, aclDataType::ACL_FLOAT);
@@ -585,7 +585,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
 
-   // Example of calling the aclnnAddr API.
+   // aclnnAddr API call example.
    // Call the first-phase API of aclnnAddr.
   ret = aclnnAddrGetWorkspaceSize(input, vec1, vec2, beta, alpha, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddrGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
@@ -601,11 +601,11 @@ int main() {
   ret = aclnnAddr(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddr failed. ERROR: %d\n", ret); return ret);
 
-  // (Boilerplate) Synchronize and wait for the task execution to complete.
+  // (Boilerplate) Synchronously wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // Obtain the output value and copy the result on the device side to the host side. Modify the code based on the definition of the specific API.
+  // Obtain the output value. Copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -615,8 +615,8 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // API call example of aclnnInplaceAddr
-  // Call the first-phase API of aclnnInplaceAddr, where selfRef is the input and output tensor. Pass out here.
+  // aclnnInplaceAddr API call example.
+  // Call the first-phase API of aclnnInplaceAddr. selfRef is the input/output tensor. Pass in out here.
   ret = aclnnInplaceAddrGetWorkspaceSize(out, vec1, vec2, beta, alpha, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAddrGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
@@ -630,11 +630,11 @@ int main() {
   ret = aclnnInplaceAddr(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAddr failed. ERROR: %d\n", ret); return ret);
 
-  // (Boilerplate) Synchronize and wait for the task execution to complete.
+  // (Boilerplate) Synchronously wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // Obtain the output value and copy the result on the device side to the host side. Modify the code based on the definition of the specific API.
+  // Obtain the output value. Copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
@@ -642,13 +642,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // Release aclTensor and aclScalar.
+  // Release the aclTensor and aclScalar.
   aclDestroyTensor(input);
   aclDestroyTensor(vec1);
   aclDestroyTensor(vec2);
   aclDestroyTensor(out);
 
-  // Release device resources.
+  // Release the device resources.
   aclrtFree(inputDeviceAddr);
   aclrtFree(vec1DeviceAddr);
   aclrtFree(vec2DeviceAddr);

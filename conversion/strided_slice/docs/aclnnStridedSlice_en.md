@@ -1,6 +1,6 @@
 # aclnnStridedSlice
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:38:02.883Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:14:59.651Z pushedAt=2026-12-17T06:38:03.123Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,7 +27,7 @@
 
 - Description: Extracts a sub-tensor from the input tensor based on the specified start position, end position, and stride.
 - Formula: In the specified dimension $dim$, extracts a sub-tensor $out$ from the input tensor $self$ based on the specified start position $begin$, end position $end$, and stride $strides$.
-  $begin$ and $end$ can take values outside $[0, self.shape[dim]]$. After taking a value, it is converted to a valid value according to the following formula, assuming self.shape[dim] = N. The following formulas apply when $strides[dim]$ is greater than 0:
+  $begin$ and $end$ can take values outside $[0, self.shape[dim]]$. After the value is taken, it is converted to a valid value according to the following formula. Assume self.shape[dim] = N. The following formula applies to the scenario where $strides[dim]$ is greater than 0:
 
   $$
   begin = \begin{cases}
@@ -51,7 +51,7 @@
   out.shape[dim] = ⌊\frac{end - begin + strides - 1}{strides}⌋
   $$
 
-  When $strides[dim]$ is less than 0, a negative $begin$ or $end$ is first converted by adding $N$ (that is, counting from the end of the dimension) and then clamped to the interval $[-1, N-1]$: a value less than -1 is set to -1, and a value greater than $N-1$ is set to $N-1$. Because a value of -1 is first converted to $N-1$, to include element 0 of the dimension, $end$ must be a value less than or equal to $-(N+1)$. In this case, $out.shape[dim]$ is calculated as follows:
+  When $strides[dim]$ is less than 0, if $begin$ and $end$ are negative, add $N$ first (that is, count from the end of the dimension), and then truncate to the interval $[-1, N-1]$: take -1 when less than -1, and take $N-1$ when greater than $N-1$. Because the passed-in -1 is first converted to $N-1$, to obtain the 0th element of this dimension, $end$ must be passed a value less than or equal to $-(N+1)$. In this case, $out.shape[dim]$ is computed as follows:
 
   $$
   out.shape[dim] = \begin{cases}
@@ -60,16 +60,11 @@
   \end{cases}
   $$
 
-  If a mask parameter exists, out.shape is further calculated according to the following rules:
-  $beginMask$: the $begin$ of the index dimension whose specified $bit$ is 1 is ignored,
-  $endMask$: the $end$ of the index dimension whose specified $bit$ is 1 is ignored,
-  $ellipsisMask$: all subsequent dimensions are selected starting from the index dimension whose specified $bit$ is 1, until a specified $begin$ is encountered,
-  $newAxisMask$: a dimension of size 1 is added to the $shape$ at the index dimension whose specified $bit$ is 1,
-  $shrinkAxisMask$: the index dimension whose specified $bit$ is 1 keeps only the single element specified by $begin$ and is removed from the $shape$ of $out$ (the number of dimensions of $out$ is reduced by 1); the dimension is not kept in the $shape$ of $out$ with a length of 1.
+  If mask parameters exist, out.shape is further computed according to the following rules. $beginMask$ specifies that the $begin$ of the index dimension whose corresponding bit is 1 is ignored. $endMask$ specifies that the $end$ of the index dimension whose corresponding bit is 1 is ignored. $ellipsisMask$ selects all subsequent dimensions starting from the index dimension whose corresponding bit is 1, and exits only when the specified $begin$ is encountered. $newAxisMask$ specifies that the index dimension whose corresponding bit is 1 increases the $shape$ by a dimension of 1. $shrinkAxisMask$ specifies that the index dimension whose corresponding bit is 1 retains only one element specified by $begin$, and is removed from the $shape$ of $out$ (the number of dimensions of $out$ decreases by 1). This dimension is not retained in the $shape$ of $out$ in the form of length 1.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnStridedSliceGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnStridedSlice" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnStridedSliceGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow, and then call the "aclnnStridedSlice" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnStridedSliceGetWorkspaceSize(
@@ -77,14 +72,14 @@ aclnnStatus aclnnStridedSliceGetWorkspaceSize(
     const aclIntArray *begin,
     const aclIntArray *end,
     const aclIntArray *strides,
-    int64_t           beginMask,
-    int64_t           endMask,
-    int64_t           ellipsisMask,
-    int64_t           newAxisMask,
-    int64_t           shrinkAxisMask,
+    int64_t            beginMask,
+    int64_t            endMask,
+    int64_t            ellipsisMask,
+    int64_t            newAxisMask,
+    int64_t            shrinkAxisMask,
     aclTensor         *out,
     uint64_t          *workspaceSize,
-    aclOpExecutor     **executor)
+    aclOpExecutor    **executor)
 ```
 
 ```Cpp
@@ -116,7 +111,7 @@ aclnnStatus aclnnStridedSlice(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -124,7 +119,7 @@ aclnnStatus aclnnStridedSlice(
       <td>self</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>The data type of self must be the same as that of out. Empty tensors are supported.</td>
+      <td>The data types of self and out are consistent. Empty tensors are supported.</td>
       <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT, FLOAT16, BF16, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
       <td>ND</td>
       <td>0-8</td>
@@ -133,8 +128,8 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>begin</td>
       <td>Input</td>
-      <td>Start values of each dimension.</td>
-      <td>The lengths of the begin/end/strides arrays must be the same.</td>
+      <td>Start value of each dimension.</td>
+      <td>The array lengths of begin/end/strides must be consistent.</td>
       <td>INT32, INT64</td>
       <td>-</td>
       <td>-</td>
@@ -144,7 +139,7 @@ aclnnStatus aclnnStridedSlice(
       <td>end</td>
       <td>Input</td>
       <td>End value of each dimension.</td>
-      <td>The lengths of the begin/end/strides arrays must be the same.</td>
+      <td>The array lengths of begin/end/strides must be consistent.</td>
       <td>INT32, INT64</td>
       <td>-</td>
       <td>-</td>
@@ -153,8 +148,8 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>strides</td>
       <td>Input</td>
-      <td>Stride for selecting points along each dimension.</td>
-      <td>The begin/end/strides arrays must have the same length, and strides cannot contain 0.</td>
+      <td>Span of the value taken at each point in each dimension.</td>
+      <td>The array lengths of begin/end/strides must be consistent. The value of strides cannot be 0.</td>
       <td>INT32, INT64</td>
       <td>-</td>
       <td>-</td>
@@ -163,7 +158,7 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>beginMask</td>
       <td>Input</td>
-      <td>This value specifies that begin is ignored for the index dimension whose corresponding bit is set to 1.</td>
+      <td>This value specifies that the begin of the index dimension whose corresponding bit is 1 is ignored.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -173,7 +168,7 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>endMask</td>
       <td>Input</td>
-      <td>Specifies that the end of the index dimension corresponding to the bit set to 1 is ignored.</td>
+      <td>This value specifies that the end of the index dimension whose corresponding bit is 1 is ignored.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -183,8 +178,8 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>ellipsisMask</td>
       <td>Input</td>
-      <td>Selects all dimensions starting from the index dimension corresponding to the bit set to 1, until the specified begin is encountered.</td>
-      <td>Only one bit of ellipsisMask can be set to 1.</td>
+      <td>Selects all starting from the index dimension whose corresponding bit is 1, and exits only when the specified begin is encountered.</td>
+      <td>ellipsisMask can have only one bit set to 1.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -193,7 +188,7 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>newAxisMask</td>
       <td>Input</td>
-      <td>Inserts a new dimension of size 1 at the index dimension corresponding to each bit set to 1.</td>
+      <td>Increases the shape of the index dimension whose corresponding bit is 1 by a dimension of 1.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -203,8 +198,8 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>shrinkAxisMask</td>
       <td>Input</td>
-      <td>Removes the index dimension whose corresponding bit is set to 1 from the shape of out (the number of dimensions of out is reduced by 1); only the single element specified by begin is kept for this dimension.</td>
-      <td>For an index whose corresponding bit in shrinkAxisMask is set to 1, the corresponding strides must be greater than 0 (a positive number); when the corresponding begin is negative, begin plus self.shape[index] must fall within [0, self.shape[index]).</td>
+      <td>Removes the index dimension whose corresponding bit is 1 from the shape of out (the number of dimensions of out decreases by 1). This dimension retains only one element specified by begin.</td>
+      <td>For the index whose bit is 1 in shrinkAxisMask, the corresponding strides must be greater than 0, that is, a positive number. When the corresponding begin is negative, add self.shape[index]. The result must be within the range [0, self.shape[index]).</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -214,10 +209,10 @@ aclnnStatus aclnnStridedSlice(
       <td>out</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>self and out must have the same data type. The shape of out must be the same as out.shape derived in the Function section. When self is an empty tensor, the API returns success directly without checking the shape of out, and no data is written to out.</td>
+      <td>The data types of self and out are consistent. The shape of out must be consistent with the out.shape derived in the Function. When self is an empty tensor, the API returns success directly without validating the shape of out or writing data to out.</td>
       <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, FLOAT, FLOAT16, BF16, BOOL, COMPLEX32, COMPLEX64, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN</td>
       <td>ND</td>
-      <td>Derived from self, begin, end, strides, and masks: the number of dimensions of out equals the number of dimensions of self plus the dimensions added by newAxisMask minus the dimensions removed by shrinkAxisMask; see out.shape in the Function section for the length of each dimension</td>
+      <td>Derived from self, begin, end, strides, and mask: the number of dimensions is the number of dimensions of self plus the number of dimensions added by newAxisMask, minus the number of dimensions removed by shrinkAxisMask. For the length of each dimension, see out.shape in the Function.</td>
       <td>√</td>
     </tr>
     <tr>
@@ -233,7 +228,7 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the operator executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -256,15 +251,15 @@ aclnnStatus aclnnStridedSlice(
   </colgroup>
   <thead>
   <tr>
-    <th>Return Value</th>
-    <th>Error Code</th>
+    <th>Return Code</th>
+    <th>Code Value</th>
     <th>Description</th>
   </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Any of self, begin, end, strides, or out is a null pointer.</td>
+      <td>The passed-in self, begin, end, strides, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="9">ACLNN_ERR_PARAM_INVALID</td>
@@ -275,33 +270,33 @@ aclnnStatus aclnnStridedSlice(
       <td>The data types of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>self has more than 8 dimensions.</td>
+      <td>The dimension of self is greater than 8.</td>
     </tr>
     <tr>
       <td>The lengths of begin, end, and strides are inconsistent.</td>
     </tr>
     <tr>
-      <td>strides contains an element that is 0.</td>
+      <td>strides contains an element equal to 0.</td>
     </tr>
     <tr>
-      <td>The dimensions of out are inconsistent with the dimensions of inferShape.</td>
+      <td>The data dimension of out is different from the dimension of InferShape.</td>
     </tr>
     <tr>
       <td>The product model is not within the supported range.</td>
     </tr>
     <tr>
-      <td>More than one bit in ellipsisMask is set to 1.</td>
+      <td>ellipsisMask has more than one bit set to 1.</td>
     </tr>
     <tr>
-      <td>For an index whose bit in shrinkAxisMask is 1, the corresponding value in strides is less than or equal to 0.</td>
+      <td>For the index whose bit is 1 in shrinkAxisMask, the corresponding strides is less than or equal to 0.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
       <td rowspan="2">561103</td>
-      <td>The number of dimensions actually involved in slicing in begin, end, and strides (excluding the entries corresponding to ellipsisMask and newAxisMask) exceeds the number of dimensions of self, so InferShape fails.</td>
+      <td>The number of dimensions in begin, end, and strides that actually participate in slicing (excluding the items corresponding to ellipsisMask and newAxisMask) exceeds the number of dimensions of self. InferShape derivation fails.</td>
     </tr>
     <tr>
-      <td>The begin corresponding to an index whose bit in shrinkAxisMask is 1 is out of range, that is, when begin is negative, begin plus self.shape[index] is less than 0 or not less than self.shape[index], so InferShape fails.</td>
+      <td>The begin corresponding to the index whose bit is 1 in shrinkAxisMask exceeds the valid range. That is, when begin is negative, after adding self.shape[index], the result is less than 0 or greater than or equal to self.shape[index]. InferShape derivation fails.</td>
     </tr>
   </tbody>
   </table>
@@ -324,22 +319,22 @@ aclnnStatus aclnnStridedSlice(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device, obtained by the first-phase API aclnnStridedSliceGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnStridedSliceGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Operator executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -353,20 +348,20 @@ aclnnStatus aclnnStridedSlice(
 - Deterministic computation:
   - aclnnStridedSlice defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -395,7 +390,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // Boilerplate, initialization
+    // Boilerplate. Initialize.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -414,17 +409,17 @@ int CreateAclTensor(
     // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-    // Call aclrtMemcpy to copy host-side data to device-side memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call the aclCreateTensor API to create aclTensor.
     *tensor = aclCreateTensor(
         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
         *deviceAddr);
@@ -433,14 +428,14 @@ int CreateAclTensor(
 
 int main()
 {
-    // 1. (boilerplate) Initialize device/stream. For details, see the acl API documentation.
-    // Set deviceId based on the actual device.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API documentation.
+    // Fill in deviceId according to your actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct inputs and outputs. Custom construction is required based on the API.
+    // 2. Construct the input and output. Customize the construction according to the API.
     std::vector<int64_t> selfShape = {4, 3};
     std::vector<int64_t> outShape = {2, 2};
     void* selfDeviceAddr = nullptr;
@@ -468,7 +463,7 @@ int main()
     // Create the out aclTensor.
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create an aclIntArray.
+    // Create aclIntArray.
     begin = aclCreateIntArray(beginData.data(), 2);
     CHECK_RET(begin != nullptr, return ret);
     end = aclCreateIntArray(endData.data(), 2);
@@ -476,7 +471,7 @@ int main()
     strides = aclCreateIntArray(stridesData.data(), 2);
     CHECK_RET(strides != nullptr, return ret);
 
-    // 3. Call the CANN operator library API. Replace it with the actual API name.
+    // 3. Call the CANN operator library API. Change it to the specific API name.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the first-phase API aclnnStridedSliceGetWorkspaceSize.
@@ -484,7 +479,7 @@ int main()
         self, begin, end, strides, beginMask, endMask, ellipsisMask, newAxisMask, shrinkAxisMask, out, &workspaceSize,
         &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStridedSliceGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Request device memory based on the workspaceSize calculated by the first-phase API.
+    // Allocate device memory according to the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -494,11 +489,11 @@ int main()
     ret = aclnnStridedSlice(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStridedSlice failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (boilerplate) Wait synchronously for the task execution to complete.
+    // 4. (Boilerplate) Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output values and copy the result from the device memory to the host memory. Modify it according to the API definition.
+    // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify it according to the specific API definition.
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(
@@ -509,7 +504,7 @@ int main()
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor. Modify it according to the API definition.
+    // 6. Release aclTensor. Modify it according to the specific API definition.
     aclDestroyTensor(self);
     aclDestroyIntArray(begin);
     aclDestroyIntArray(end);

@@ -1,6 +1,6 @@
 # aclnnTransformBiasRescaleQkv
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:48:25.769Z pushedAt=2026-11-25T07:56:49.874Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:03:41.416Z pushedAt=2026-12-17T06:38:04.368Z nl=2 -->
 
 ## Applicable Products
 
@@ -110,7 +110,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>qkv (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor, which is q<sub>i</sub>, k<sub>i</sub>, and v<sub>i</sub> in the formula.</td>
-      <td>A three-dimensional tensor with shape {B,T,3 * num_heads * dim_per_head}. B is the batch size, T is the sequence length, num_heads is the number of attention heads, and dim_per_head is the dimension for each attention head.</td>
+      <td>A 3D tensor with shape {B,T,3 * num_heads * dim_per_head}. B is the batch size, T is the sequence length, numHeads is the number of heads, and dim_per_head is the dimension of each attention head.</td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>3</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>qkvBias (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor, which is q<sub>bias</sub>, k<sub>bias</sub>, and v<sub>bias</sub> in the formula.</td>
-      <td><ul><li>A one-dimensional tensor with shape {3 * num_heads * dim_per_head}.</li><li>Empty tensors are not supported.</li></ul></td>
+      <td><ul><li>A 1D tensor with shape {3 * num_heads * dim_per_head}.</li><li>Empty tensors are not supported.</li></ul></td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>1</td>
@@ -130,7 +130,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>numHeads (int64_t)</td>
       <td>Input</td>
       <td>Input number of heads.</td>
-      <td>The value is greater than 0, which is num_heads in the shape of qkv and qkvBias.</td>
+      <td>The value is greater than 0, that is, num_heads in the shape of qkv and qkvBias.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -140,7 +140,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>qOut (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor, which is q<sub>o</sub> in the formula.</td>
-      <td>A four-dimensional tensor with shape {B,num_heads,T,dim_per_head}.</td>
+      <td>A 4D tensor with shape {B,num_heads,T,dim_per_head}.</td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>4</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>kOut (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor, which is k<sub>o</sub> in the formula.</td>
-      <td>A four-dimensional tensor with shape {B,num_heads,T,dim_per_head}.</td>
+      <td>A 4D tensor with shape {B,num_heads,T,dim_per_head}.</td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>4</td>
@@ -160,7 +160,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>vOut (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor, which is v<sub>o</sub> in the formula.</td>
-      <td>A four-dimensional tensor with shape {B,num_heads,T,dim_per_head}.</td>
+      <td>A 4D tensor with shape {B,num_heads,T,dim_per_head}.</td>
       <td>BFLOAT16, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>4</td>
@@ -169,7 +169,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be applied on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -202,7 +202,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr>
@@ -216,7 +216,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type and data format of qkv and qkvBias are not in the supported range.</td>
+      <td>The data type and data format of qkv and qkvBias are not within the supported range.</td>
     </tr>
     <tr>
       <td>The data types of qkv and qkvBias are inconsistent.</td>
@@ -230,10 +230,10 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>numHeads is less than or equal to 0.</td>
     </tr>
     <tr>
-      <td>The size of the last dimension of qkv cannot be divided by 3.</td>
+      <td>The size of the last dimension of qkv is not divisible by 3.</td>
     </tr>
     <tr>
-      <td>The size of the last dimension of qkv divided by 3 cannot be divided by numHeads.</td>
+      <td>The size of the last dimension of qkv divided by 3 is not divisible by numHeads.</td>
     </tr>
     <tr>
       <td>The number of elements in qkvBias is not equal to 3 * numHeads * dim_per_head.</td>
@@ -259,12 +259,12 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address applied on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size applied on the Device side, obtained by the first-phase API aclnnTransformBiasRescaleQkvGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnTransformBiasRescaleQkvGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -289,8 +289,9 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
   - aclnnTransformBiasRescaleQkv defaults to a deterministic implementation.
 
 - The data types of the input qkv and qkvBias must be consistent with those of the output qOut, kOut, and vOut.
-- If the input is NaN, the output is also NaN. If the input is Inf, the output is also Inf.
-- If the input is -Inf, the output is also -Inf.
+- If the input value is NaN, the output is also NaN.
+- If the input value is Inf, the output is also Inf.
+- If the input value is -Inf, the output is also -Inf.
 - The shape of qkv must be three-dimensional {B, T, 3 \* numHeads \* dim_per_head}. The size of the last dimension must be divisible by 3, and after division by 3 it must be divisible by numHeads. The shape of qkvBias must be one-dimensional {3 \* numHeads \* dim_per_head}.
 - The value of numHeads must be greater than 0.
 
@@ -401,8 +402,8 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main()
 {
-    // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-    // Fill in deviceId according to your actual device.
+    // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API reference.
+    // Fill in deviceId based on the actual device.
     int32_t deviceId = 0;
     bool initialized = false;
     bool deviceSet = false;
@@ -418,7 +419,7 @@ int main()
     auto ret = Init(deviceId, stream, initialized, deviceSet);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output. Customize the construction according to the API.
+    // 2. Construct the input and output. Customize the construction based on the API.
     // qkv
     int64_t B = 3;
     int64_t T = 4;
@@ -464,7 +465,7 @@ int main()
 
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Modify it to the specific API name.
+    // 3. Call the CANN operator library API. Change it to the specific API name.
     uint64_t workspaceSize = 16 * 1024 * 1024;
     aclOpExecutor* executor;
 
@@ -480,7 +481,7 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransformBiasRescaleQkvGetWorkspaceSize failed. ERROR: %d\n", ret);
               return ret);
 
-    // Allocate device memory according to the workspaceSize computed by the first-phase API.
+    // Allocate device memory based on the workspaceSize computed by the first-phase API.
     DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
     if (workspaceSize > static_cast<uint64_t>(0)) {
         void* rawWorkspaceAddr = nullptr;
@@ -493,11 +494,11 @@ int main()
     ret = aclnnTransformBiasRescaleQkv(workspaceAddr.get(), workspaceSize, executor, stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransformBiasRescaleQkv failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (Boilerplate) Synchronize and wait for the task execution to finish.
+    // 4. (Boilerplate) Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value and copy the result from the device memory to the host side. Modify it according to the API definition.
+    // 5. Obtain the output value and copy the result from device memory to host memory. Modify it based on the specific API definition.
     LOG_PRINT("q output=====");
     PrintOutResult(outShape, outQDeviceAddr);
 

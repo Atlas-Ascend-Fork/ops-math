@@ -1,6 +1,6 @@
 # aclnnTransMatmulWeight
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:43:34.604Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:16:35.019Z pushedAt=2026-12-17T06:38:03.142Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,13 @@
 
 ## Function
 
-It must be used together with the [aclnnCalculateMatmulWeightSize](./aclnnCalculateMatmulWeightSize.md) and [aclnnCalculateMatmulWeightSizeV2](./aclnnCalculateMatmulWeightSizeV2.md) APIs to create a weight tensor that is performance-friendly for the Matmul operator computation. FLOAT16, BFLOAT16, and Int8 data types are supported.
+It must be used together with the [aclnnCalculateMatmulWeightSize](./aclnnCalculateMatmulWeightSize_en.md) and [aclnnCalculateMatmulWeightSizeV2](./aclnnCalculateMatmulWeightSizeV2_en.md) APIs to create a weight tensor that is performance-friendly for the Matmul operator computation. FLOAT16, BFLOAT16, and INT8 data types are supported.
 
-## Function Prototype
+When converting to FRACTAL_NZ: the view shape keeps the input ND logical shape, and the storage format/shape is updated to NZ. The layout is the same as the ND-to-NZ general formula of [aclnnNpuFormatCast](../../npu_format_cast/docs/aclnnNpuFormatCast_en.md) (`[..., ceil(N/C0), ceil(M/16), 16, C0]`, `NZ[..., n1, m1, m0, n0] = ND[..., 16*m1+m0, C0*n1+n0]`). C0 is 16 for FLOAT16/BFLOAT16 and 32 for INT8. The capacity must be allocated together with the weight size calculation API. Valid elements are validated according to the general formula or checked by NZ-to-ND round-trip conversion. The padding area is not included in the determination.
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must call the "aclnnTransMatmulWeightGetWorkspaceSize" API first to obtain the workspace size required for the computation and the executor containing the operator computation process, and then call the "aclnnTransMatmulWeight" API to perform the computation.
+## Prototype
+
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnTransMatmulWeightGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call the "aclnnTransMatmulWeight" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnTransMatmulWeightGetWorkspaceSize(
@@ -74,8 +76,8 @@ aclnnStatus aclnnTransMatmulWeight(
     <tr>
       <td>mmWeightRef</td>
       <td>Input</td>
-      <td>Indicates the weight tensor of a Matmul to be processed.</td>
-      <td>After this API, the tensor is refreshed as the preprocessed Matmul weight tensor, and the format is converted to ND or a private format based on affinity.</td>
+      <td>Indicates a Matmul weight tensor to be processed.</td>
+      <td>After this API, it is refreshed into the preprocessed Matmul weight tensor. The format is converted to ND or a private format according to affinity.</td>
       <td>FLOAT16, BFLOAT16, INT8</td>
       <td>ND</td>
       <td>2-6</td>
@@ -84,7 +86,7 @@ aclnnStatus aclnnTransMatmulWeight(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -93,7 +95,7 @@ aclnnStatus aclnnTransMatmulWeight(
     </tr>
     <tr>
       <td>executor</td>
-      <td>Output parameter</td>
+      <td>Output</td>
       <td>Returns the op executor, which contains the operator computation process.</td>
       <td>-</td>
       <td>-</td>
@@ -124,8 +126,8 @@ aclnnStatus aclnnTransMatmulWeight(
   </colgroup>
   <thead>
     <tr>
-      <th>Return value</th>
-      <th>Error code</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
@@ -135,18 +137,15 @@ aclnnStatus aclnnTransMatmulWeight(
       <td>The input is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
-      <td>The dimensions of the input tensor shape do not meet requirements.</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
+      <td>The dimension of the input tensor shape does not meet the requirements.</td>
     </tr>
     <tr>
-      <td>The Format of the input tensor does not meet requirements.</td>
+      <td>The format of the input tensor does not meet the requirements.</td>
     </tr>
     <tr>
-      <td>The Dtype of the input tensor does not meet requirements.</td>
-    </tr>
-    <tr>
-      <td>Empty tensor input is not supported.</td>
+      <td>The dtype of the input tensor does not meet the requirements.</td>
     </tr>
   </tbody>
   </table>
@@ -169,22 +168,22 @@ aclnnStatus aclnnTransMatmulWeight(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>The workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnTransMatmulWeightGetWorkspaceSize.</td>
+      <td>The workspace size requested on the Device side, obtained by the first-phase API aclnnTransMatmulWeightGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for task execution.</td>
+      <td>The stream that executes the task.</td>
     </tr>
   </tbody>
   </table>
@@ -200,9 +199,9 @@ aclnnStatus aclnnTransMatmulWeight(
 
 - Does not support cache capability.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -233,7 +232,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
   return shapeSize;
 }
 
-// Convert the uint16_t representation of FP16 to the float representation
+// Convert the uint16_t representation of FP16 to a float representation.
 float Fp16ToFloat(uint16_t h) {
   int s = (h >> 15) & 0x1;              // sign
   int e = (h >> 10) & 0x1F;             // exponent
@@ -258,7 +257,7 @@ float Fp16ToFloat(uint16_t h) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -272,10 +271,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device memory.
+  // Call aclrtMemcpy to copy the host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -285,7 +284,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -301,10 +300,10 @@ int CreateAclTensorWeight(const std::vector<T>& hostData, const std::vector<int6
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCalculateMatmulWeightSize failed. ERROR: %d\n", ret); return ret);
   size *= sizeof(T);
 
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory.
   ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device memory.
+  // Call aclrtMemcpy to copy the host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -317,21 +316,21 @@ int CreateAclTensorWeight(const std::vector<T>& hostData, const std::vector<int6
   std::vector<int64_t> storageShape;
   storageShape.push_back(GetShapeSize(shape));
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             storageShape.data(), storageShape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on your actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the inputs and outputs, customizing the construction as required by the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {16, 32};
   std::vector<int64_t> mat2Shape = {32, 16};
   std::vector<int64_t> outShape = {16, 16};
@@ -354,7 +353,7 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT16, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API, and replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   int8_t cubeMathType = 1;
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
@@ -362,54 +361,54 @@ int main() {
   ret = aclnnTransMatmulWeightGetWorkspaceSize(mat2, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransMatmulWeightGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
 
-  // Call the second-phase API of aclnnTransMatmulWeight
+  // Call the aclnnTransMatmulWeight second-phase API.
   ret = aclnnTransMatmulWeight(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransMatmulWeight failed. ERROR: %d\n", ret); return ret);
 
-  // Call the first-phase API of aclnnMm
+  // Call the aclnnMm first-phase API.
   uint64_t workspaceSizeMm = 0;
   ret = aclnnMmGetWorkspaceSize(self, mat2, out, cubeMathType, &workspaceSizeMm, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMmGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddrMm = nullptr;
   if (workspaceSizeMm > 0) {
     ret = aclrtMalloc(&workspaceAddrMm, workspaceSizeMm, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnMm
+  // Call the aclnnMm second-phase API.
   ret = aclnnMm(workspaceAddrMm, workspaceSizeMm, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMm failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task execution to complete
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the device side to the host side. The code needs to be modified based on the specific API definition
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<uint16_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
-  // fp16 data cannot be directly printed in C. Read the data as uint16 and manually convert the binary value to fp16 in float representation
+  // In C, FP16 data cannot be printed directly. Read it as uint16 and convert it to FP16 in float representation through binary conversion.
   for (int64_t i = 0; i < size; i++) {
     float fp16Float = Fp16ToFloat(resultData[i]);
     LOG_PRINT("result[%ld] is: %f\n", i, fp16Float);
   }
 
-  // 6. Release aclTensor and aclScalar. The code needs to be modified based on the specific API definition
+  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(mat2);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. The code needs to be modified based on the specific API definition
+  // 7. Release device resources. Modify it according to the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(mat2DeviceAddr);
   aclrtFree(outDeviceAddr);

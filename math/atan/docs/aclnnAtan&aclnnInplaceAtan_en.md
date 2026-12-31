@@ -1,26 +1,26 @@
 # aclnnAtan&aclnnInplaceAtan
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:26:06.632Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:07:36.550Z pushedAt=2026-12-17T06:38:03.759Z nl=2 -->
 
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: supported
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: supported
+- <term>Atlas A3 products</term>: Supported
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: supported
+- <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: not supported
+- <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: supported
+- <term>Atlas inference products</term>: Supported
 <!-- end id5 -->
 <!-- npu="910" id6 -->
-- <term>Atlas training products</term>: supported
+- <term>Atlas training products</term>: Supported
 <!-- end id6 -->
 
 ## Function
@@ -33,12 +33,12 @@
   out_{i}=tan^{-1}(input_{i})
   $$
 
-## Function Prototype
+## Prototype
 
 - aclnnAtan and aclnnInplaceAtan implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnAtan: Create a new output tensor object to store the computation result.
   - aclnnInplaceAtan: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnAtanGetWorkspaceSize" or "aclnnInplaceAtanGetWorkspaceSize" first to obtain the input parameters and calculate the required workspace size based on the computation flow. Then call "aclnnAtan" or "aclnnInplaceAtan" to perform the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnAtanGetWorkspaceSize" or "aclnnInplaceAtanGetWorkspaceSize" first to obtain the input parameters and compute the required workspace size based on the computation process. Then call "aclnnAtan" or "aclnnInplaceAtan" to execute the computation.
 
 ```cpp
 aclnnStatus aclnnAtanGetWorkspaceSize(
@@ -101,26 +101,26 @@ aclnnStatus aclnnInplaceAtan(
       <td>input (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>When the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, the tensor is converted to FLOAT32 for computation, and the output type is FLOAT32.<br>The dimension of a non-contiguous tensor does not exceed 8.</td>
+      <td>When the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, it is converted to FLOAT32 for computation, and the output is of FLOAT32 type.<br>The dimension of a non-contiguous tensor is not greater than 8.</td>
       <td>INT8, INT16, INT32, INT64, UINT8, BOOL, FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
-      <td>Must be the same as that of out.</td>
+      <td>Must be consistent with out</td>
       <td>√</td>
     </tr>
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>The dimension of a non-contiguous tensor must not be greater than 8.</td>
+      <td>The dimension of a non-contiguous tensor is not greater than 8.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
-      <td>Must be the same as input</td>
+      <td>Must be consistent with input</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -140,15 +140,15 @@ aclnnStatus aclnnInplaceAtan(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
   <!-- npu="950" id8 -->
-  - <term>Ascend 950PR&950DT products</term>: Does not support the DOUBLE data type.
+  - <term>Ascend 950PR&950DT products</term>: DOUBLE data type is not supported.
   <!-- end id8 -->
 
 - **Return value**:
 
-  aclnnStatus: Return status, see [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -167,18 +167,18 @@ aclnnStatus aclnnInplaceAtan(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input or out parameter is a null pointer.</td>
+      <td>The passed input or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type of input or out is not supported.</td>
+      <td>The data type of input or out is not in the supported range.</td>
     </tr>
     <tr>
       <td>The shapes of input and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of input or out is greater than 8.</td>
+      <td>The dimension of input or out is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -202,29 +202,29 @@ aclnnStatus aclnnInplaceAtan(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnAtanGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnAtanGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op. It contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the execution task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## aclnnInplaceAtanGetWorkspaceSize
 
@@ -246,17 +246,17 @@ aclnnStatus aclnnInplaceAtan(
       <th>Input/Output</th>
       <th>Description</th>
       <th>Instruction</th>
-      <th>data type</th>
-      <th>data format</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
       <th>Dimension (shape)</th>
-      <th>non-contiguous tensor</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>inputRef(aclTensor*)</td>
+      <td>inputRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>Input and output tensors.</td>
-      <td>The dimension of a non-contiguous tensor must not exceed 8.</td>
+      <td>Input and output tensor.</td>
+      <td>The dimension of a non-contiguous tensor is not greater than 8.</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -265,7 +265,7 @@ aclnnStatus aclnnInplaceAtan(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -275,7 +275,7 @@ aclnnStatus aclnnInplaceAtan(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -286,15 +286,15 @@ aclnnStatus aclnnInplaceAtan(
   </table>
 
   <!-- npu="910,310p" id9 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id9 -->
   <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT products</term>: Does not support the DOUBLE data type.
+  - <term>Ascend 950PR&950DT products</term>: DOUBLE data type is not supported.
   <!-- end id10 -->
 
 - **Return value**:
 
-  aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -313,15 +313,15 @@ aclnnStatus aclnnInplaceAtan(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>inputRef is a null pointer.</td>
+      <td>The passed inputRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type of inputRef is not within the supported range.</td>
+      <td>The data type of inputRef is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The dimensions of inputRef exceed 8.</td>
+      <td>The dimension of inputRef is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -345,22 +345,22 @@ aclnnStatus aclnnInplaceAtan(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace memory size requested on the Device side, obtained by the first-phase API aclnnInplaceAtanGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceAtanGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the operator, containing the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the execution task.</td>
     </tr>
   </tbody>
   </table>
@@ -374,9 +374,9 @@ aclnnStatus aclnnInplaceAtan(
 - Deterministic computation:
   - aclnnAtan&aclnnInplaceAtan defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <iostream>
@@ -405,7 +405,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -419,15 +419,15 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
@@ -440,15 +440,15 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as needed.
+  // Handle check as needed.
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -464,43 +464,43 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_DOUBLE, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. aclnnAtan API call example
+  // 3. aclnnAtan API call example.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnAtan
+  // Call the first-phase API of aclnnAtan.
   ret = aclnnAtanGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAtanGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnAtan
+  // Call the second-phase API of aclnnAtan.
   ret = aclnnAtan(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAtan failed. ERROR: %d\n", ret); return ret);
 
-  // 4. aclnnInplaceAtan API call example
+  // 4. aclnnInplaceAtan API call example.
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
-  // Call the first-phase API of aclnnInplaceAtan
+  // Call the first-phase API of aclnnInplaceAtan.
   ret = aclnnInplaceAtanGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAtanGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnInplaceAtan
+  // Call the second-phase API of aclnnInplaceAtan.
   ret = aclnnInplaceAtan(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAtan failed. ERROR: %d\n", ret); return ret);
 
-  // 5. (Boilerplate) Synchronously wait for the task to complete
+  // 5. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to the host memory. Modify the code based on the definition of the specific API.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<double> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -510,11 +510,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %lf\n", i, resultData[i]);
   }
 
-  // 7. Release aclTensor. Modify it based on the specific API definition.
+  // 7. Release the aclTensor. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 8. Release device resources. Modify it based on the specific API definition.
+  // 8. Release device resources. Modify based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

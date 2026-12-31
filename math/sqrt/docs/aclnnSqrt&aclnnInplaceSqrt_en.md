@@ -1,6 +1,6 @@
 # aclnnSqrt&aclnnInplaceSqrt
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:17:30.186Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:58:52.086Z pushedAt=2026-12-17T06:38:04.318Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Computes the non-negative square root. Returns NaN for negative inputs.
+- Description: Computes the square root of a non-negative number. Returns NaN for a negative number.
 
 - Formula:
 
@@ -36,27 +36,27 @@ NaN, &  self\lt 0
 \end{cases}
 $$
 
-## Function Prototype
+## Prototype
 
 - aclnnSqrt and aclnnInplaceSqrt implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnSqrt: Create a new output tensor object to store the computation result.
   - aclnnInplaceSqrt: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
 
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnSqrtGetWorkspaceSize" or "aclnnInplaceSqrtGetWorkspaceSize" first to obtain input parameters and calculate the required workspace size based on the computation process, and then call "aclnnSqrt" or "aclnnInplaceSqrt" to perform the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnSqrtGetWorkspaceSize" or "aclnnInplaceSqrtGetWorkspaceSize" to obtain the input parameters and compute the required workspace size according to the computation process. Then call "aclnnSqrt" or "aclnnInplaceSqrt" to execute the computation.
 
 ```cpp
 aclnnStatus aclnnSqrtGetWorkspaceSize(
     const aclTensor* self,
     aclTensor*       out,
     uint64_t*        workspaceSize,
-    aclOpExecutor**  opExecutor)
+    aclOpExecutor**  executor)
 ```
 
 ```cpp
 aclnnStatus aclnnSqrt(
     void*          workspace,
     uint64_t       workspaceSize,
-    aclOpExecutor* opExecutor,
+    aclOpExecutor* executor,
     aclrtStream    stream)
 ```
 
@@ -91,59 +91,60 @@ aclnnStatus aclnnInplaceSqrt(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">data type</th>
-      <th class="tg-0pky">data format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">non-contiguous tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Input tensor, self in the formula.</td>
-      <td class="tg-0pky">shape must be the same as that of out.</td>
-      <td class="tg-0pky">COMPLEX64, COMPLEX128, FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>Input tensor, which is self in the formula.</td>
+      <td>The shape must be consistent with out.</td>
+      <td>COMPLEX64, COMPLEX128, FLOAT, FLOAT16, BFLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">out (aclTensor*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Output tensor, out in the formula.</td>
-      <td class="tg-0pky">        <ul>
-          <li>If the input is complex, the output must be complex.</li>
-          <li>The shape must be the same as that of self.</li>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor, which is out in the formula.</td>
+      <td>
+        <ul>
+          <li>When the input is a complex number, the output must be a complex number.</li>
+          <li>The shape must be consistent with self.</li>
         </ul>
       </td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be requested on the Device side.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">opExecutor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor containing the operator computation process.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -172,12 +173,12 @@ aclnnStatus aclnnInplaceSqrt(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self or out is a null pointer.</td>
+      <td>The passed-in self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type, data format, or dimensions of self and out are not within the supported range.</td>
+      <td>The data type, data format, or dimension of self and out is not within the supported range.</td>
     </tr>
     <tr>
       <td>The shapes of self and out do not match.</td>
@@ -204,22 +205,22 @@ aclnnStatus aclnnInplaceSqrt(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Memory address of the workspace requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory allocated on the Device, obtained by the first-phase API aclnnSqrtGetWorkspaceSize.</td>
+      <td>Size of the workspace requested on the Device side, obtained by the first-phase API aclnnSqrtGetWorkspaceSize.</td>
     </tr>
     <tr>
-      <td>opExecutor</td>
+      <td>executor</td>
       <td>Input</td>
-      <td>op executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the execution task.</td>
     </tr>
   </tbody>
   </table>
@@ -244,55 +245,55 @@ aclnnStatus aclnnInplaceSqrt(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Dimensions(shape)</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self(aclTensor*)</td>
-      <td class="tg-0pky">Input/Output</td>
-      <td class="tg-0pky">Input/output tensor, self/out in the formula.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input/Output</td>
+      <td>Input/output tensor, which is self/out in the formula.</td>
+      <td>-</td>
+      <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be allocated on the device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor containing the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910" id8 -->
-  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
   <!-- end id8 -->
 
 - **Return value**
 
-  aclnnStatus, return status code. For details, see [aclnn return codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -311,12 +312,12 @@ aclnnStatus aclnnInplaceSqrt(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef is a null pointer.</td>
+      <td>The passed-in selfRef is a null pointer.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>The data type of selfRef is out of the supported range.</td>
+      <td>The data type of selfRef is not within the supported range.</td>
     </tr>
   </tbody>
   </table>
@@ -340,22 +341,22 @@ aclnnStatus aclnnInplaceSqrt(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace allocated on the Device.</td>
+      <td>Memory address of the workspace requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by calling the first-phase API aclnnInplaceSqrtGetWorkspaceSize.</td>
+      <td>Size of the workspace requested on the Device side, obtained by the first-phase API aclnnInplaceSqrtGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute tasks.</td>
+      <td>Stream that specifies the execution task.</td>
     </tr>
   </tbody>
   </table>
@@ -369,9 +370,9 @@ aclnnStatus aclnnInplaceSqrt(
 - Deterministic computation:
   - aclnnSqrt&aclnnInplaceSqrt default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <iostream>
@@ -397,7 +398,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
   return shapeSize;
 }
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -411,30 +412,30 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to request Device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy the host-side data to the Device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Customize the construction as required by the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> outShape = {2, 2};
   void* selfDeviceAddr = nullptr;
@@ -449,44 +450,44 @@ int main() {
   // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 3. Call the CANN operator library API. Replace it with the actual API name.
-  // aclnnSqrt API call example
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
+  // aclnnSqrt API call example.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnSqrt.
+  // Call the aclnnSqrt first-phase API.
   ret = aclnnSqrtGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSqrtGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Request Device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnSqrt.
+  // Call the aclnnSqrt second-phase API.
   ret = aclnnSqrt(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSqrt failed. ERROR: %d\n", ret); return ret);
 
-  // aclnnInplaceSqrt API call example
+  // aclnnInplaceSqrt API call example.
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
-  // Call the first-phase API of aclnnInplaceSqrt.
+  // Call the aclnnInplaceSqrt first-phase API.
   ret = aclnnInplaceSqrtGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceSqrtGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Request Device memory based on the workspaceSize calculated by the first-phase API.
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnInplaceSqrt.
+  // Call the aclnnInplaceSqrt second-phase API.
   ret = aclnnInplaceSqrt(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceSqrt failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Wait synchronously for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output values and copy the results from device memory to the host side. Modify the code based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the Device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -504,11 +505,11 @@ int main() {
     LOG_PRINT("aclnnInplaceSqrt result[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar, and modify according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources, and modify according to the specific API definition.
+  // 7. Release Device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

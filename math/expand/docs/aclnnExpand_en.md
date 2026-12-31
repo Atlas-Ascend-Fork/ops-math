@@ -1,6 +1,6 @@
 # aclnnExpand
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:44:31.792Z pushedAt=2026-11-25T07:56:49.827Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:19:31.316Z pushedAt=2026-12-17T06:38:03.894Z nl=2 -->
 
 ## Applicable Products
 
@@ -30,6 +30,7 @@
 - Formula:
 
 The element mapping between the expanded tensor Y and the original tensor X is as follows:
+
 $$
 Y_{i_1,\dots,i_k,\dots,i_n}
 =
@@ -89,7 +90,7 @@ aclnnStatus aclnnExpand(
       <tr>
         <td>self</td>
         <td>Input</td>
-        <td>Target tensor to be broadcast, which is self in the formula.</td>
+        <td>The input tensor to be broadcast, that is, X in the formula.</td>
         <td>The shape and size satisfy the broadcast relationship.</td>
         <td>FLOAT16, FLOAT, UINT8, INT8, INT32, INT64, BOOL, BF16.</td>
         <td>ND</td>
@@ -99,7 +100,7 @@ aclnnStatus aclnnExpand(
       <tr>
         <td>size</td>
         <td>Input</td>
-        <td>Size specified during broadcast.</td>
+        <td>The size specified during broadcast.</td>
         <td>-</td>
         <td>INT</td>
         <td>-</td>
@@ -109,8 +110,8 @@ aclnnStatus aclnnExpand(
       <tr>
         <td>out</td>
         <td>Output</td>
-        <td>Tensor after broadcast.</td>
-        <td>The shape must satisfy the deduction result of the shape of self according to size.</td>
+        <td>The resulting tensor after broadcast.</td>
+        <td>The shape needs to satisfy the result deduced from the shape of self and size.</td>
         <td>Consistent with self</td>
         <td>ND</td>
         <td>-</td>
@@ -119,7 +120,7 @@ aclnnStatus aclnnExpand(
       <tr>
         <td>workspaceSize</td>
         <td>Output</td>
-        <td>Returns the workspace size to be applied for on the Device side.</td>
+        <td>Returns the workspace size to be allocated on the Device.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -129,7 +130,7 @@ aclnnStatus aclnnExpand(
       <tr>
         <td>executor</td>
         <td>Output</td>
-        <td>Returns the op executor, which contains the operator computation process.</td>
+        <td>Returns the op executor, which contains the operator computation flow.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -138,9 +139,9 @@ aclnnStatus aclnnExpand(
       </tr>
     </tbody></table>
 
-  <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term>, <term>Atlas inference products</term>: the data type BFLOAT16 is not supported.
-  <!-- end id7 -->
+    <!-- npu="910,310p" id7 -->
+    - <term>Atlas training products</term>, <term>Atlas inference products</term>: The data type does not support BF16.
+    <!-- end id7 -->
 
 - **Return Value**
 
@@ -163,18 +164,18 @@ aclnnStatus aclnnExpand(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed self, size, and out are null pointers.</td>
+      <td>The passed self, size, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type or data format of self or out is not within the supported range.</td>
+      <td>The data type or data format of self or out is not in the supported range.</td>
     </tr>
     <tr>
       <td>The data type of self is inconsistent with that of out.</td>
     </tr>
     <tr>
-      <td>The shape of self or out does not match size.<ul><li>The number of size is less than the dimNum of self.</li><li>Any dimension of self is not equal to the corresponding dimension after size offset, and any dimension of self is not equal to 1 (the offset is the difference between size and the dimNum of self).</li><li>The shape of output is not equal to the expected shape (size).</li></ul></td>
+      <td>The shape and size of self or out do not match.<ul><li>The number of size is less than the dimNum of self</li><li>Any dimension of self is not equal to the corresponding dimension after size offset, and any dimension of self is not equal to 1 (the offset is the difference between size and the dimNum of self)</li><li>The shape of output is not equal to the expected shape (size)</li></ul></td>
     </tr>
     <tr>
       <td>The maximum dimension of self exceeds 8.</td>
@@ -201,22 +202,22 @@ aclnnStatus aclnnExpand(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address applied for on the Device side.</td>
+      <td>The workspace memory address allocated on the Device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnExpandGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device, obtained by the first-phase API aclnnExpandGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation process.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream that specifies the task to be executed.</td>
+      <td>The Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -274,10 +275,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate memory on the device.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to the device-side memory.
+  // Call aclrtMemcpy to copy data from the host to the memory on the device.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -287,7 +288,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -301,7 +302,7 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is needed based on the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -336,11 +337,11 @@ int main() {
   ret = aclnnExpand(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnExpand failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronously wait for the task execution to finish.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it according to the specific API definition.
+  // 5. Obtain the output value. Copy the result on the device memory to the host. Modify it according to the specific API definition.
   auto resultSize = GetShapeSize(outShape);
   std::vector<float> resultData(resultSize, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),

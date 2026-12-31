@@ -1,6 +1,6 @@
 # aclnnPowTensorScalar&aclnnInplacePowTensorScalar
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:13:13.423Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:41:17.936Z pushedAt=2026-12-17T06:38:04.128Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,15 +25,15 @@
 
 ## Function
 
-- Description: Each element of exponent is used as the exponent for the corresponding element of input to perform the power calculation.
+- Description: Computes the power of the corresponding element of input with exponent as the exponent.
 
 - Formula:
 
   $$
-  out_i = self_i^{exponent_i}
+  out_i = self_i^{exponent}
   $$
 
-## Function Prototype
+## Prototype
 
 aclnnPowTensorScalar and aclnnInplacePowTensorScalar implement the same function. The differences are as follows:
 
@@ -41,9 +41,9 @@ aclnnPowTensorScalar and aclnnInplacePowTensorScalar implement the same function
 
 - aclnnInplacePowTensorScalar: Does not require creating a new output tensor object. The computation result is stored directly in the memory of the input tensor.
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnPowTensorScalarGetWorkspaceSize" or "aclnnInplacePowTensorScalarGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call "aclnnPowTensorScalar" or "aclnnInplacePowTensorScalar" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnPowTensorScalarGetWorkspaceSize" or "aclnnInplacePowTensorScalarGetWorkspaceSize" to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call "aclnnPowTensorScalar" or "aclnnInplacePowTensorScalar" to execute the computation.
 
-```Cpp
+```cpp
 aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(
   const aclTensor*  self,
   const aclScalar*  exponent,
@@ -52,7 +52,7 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnPowTensorScalar(
   void*                workspace,
   uint64_t             workspaceSize,
@@ -60,7 +60,7 @@ aclnnStatus aclnnPowTensorScalar(
   const aclrtStream    stream)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplacePowTensorScalarGetWorkspaceSize(
   const aclTensor*  self,
   const aclScalar*  exponent,
@@ -68,7 +68,7 @@ aclnnStatus aclnnInplacePowTensorScalarGetWorkspaceSize(
   aclOpExecutor**   executor)
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnInplacePowTensorScalar(
   void*                workspace,
   uint64_t             workspaceSize,
@@ -98,7 +98,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -106,7 +106,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input self in the formula.</td>
-      <td>The data type must be convertible to the derived data type of exponent.</td>
+      <td>The data type must be a data type that can be converted after deduction with the data type of exponent.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, BOOL, UINT8, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>exponent (aclScalar*)</td>
       <td>Input</td>
       <td>Input exponent in the formula.</td>
-      <td>The data type and the data type of self cannot be BOOL at the same time.<br>If the derived data type of self and exponent is an integer type, exponent must be greater than or equal to 0.<br>The value of exponent must be within the value range of the derived data type of self and exponent. (See <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>)</td>
+      <td>The data type cannot be BOOL at the same time as the data type of self.<br>When the deduced data type of self and exponent is integer, exponent must be greater than or equal to 0.<br>The value of exponent must be within the value range of the deduced data type of self and exponent. (See <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>.)</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, BOOL, UINT8, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -126,16 +126,16 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>out (const aclTensor*)</td>
       <td>Output</td>
       <td>Output out in the formula.</td>
-      <td>The shape must be the same as that of self, and the data type must be convertible from the data type derived from the data types of self and exponent.</td>
+      <td>The shape must be consistent with self. The data type must be a data type that can be converted after deduction of the data type of self and the data type of exponent.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT16, INT32, INT64, INT8, UINT8, COMPLEX64, COMPLEX128, BFLOAT16, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>0-8</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device side.</td>
+      <td>Returns the workspace size that needs to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -161,7 +161,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **Return Value**
 
-  aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -172,7 +172,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -180,27 +180,27 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, exponent, or out is a null pointer.</td>
+      <td>The passed-in self, exponent, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data types of self, exponent, and out are not within the supported range.</td>
+      <td>The data type of self, exponent, or out is not within the supported range.</td>
     </tr>
     <tr>
       <td>The shape of self is greater than 8 dimensions.</td>
     </tr>
     <tr>
-      <td>self and exponent do not satisfy the data type deduction rules.</td>
+      <td>self and exponent cannot meet the data type deduction rules.</td>
     </tr>
     <tr>
-      <td>The derived data type cannot be converted to the type of out.</td>
+      <td>The deduced data type cannot be converted to the type of out.</td>
     </tr>
     <tr>
-      <td>The shapes of self and out are inconsistent.</td>
+      <td>The shape of self and out is inconsistent.</td>
     </tr>
     <tr>
-      <td>The value of exponent is out of the supported range.</td>
+      <td>The value of exponent is not within the supported range.</td>
     </tr>
   </tbody>
   </table>
@@ -224,29 +224,29 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by calling the first-phase API aclnnPowTensorScalarGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnPowTensorScalarGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, including the operator computation process.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute the task.</td>
+      <td>Stream specifying the execution task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return Value**
 
-  aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## aclnnInplacePowTensorScalarGetWorkspaceSize
 
@@ -270,7 +270,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
         <th>Instruction</th>
         <th>Data Type</th>
         <th>Data Format</th>
-        <th>Dimensions (shape)</th>
+        <th>Dimension (shape)</th>
         <th>Non-contiguous Tensor</th>
       </tr></thead>
     <tbody>
@@ -278,7 +278,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
         <td>self (const aclTensor*)</td>
         <td>Input/Output</td>
         <td>Input self/out in the formula.</td>
-        <td>None.</td>
+        <td>None</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT8, UINT8, COMPLEX64, COMPLEX128, INT16, BFLOAT16</td>
         <td>ND</td>
         <td>0-8</td>
@@ -288,7 +288,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
         <td>exponent (aclScalar*)</td>
         <td>Input</td>
         <td>Input exponent in the formula.</td>
-        <td>When the derived data types of self and exponent are integer, exponent must be greater than or equal to 0.<br>The value of exponent must be within the value range of the derived data types of self and exponent. (See <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>)</td>
+        <td>When the deduced data type of self and exponent is integer, exponent must be greater than or equal to 0.<br>The value of exponent must be within the value range of the deduced data type of self and exponent. (See <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">Deduction Relationship</a>.)</td>
         <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT8, UINT8, COMPLEX64, COMPLEX128, INT16, BFLOAT16</td>
         <td>-</td>
         <td>-</td>
@@ -297,7 +297,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <tr>
         <td>workspaceSize (uint64_t*)</td>
         <td>Output</td>
-        <td>Returns the size of the workspace to be requested on the Device side.</td>
+        <td>Returns the workspace size that needs to be requested on the Device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -307,7 +307,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <tr>
         <td>executor (aclOpExecutor**)</td>
         <td>Output</td>
-        <td>Returns the op executor, which contains the operator computation flow.</td>
+        <td>Returns the op executor, which includes the operator computation process.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -319,7 +319,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **Return Value**
 
-  aclnnStatus. For details about the return status code, see [aclnn Error Code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -330,7 +330,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -338,21 +338,21 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self or exponent is a null pointer.</td>
+      <td>The passed-in self or exponent is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types of self and exponent are not within the supported range.</td>
+      <td>The data type of self or exponent is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shape of self has more than 8 dimensions.</td>
+      <td>The shape of self is greater than 8 dimensions.</td>
     </tr>
     <tr>
-      <td>self and exponent do not meet the data type derivation rules.</td>
+      <td>self and exponent cannot meet the data type deduction rules.</td>
     </tr>
     <tr>
-      <td>The derived data type cannot be converted to the type of self.</td>
+      <td>The deduced data type cannot be converted to the type of self.</td>
     </tr>
     <tr>
       <td>The value of exponent is not within the supported range.</td>
@@ -379,29 +379,29 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Address of the workspace memory requested on the Device.</td>
+        <td>Workspace memory address requested on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Workspace size requested on the Device, obtained by the first-phase API aclnnInplacePowTensorScalarGetWorkspaceSize.</td>
+        <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnInplacePowTensorScalarGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>op executor that contains the operator computation process.</td>
+        <td>Op executor, which includes the operator computation process.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing tasks.</td>
+        <td>Stream specifying the execution task.</td>
       </tr>
     </tbody>
     </table>
 
 - **Return Value**
 
-  aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -409,25 +409,25 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
   | shape  | exponent_value|
   |----|----|
-  |<=100,000 (one hundred thousand) |-200,000,000~200,000,000 (two hundred million)|
-  |<=1,000,000 (one million) |-20,000,000~20,000,000 (twenty million)|
-  |<=10,000,000 (ten million) |-2,000,000~2,000,000 (two million)|
-  |<=100,000,000 (one hundred million) |-200,000~200,000 (two hundred thousand)|
-  |<=1,000,000,000 (one billion) |-20,000~20,000 (twenty thousand)|
+  |<=100,000 (one hundred thousand) |-200000000-200000000 (two hundred million)|
+  |<=1,000,000 (one million) |-20000000-20000000 (twenty million)|
+  |<=10,000,000 (ten million) |-2000000-2000000 (two million)|
+  |<=100,000,000 (one hundred million) |-200000-200000 (two hundred thousand)|
+  |<=1,000,000,000 (one billion) |-20000-20000 (twenty thousand)|
 
 - Deterministic computation: aclnnPowTensorScalar&aclnnInplacePowTensorScalar default to a deterministic implementation.
 
 <!-- npu="910,310p" id8 -->
-- <term>Atlas training products</term>, <term>Atlas inference products</term>: In this scenario, if the calculated result exceeds the value range of the specified data type, the boundary value of that data type is returned as the result.
+- <term>Atlas training products</term>, <term>Atlas inference products</term>: In this use case, if the computation result exceeds the value range of the specified data type, the boundary value of that data type is returned as the result.
 <!-- end id8 -->
 
 - When exponent = 2, the square operator is called. If the input self is of int8 type, precision is guaranteed only when the result falls within the range of (-2048, 1920).
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -451,7 +451,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
   return shapeSize;
 }
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -468,30 +468,30 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
   // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> outShape = {2, 2};
   void* selfDeviceAddr = nullptr;
@@ -502,23 +502,23 @@ int main() {
   std::vector<float> selfHostData = {0, 1, 2, 3};
   std::vector<float> outHostData = {0, 0, 0, 0};
   float exponentVal = 4.1f;
-  // Create the self aclTensor.
+  // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the exponent aclScalar.
+  // Create exponent aclScalar.
   exponent = aclCreateScalar(&exponentVal, aclDataType::ACL_FLOAT);
   CHECK_RET(exponent != nullptr, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
-  // aclnnPowTensorScalar API call example
+  // 3. Call the CANN operator library API. Modify to the specific API name.
+  // aclnnPowTensorScalar API call example.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnPowTensorScalar.
   ret = aclnnPowTensorScalarGetWorkspaceSize(self, exponent, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPowTensorScalarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Request device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -528,13 +528,13 @@ int main() {
   ret = aclnnPowTensorScalar(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnPowTensorScalar failed. ERROR: %d\n", ret); return ret);
 
-  // aclnnInplacePowTensorScalar API call example
+  // aclnnInplacePowTensorScalar API call example.
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
   // Call the first-phase API of aclnnInplacePowTensorScalar.
   ret = aclnnInplacePowTensorScalarGetWorkspaceSize(self, exponent, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplacePowTensorScalarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Request device memory based on the workspaceSize calculated by the first-phase API.
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -544,11 +544,11 @@ int main() {
   ret = aclnnInplacePowTensorScalar(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplacePowTensorScalar failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to the host side. Modify the code according to the specific API definition.
+  // 5. Obtain the output value. Copy the result from device-side memory to the host side. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -566,12 +566,12 @@ int main() {
     LOG_PRINT("aclnnInplacePowTensorScalar result[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(exponent);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

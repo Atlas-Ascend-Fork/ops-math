@@ -1,6 +1,6 @@
 # aclnnFloorDivide&aclnnInplaceFloorDivide
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:05:30.274Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:20:40.432Z pushedAt=2026-12-17T06:38:03.904Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,14 +32,14 @@
   out_i = floor(\frac{self_i}{other_i})
   $$
 
-## Function Prototype
+## Prototype
 
 aclnnFloorDivide and aclnnInplaceFloorDivide implement the same function. The differences are as follows. Choose the appropriate operator based on your actual scenario.
 
 - aclnnFloorDivide: Requires creating a new output tensor object to store the computation result.
 - aclnnInplaceFloorDivide: Does not require creating a new output tensor object. The computation result is stored directly in the memory of the input tensor.
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnFloorDivideGetWorkspaceSize" or "aclnnInplaceFloorDivideGetWorkspaceSize" first to obtain the workspace size required for computation and the executor containing the operator computation process. Then call "aclnnFloorDivide" or "aclnnInplaceFloorDivide" to perform the computation.
+Each operator is a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnFloorDivideGetWorkspaceSize" or "aclnnInplaceFloorDivideGetWorkspaceSize" to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call "aclnnFloorDivide" or "aclnnInplaceFloorDivide" to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnFloorDivideGetWorkspaceSize(
@@ -103,37 +103,37 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input self in the formula.</td>
-      <td>The data type must satisfy the data type inference rule with other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>). The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</td>
+      <td>Input tensor of the dividend, that is, self<sub>i</sub> in the formula.</td>
+      <td>The data type needs to satisfy the data type deduction rules with other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>). The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>other (aclTensor*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td>The data type must satisfy the type inference rule with self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
+      <td>The data type needs to satisfy the data type deduction rules with self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>). The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output out in the formula.</td>
-      <td>The data type must be convertible from the data types deduced for self and other, and the shape must be the shape after <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> of self and other.</td>
+      <td>The data type needs to be a data type convertible after the deduction of self and other. The shape needs to be the shape after the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> of self and other.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -143,7 +143,7 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -153,7 +153,7 @@ aclnnStatus aclnnInplaceFloorDivide(
   </tbody></table>
 
   <!-- npu="950,A3,910b" id7 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: self additionally supports BFLOAT16, other additionally supports BFLOAT16, and out additionally supports BFLOAT16.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, and <term>Ascend 950PR&950DT products</term>: self, other, and out additionally support BFLOAT16.
   <!-- end id7 -->
 
 - **Return value**
@@ -177,7 +177,7 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>When self, other, or out is a null pointer.</td>
+      <td>When the passed-in self, other, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -185,13 +185,13 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>The data types of self and other are not within the supported range.</td>
     </tr>
     <tr>
-      <td>self and other do not satisfy the type inference rule.</td>
+      <td>self and other do not satisfy the data type deduction rules.</td>
     </tr>
     <tr>
-      <td>The inferred data type cannot be converted to the type of the specified output out.</td>
+      <td>The deduced data type cannot be converted to the specified output out type.</td>
     </tr>
     <tr>
-      <td>The shapes of self and other cannot be broadcast.</td>
+      <td>The shapes of self and other cannot perform broadcast.</td>
     </tr>
     <tr>
       <td>The dimensions of self and other are greater than 8.</td>
@@ -218,22 +218,22 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained through the first-phase API aclnnFloorDivideGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnFloorDivideGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the operator, containing the operator computation process.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute tasks.</td>
+      <td>Stream specifying the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -271,27 +271,27 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>Input/Output tensor.</td>
-      <td>The data type needs to satisfy the data type inference rule with other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other. The shape of selfRef must equal the shape obtained by broadcasting selfRef and other.</td>
+      <td>Input and output tensor.</td>
+      <td>The data type needs to satisfy the data type deduction rules with other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>). The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other. The shape of selfRef must be equal to the shape after the broadcast of selfRef and other.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>other (aclTensor*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td>The data type must satisfy the type inference rule with selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
+      <td>The data type needs to satisfy the data type deduction rules with selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>). The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
       <td>FLOAT, FLOAT16, DOUBLE, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
       <td>ND</td>
-      <td>Up to 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -301,7 +301,7 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -311,7 +311,7 @@ aclnnStatus aclnnInplaceFloorDivide(
   </tbody></table>
 
   <!-- npu="950,A3,910b" id8 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: selfRef additionally supports BFLOAT16, and other additionally supports BFLOAT16.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, and <term>Ascend 950PR&950DT products</term>: selfRef and other additionally support BFLOAT16.
   <!-- end id8 -->
 
 - **Return value**
@@ -335,7 +335,7 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>When selfRef or other is a null pointer.</td>
+      <td>When the passed-in selfRef or other is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
@@ -343,10 +343,10 @@ aclnnStatus aclnnInplaceFloorDivide(
       <td>The data types of selfRef and other are not within the supported range.</td>
     </tr>
     <tr>
-      <td>selfRef and other do not satisfy the data type inference rule.</td>
+      <td>selfRef and other do not satisfy the data type deduction rules.</td>
     </tr>
     <tr>
-      <td>The shapes of selfRef and other cannot be broadcast, or the broadcast shape differs from the shape of selfRef.</td>
+      <td>The shapes of selfRef and other cannot perform broadcast, or the shape after broadcast is inconsistent with the shape of selfRef.</td>
     </tr>
     <tr>
       <td>The dimensions of selfRef and other are greater than 8.</td>
@@ -373,22 +373,22 @@ aclnnStatus aclnnInplaceFloorDivide(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by calling the first-phase API aclnnInplaceFloorDivideGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnInplaceFloorDivideGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, including the computation flow of the operator.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute tasks.</td>
+      <td>Stream specifying the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -402,12 +402,12 @@ aclnnStatus aclnnInplaceFloorDivide(
 - Deterministic computation: aclnnFloorDivide&aclnnInplaceFloorDivide default to a deterministic implementation.
 
 <!-- npu="A3,910b" id9 -->
-- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>   : Due to the limited precision of FLOAT16/BFLOAT16 data types, not all decimals can be represented, resulting in certain errors during floor division. You can choose a higher-precision data type such as FLOAT32.
+- <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: Due to the limited precision of the FLOAT16/BFLOAT16 data types, not all decimals can be represented, causing errors during floor rounding. Use a higher-precision data type such as FLOAT32 instead.
 <!-- end id9 -->
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -436,7 +436,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -453,10 +453,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -466,21 +466,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the inputs and outputs. Customize them based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> otherShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
@@ -503,10 +503,10 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the aclnnFloorDivide first-phase API.
+  // Call the first-phase API of aclnnFloorDivide.
   ret = aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnFloorDivideGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Request device memory based on the workspaceSize calculated by the first-phase API.
@@ -515,13 +515,13 @@ int main() {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnFloorDivide second-phase API.
+  // Call the second-phase API of aclnnFloorDivide.
   ret = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnFloorDivide failed. ERROR: %d\n", ret); return ret);
 
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
-  // Call the aclnnInplaceFloorDivide first-phase API.
+  // Call the first-phase API of aclnnInplaceFloorDivide.
   ret = aclnnInplaceFloorDivideGetWorkspaceSize(self, other, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFloorDivideGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // Request device memory based on the workspaceSize calculated by the first-phase API.
@@ -530,15 +530,15 @@ int main() {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnInplaceFloorDivide second-phase API.
+  // Call the second-phase API of aclnnInplaceFloorDivide.
   ret = aclnnInplaceFloorDivide(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceFloorDivide failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Wait for the task execution to complete synchronously.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value. Copy the result from the device side to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -562,7 +562,7 @@ int main() {
   aclDestroyTensor(other);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(otherDeviceAddr);
   aclrtFree(outDeviceAddr);

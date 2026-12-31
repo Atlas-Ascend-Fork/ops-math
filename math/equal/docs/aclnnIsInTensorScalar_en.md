@@ -1,6 +1,6 @@
 # aclnnIsInTensorScalar
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:43:53.247Z pushedAt=2026-11-25T07:56:49.818Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:18:10.800Z pushedAt=2026-12-17T06:38:03.876Z nl=2 -->
 
 ## Applicable Products
 
@@ -99,7 +99,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>assumeUnique (bool)</td>
       <td>Input</td>
-      <td>Whether to assume element is unique, which is assumeUnique in the formula.</td>
+      <td>Whether to assume that element is unique, which is assumeUnique in the formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>invert (bool)</td>
       <td>Input</td>
-      <td>Whether to invert, which is invert in the formula.</td>
+      <td>Whether to invert the result, which is invert in the formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor, which is out in the formula.</td>
-      <td>The data type is BOOL. The shape is the same as element.</td>
+      <td>The data type is BOOL, and the shape is the same as that of element.</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device side.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the OP executor, which contains the operator computation flow.</td>
+      <td>Returns the operator executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -165,7 +165,7 @@ aclnnStatus aclnnIsInTensorScalar(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -187,7 +187,7 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>The data type of out is not BOOL.</td>
     </tr>
     <tr>
-      <td>The shape of out is inconsistent with element.</td>
+      <td>The shape of out is inconsistent with that of element.</td>
     </tr>
     <tr>
       <td>The data type of testElement is not in the supported range.</td>
@@ -213,22 +213,22 @@ aclnnStatus aclnnIsInTensorScalar(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device side.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device side, obtained by the first-phase API aclnnIsInTensorScalarGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnIsInTensorScalarGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>OP executor, which contains the operator computation flow.</td>
+      <td>Operator executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream that specifies the task to execute.</td>
+      <td>Stream that specifies the task execution.</td>
     </tr>
   </tbody></table>
 
@@ -243,7 +243,7 @@ aclnnStatus aclnnIsInTensorScalar(
 
 ## Examples
 
-The following is a sample for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -293,7 +293,7 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
@@ -356,7 +356,7 @@ aclError ExecOpAPI(
   CHECK_RET(
       ret == ACL_SUCCESS, LOG_PRINT("aclnnIsInTensorScalarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate workspace.
+  // Allocate the workspace.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);

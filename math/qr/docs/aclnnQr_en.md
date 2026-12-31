@@ -1,6 +1,6 @@
 # aclnnQr
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:22:03.318Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:42:09.476Z pushedAt=2026-12-17T06:38:04.141Z nl=2 -->
 
 ## Applicable Products
 
@@ -45,9 +45,9 @@
               [0.0000, -0.6325]])
   ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must call the `aclnnQrGetWorkspaceSize` API first to obtain the workspace size required for the computation and the executor that contains the computation process, and then call the `aclnnQr` API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the `aclnnQrGetWorkspaceSize` API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the `aclnnQr` API to perform the computation.
 
 ```Cpp
 aclnnStatus aclnnQrGetWorkspaceSize(
@@ -89,7 +89,7 @@ aclnnStatus aclnnQr(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Shape</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr>
   </thead>
@@ -98,7 +98,7 @@ aclnnStatus aclnnQr(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>A in the formula.</td>
-      <td>The shape dimension is 2 to 8. The shape is [..., M, N], where ... indicates 0-6 dimensions.</td>
+      <td>The shape dimension must be at least 2 and no greater than 8. The shape is in the form [..., M, N], where ... indicates 0-6 dimensions.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -107,8 +107,8 @@ aclnnStatus aclnnQr(
     <tr>
       <td>some (bool)</td>
       <td>Input</td>
-      <td>Computation attribute that controls the output forms of Q and R in the formula.</td>
-      <td><ul><li>If set to false, Q is a square matrix. For example, given A[..., M, N], the complete Q[..., M, M] and R[..., M, N] are output.</li><li>If set to true, Q is a thin matrix. For example, given A[..., M, N], Q[..., M, K] and R[..., K, N] are output, where K is the minimum of M and N.</li></ul></td>
+      <td>Computation attribute that controls the output shapes of Q and R in the formula.</td>
+      <td><ul><li>When set to false, Q is a square matrix. For example, for A[..., M, N], the complete Q[..., M, M] and R[..., M, N] are output.</li><li>When set to true, Q is a thin matrix. For example, for A[..., M, N], Q[..., M, K] and R[..., K, N] are output, where K is the minimum of M and N.</li></ul></td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnQr(
       <td>Q (aclTensor*)</td>
       <td>Output</td>
       <td>Q in the formula, the orthogonal matrix output by the orthogonal decomposition.</td>
-      <td>The shape constraint is the same as that of the <code>some</code> parameter, and the data format must be consistent with that of <code>self</code> and R.</td>
+      <td>For the shape constraint, see the <code>some</code> parameter description. The data format must be consistent with <code>self</code> and R.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>Derived from some</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnQr(
       <td>R (aclTensor*)</td>
       <td>Output</td>
       <td>R in the formula, the upper triangular matrix output by the orthogonal decomposition.</td>
-      <td>For the shape constraint, see the description of the <code>some</code> parameter. The data format must be the same as those of <code>self</code> and Q.</td>
+      <td>For the shape constraint, see the <code>some</code> parameter description. The data format must be consistent with <code>self</code> and Q.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>Derived from some</td>
@@ -137,7 +137,7 @@ aclnnStatus aclnnQr(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -158,7 +158,7 @@ aclnnStatus aclnnQr(
 
 - **Return Value**
 
-  aclnnStatus: Return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -178,15 +178,15 @@ aclnnStatus aclnnQr(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, Q, or R is a null pointer.</td>
+      <td>A null pointer exists in the passed self, Q, or R.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type or data format of self, Q, or R is out of the supported range.</td>
+      <td>The data type or data format of self, Q, or R is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The shape of self, Q, or R does not meet the constraints.</td>
+      <td>The shape of self, Q, or R does not meet the constraint.</td>
     </tr>
   </tbody></table>
 
@@ -210,7 +210,7 @@ aclnnStatus aclnnQr(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -220,27 +220,27 @@ aclnnStatus aclnnQr(
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing the task.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return Value**
 
-  aclnnStatus: Return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
 - Determinism: `aclnnQr` defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is as follows. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -269,7 +269,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -283,20 +283,20 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
   // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -312,7 +312,7 @@ int PrepareInputAndOutput(
   // Create the self aclTensor.
   auto ret = CreateAclTensor(selfHostData, selfShape, selfDeviceAddr, aclDataType::ACL_FLOAT, self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the q and r aclTensors.
+  // Create the q and r aclTensor.
   ret = CreateAclTensor(qHostData, qShape, qDeviceAddr, aclDataType::ACL_FLOAT, q);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   ret = CreateAclTensor(rHostData, rShape, rDeviceAddr, aclDataType::ACL_FLOAT, r);
@@ -344,14 +344,14 @@ void ReleaseDevice(
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API reference.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output as required by the API.
+  // 2. Construct the input and output. Custom construction is required based on the API definition.
   std::vector<int64_t> selfShape = {2, 2};
   bool some = false;
   std::vector<int64_t> qShape = {2, 2};
@@ -366,13 +366,13 @@ int main() {
   ret = PrepareInputAndOutput(selfShape, qShape, rShape, &selfDeviceAddr, &self, &qDeviceAddr, &q, &rDeviceAddr, &r);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnQr.
   ret = aclnnQrGetWorkspaceSize(self, some, q, r, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnQrGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -382,11 +382,11 @@ int main() {
   ret = aclnnQr(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnQr failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output values and copy the result on the device to the host. Modify the code based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the API definition of the specific API.
   auto size = GetShapeSize(qShape);
   std::vector<float> resultQData(size, 0);
   ret = aclrtMemcpy(resultQData.data(), resultQData.size() * sizeof(resultQData[0]), qDeviceAddr,
@@ -404,10 +404,10 @@ int main() {
     LOG_PRINT("result R[%ld] is: %f\n", i, resultRData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify the code based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the API definition of the specific API.
   ReleaseTensorAndScalar(self, q, r);
 
-  // 7. Release device resources. Modify the code based on the specific API definition parameters.
+  // 7. Release device resources. Modify the parameters based on the API definition of the specific API.
   ReleaseDevice(selfDeviceAddr, qDeviceAddr, rDeviceAddr, workspaceSize, workspaceAddr, stream, deviceId);
 
   return 0;

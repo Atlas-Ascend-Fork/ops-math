@@ -1,10 +1,10 @@
 # AI Core Operator Development Guide
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:39:01.472Z pushedAt=2026-11-18T07:58:22.389Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:25:35.758Z pushedAt=2026-12-17T06:38:03.244Z nl=2 -->
 
 ## Overview
 
-### Instructions
+### Instruction
 
 Operators are divided into AI Core operators and AI CPU operators (a minority) based on the hardware unit on which they run. AI Core operators are developed using the Ascend C language and run on the AI Core hardware unit. AI CPU operators are developed using the C++ language and run on the AI CPU hardware unit.
 
@@ -14,32 +14,32 @@ Before developing an operator, understand the following information:
 
 - Basic knowledge: Learn the Ascend C programming language first to understand its basic syntax and principles. Refer to [*Ascend C Operator Development*](https://hiascend.com/en/document/redirect/CannCommunityOpdevAscendC) to become familiar with the hardware architecture and concepts such as operator Tiling and Kernel.
 - Development API: For the APIs used during operator development, refer to [*Ascend C Operator Development APIs*](https://hiascend.com/en/document/redirect/CannCommunityAscendCApi) and [*Basic Data Structures and APIs*](https://hiascend.com/en/document/redirect/CannCommunitybasicopapi).
-- Operator project migration: For operators already contributed to the [Ascend/samples](https://gitee.com/ascend/samples/tree/master) repository, refer to [Appendix > Operator Project Migration](#operator-project-migration) to migrate existing operators to this project.
+- Operator project migration: For operators already contributed to the [Ascend/samples](https://gitee.com/ascend/samples/tree/master) repository, see [Appendix > Operator Project Migration](#operator-project-migration) to migrate existing operators to this project.
 - Operator cross-platform migration: For scenarios involving multi-platform operator implementation migration, for example, migrating operator functions already implemented on Atlas A2 to the Ascend 950 platform, refer to [Appendix > Operator Cross-Platform Migration](#operator-cross-platform-migration) to complete the adaptation.
 
 ### Development Process
 
 Using the `AddExample` operator as an example, this section describes the complete process and deliverables of standard AI Core operator development. For the complete sample, see the `examples` directory of the project.
 
-1. [Prerequisites](../../../README.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
+1. [Prerequisites](../../../README_en.md): Complete environment preparation and source code download by referring to the project README. Details are not repeated here.
 2. [Project Creation](#project-creation): Create the standard operator project directory to facilitate subsequent operator compilation and deployment.
 3. [Operator Definition](#operator-definition): Operator function description and prototype definition.
 4. [Tiling Implementation](#tiling-implementation): Implement the operator Tiling function on the host side.
 5. [Kernel Implementation](#kernel-implementation): Implement the operator kernel function on the device side.
 6. [Graph Mode Adaptation](#graph-mode-adaptation): Implement graph mode for custom operators.
 7. [aclnn Adaptation](#aclnn-adaptation): The aclnn API call is recommended for custom operators, which requires binary release. To run in graph mode, see [Appendix](#appendix).
-8. [Build and Deployment](#build-and-deployment): Complete the compilation and installation of the custom operator through the project build script.
+8. [Build and Deployment](#build-and-deployment): Complete the build and installation of the custom operator through the project build script.
 9. [Operator Verification](#operator-verification): Verify the custom operator function through common operator call methods.
 
 ## Project Creation
 
 Directory creation is an important step in operator development. It provides a unified directory structure and file organization for subsequent code writing, compilation, and debugging.
 
-The `build.sh` in this project supports quick creation of the operator directory. Enter the project root directory and run the following command:
+The `build.sh` of this project supports quickly creating an operator directory. Go to the project root directory and run the following command:
 
 ```bash
-# Create the specified operator directory, for example, bash build.sh --genop=examples/example_ops
-# ${op_class} represents the operator type, such as the math type.
+# Create a specified operator directory, for example, bash build.sh --genop=examples/example_ops
+# ${op_class} represents the operator type, such as math.
 # ${op_name} represents the lowercase underscore form of the operator name. For example, the `ExampleOps` operator corresponds to example_ops. A newly added operator must not have the same name as an existing operator.
 bash build.sh --genop=${op_class}/${op_name}
 ```
@@ -50,24 +50,24 @@ If the command is executed successfully, the following prompt information is dis
 Create the initial directory for ${op_name} under ${op_class} success
 ```
 
-After creation, the directory structure of the standard operator is as follows:
+After creation is complete, the directory structure of the standard operator is as follows:
 
 ```text
 ${op_name}                              # Replace with the lowercase underscore form of the actual operator name
 ├── examples                            # Operator call example
 │   ├── test_aclnn_${op_name}.cpp       # Operator aclnn call example
 ├── op_graph                            # Operator graph mode
-│   ├── {op_name}_graph_infer.cpp       # InferDtype implementation, implements operator dtype derivation, derives the output dtype at runtime
+│   ├── {op_name}_graph_infer.cpp       # InferDtype implementation, implements operator dtype inference and infers the output dtype at runtime
 │   └── {op_name}_proto.h               # Implements the prototype of the operator graph mode
 ├── op_host                             # Host-side implementation
-│   ├── ${op_name}_def.cpp              # Operator information base, defines basic operator information such as name, input/output, and data type
-│   ├── ${op_name}_infershape.cpp       # InferShape implementation, implements operator shape derivation, derives the output shape at runtime
-│   └── ${op_name}_tiling.cpp           # Tiling implementation, splits tensors into multiple small blocks and performs parallel computation by data type
+│   ├── ${op_name}_def.cpp              # Operator information library, defines basic operator information such as name, input/output, and data type
+│   ├── ${op_name}_infershape.cpp       # InferShape implementation, implements operator shape inference and infers the output shape at runtime
+│   └── ${op_name}_tiling.cpp           # Tiling implementation, divides tensors into multiple small blocks and performs parallel computation by data type
 ├── op_kernel                           # Device-side Kernel implementation
-│   ├── ${op_name}_tiling_key.h         # TilingKey file, defines the Key of the Tiling strategy, identifies different division methods
+│   ├── ${op_name}_tiling_key.h         # TilingKey file, defines the Key of the Tiling strategy and identifies different division methods
 │   ├── ${op_name}_tiling_data.h        # TilingData file, stores configuration data related to the Tiling strategy, such as block size and parallelism
 │   ├── ${op_name}.cpp                  # Kernel entry file, contains the main function and scheduling logic
-│   └── ${op_name}.h                    # Kernel implementation file, defines the Kernel header file, contains function declarations, structure definitions, and logic implementation
+│   └── ${op_name}.h                    # Kernel implementation file, defines the Kernel header file, including function declarations, structure definitions, and logic implementation
 └── CMakeLists.txt                      # Operator cmakelist entry
 ```
 
@@ -75,9 +75,9 @@ ${op_name}                              # Replace with the lowercase underscore 
 
 Some operators in this project (such as `abs`, `sin`, and `mul`) are developed based on the [atvoss framework](https://gitcode.com/cann/atvoss). atvoss is a wrapper for similar operators, making operator development more convenient. The directory structure of operators based on the atvoss framework differs from that of standard operators, mainly in the following aspects:
 
-1. **TilingKey**: atvoss operators usually reuse the built-in TilingKey definition of the atvoss framework. Therefore, the `${op_name}_tiling_key.h` file is no longer provided separately. Instead, constants are defined directly in the Tiling implementation (for example, `constexpr uint64_t ABS_TILING_KEY_XXX = 101`).
-2. **TilingData**: atvoss operators use `${op_name}_struct.h` to replace the `${op_name}_tiling_data.h` of standard operators. It inherits the basic structures provided by the atvoss framework (such as `EleBaseTilingData`).
-3. **DAG description**: atvoss operators use `${op_name}_dag.h` to describe the computation process of the operator (data flow graph). This is a framework-specific file of atvoss. It defines the computation logic of the operator by combining computation primitives provided by the framework (such as `Vec::CopyIn`, `Vec::Abs`, and `Vec::Cast`).
+1. **TilingKey**: atvoss operators usually reuse the built-in TilingKey definition of the atvoss framework. Therefore, the `${op_name}_tiling_key.h` file is not provided separately. Instead, constants are defined directly in the Tiling implementation (for example, `constexpr uint64_t ABS_TILING_KEY_XXX = 101`).
+2. **TilingData**: atvoss operators use `${op_name}_struct.h` instead of the standard operator's `${op_name}_tiling_data.h`. It internally inherits the basic structs provided by the framework (such as `EleBaseTilingData`).
+3. **DAG description**: atvoss operators use `${op_name}_dag.h` to describe the operator computation process (data flow graph). This is a framework-specific file of the atvoss framework. It defines the operator computation logic by combining compute primitives provided by the framework (such as `Vec::CopyIn`, `Vec::Abs`, and `Vec::Cast`).
 4. **Multi-platform support**: The Tiling implementation and DAG description of atvoss operators are stored in directories by chip architecture, such as `op_host/arch35/` and `op_kernel/arch35/`.
 
 Using the `abs` operator as an example, the directory structure based on the atvoss framework is as follows:
@@ -99,9 +99,9 @@ abs                                     # Operator name
 ├── op_graph                            # Operator graph mode
 │   └── abs_proto.h                     # Operator graph mode prototype
 ├── op_host                             # Host-side implementation
-│   ├── abs_def.cpp                     # Operator information base
+│   ├── abs_def.cpp                     # Operator information library
 │   ├── abs_infershape.cpp              # InferShape implementation
-│   ├── arch35                          # Directories by chip architecture
+│   ├── arch35                          # Directory by chip architecture
 │   │   ├── abs_tiling_arch35.cpp       # Tiling implementation (arch35 architecture)
 │   │   └── abs_tiling_arch35.h         # Tiling header file (arch35 architecture)
 │   └── config                          # Compilation configuration
@@ -110,8 +110,8 @@ abs                                     # Operator name
 │           └── abs_simplified_key.ini  # Simplified TilingKey configuration
 ├── op_kernel                           # Device-side Kernel implementation
 │   ├── abs_apt.cpp                     # Kernel entry file (apt means atvoss port), contains the main function and scheduling logic
-│   ├── abs_struct.h                    # TilingData structure, replaces ${op_name}_tiling_data.h of the standard operator
-│   └── arch35                          # Directories by chip architecture
+│   ├── abs_struct.h                    # TilingData structure, replaces the standard operator's ${op_name}_tiling_data.h
+│   └── arch35                          # Directory by chip architecture
 │       ├── abs_dag.h                   # Operator computation process description (DAG), specific to the atvoss framework
 │       └── abs_complex_dag.h           # DAG description for complex types
 └── tests                               # Test deliverables
@@ -129,12 +129,12 @@ abs                                     # Operator name
                 └── test_abs_tiling_arch35.cpp  # Tiling UT (arch35 architecture)
 ```
 
-> **Description:**
+> **Note:**
 >
-> 1. The `${op_name}_struct.h` of an atvoss operator is equivalent to the `${op_name}_tiling_data.h` of a standard operator, and is used to define the TilingData structure.
-> 2. The `${op_name}_dag.h` of an atvoss operator is a description file of the operator computation process. It describes the data flow through a DAG (directed acyclic graph) and is a framework-specific file of atvoss.
-> 3. atvoss operators do not have a separate `${op_name}_tiling_key.h` file. TilingKey is defined through constants in the Tiling implementation.
-> 4. For the detailed usage of the atvoss framework, see the [atvoss repository description](https://gitcode.com/cann/atvoss).
+> 1. The `${op_name}_struct.h` of an atvoss operator is equivalent to the `${op_name}_tiling_data.h` of a standard operator and is used to define the TilingData structure.
+> 2\. The `${op_name}_dag.h` of an atvoss operator is a description file of the operator computation process. It describes the data flow through a DAG (directed acyclic graph) and is a framework-specific file of the atvoss framework.
+> 3\. An atvoss operator does not have an independent `${op_name}_tiling_key.h` file. TilingKey is defined through constants in the Tiling implementation.
+> 4\. For details about how to use the atvoss framework, see the [atvoss repository description](https://gitcode.com/cann/atvoss).
 
 If `${op_class}` is a new operator classification, add `add_subdirectory(${op_class})` to `CMakeLists.txt`. Otherwise, compilation fails.
 
@@ -158,7 +158,7 @@ Operator definition requires two deliverables: `README.md` and ```${op_name}_def
 
 Before developing an operator, determine the function and computation logic of the target operator.
 
-Using the custom `AddExample` operator description as an example, refer to [AddExample Operator Description](../../../examples/add_example/README.md).
+Using the custom `AddExample` operator description as an example, refer to [AddExample Operator Description](../../../examples/add_example/README_en.md).
 
 **Deliverable 2: ${op_name}_def.cpp**
 
@@ -182,11 +182,11 @@ The Tiling of a **standard operator** requires three deliverables in total: ```$
 - `${op_name}_tiling_key.h` and `${op_name}_tiling_data.h` are placed in the `${op_name}/op_kernel` directory.
 - If `${op_name}_tiling.cpp` needs to reference `${op_name}_tiling_data.h`, use a relative path, for example: `#include "../op_kernel/${op_name}_tiling_data.h"`.
 
-> The Tiling deliverables of an **atvoss operator** differ from those of a standard operator. They usually include:
+> The Tiling deliverables of an **atvoss operator** differ from those of a standard operator and usually include:
 >
 > 1. `${op_name}_tiling_arch{xx}.cpp` and `${op_name}_tiling_arch{xx}.h`: placed in the `${op_name}/op_host/arch{xx}` directory, implementing Tiling logic separately by chip architecture.
-> 2. `${op_name}_struct.h`: placed in the `${op_name}/op_kernel` directory, defining the TilingData structure (equivalent to `${op_name}_tiling_data.h` of a standard operator), inheriting the basic structures provided by the atvoss framework.
-> 3. There is no separate `${op_name}_tiling_key.h` file. TilingKey is defined through constants in the Tiling implementation.
+> 2\. `${op_name}_struct.h`: placed in the `${op_name}/op_kernel` directory, defining the TilingData structure (equivalent to the standard operator's `${op_name}_tiling_data.h`), internally inheriting the basic structs provided by the atvoss framework.
+> 3\. There is no independent `${op_name}_tiling_key.h` file. TilingKey is defined through constants in the Tiling implementation.
 
 **Deliverable 1: ${op_name}_tiling.cpp**
 
@@ -197,16 +197,16 @@ To view the detailed implementation, refer to [add_example_tiling.cpp](../../../
 > **Description of empty function implementations in the sample:**
 >
 > 1. **TilingParse**: A standard deliverable in graph mode. Retain the function definition to satisfy the framework call specification. It can be left empty when there is no actual logic.
-> 2. **CompileInfo**: A standard deliverable in graph mode. Retain the function definition to satisfy the framework call specification. It can be left empty when there is no actual logic.
+> 2\. **CompileInfo**: A standard deliverable in graph mode. Retain the function definition to satisfy the framework call specification. It can be left empty when there is no actual logic.
 
 ```CPP
 // ${op_name}_tiling.cpp
-// 1. Tiling needs to obtain runtime environment information, including the available core count and UB (Unified Buffer) size, and pass the obtained information to CompileInfo. The automatically generated aclnn does not call this function. Return ge::GRAPH_SUCCESS directly.
+// 1. Tiling needs to obtain the runtime environment information, including the available core count and UB (Unified Buffer) size, and pass the obtained information to CompileInfo. When aclnn is automatically generated, this function is not called. Directly return ge::GRAPH_SUCCESS.
 static ge::graphStatus TilingParse(gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
     // If the aclnn API is written manually, complete the parse function by following the steps below.
-    // // 1.1 Obtain environment information.
+    // // 1.1 Obtain the environment information.
     // auto compileInfo = context->GetCompiledInfo<CompileInfo>();
     // OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     // auto platformInfo = context->GetPlatformInfo();
@@ -221,21 +221,21 @@ static ge::graphStatus TilingParse(gert::TilingParseContext* context)
     // return ge::GRAPH_SUCCESS;
 }
 
-// 2. Tiling computation main entry.
+// 2. Tiling computation main entry
 static ge::graphStatus TilingFunc(gert::TilingContext* context){
-    // 2.1 Obtain platform information.
+    // 2.1 Obtain the platform information.
     uint64_t ubSize;
     int64_t coreNum;
     OP_CHECK_IF(
         GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED);
 
-    // 2.2 Obtain input information.
+    // 2.2 Obtain the input information.
     // Obtain the shape information of the input tensor.
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
 
-    // If the input shape is a scalar, convert it to {1}. Otherwise, retain the original shape.
+    // If the input shape is a scalar, convert it to {1}. Otherwise, keep the original shape unchanged.
     auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
 
     // Obtain the description information of the input tensor.
@@ -245,10 +245,10 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context){
     // Obtain the data type.
     dataType = inputDesc->GetDataType();
 
-    // 2.3 Compute Tiling parameters (designed according to the operator function).
+    // 2.3 Compute the Tiling parameters (design them according to the operator function).
     ...
 
-    // 2.4 Set TilingData information.
+    // 2.4 Set the TilingData information.
     ${op_name}TilingData* tiling = context->GetTilingData<${op_name}TilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(
@@ -264,7 +264,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context){
     return ge::GRAPH_SUCCESS;
 }
 
-// 3. Tiling registration entry.
+// 3. Tiling registration entry
 IMPL_OP_OPTILING(${op_name}).Tiling(TilingFunc).TilingParse<CompileInfo>(TilingParse);
 ```
 
@@ -274,7 +274,7 @@ TilingKey is a method of distinguishing kernel code within an operator to differ
 
 To view the detailed implementation, refer to [add_example_tiling_key.h](../../../examples/add_example/op_kernel/add_example_tiling_key.h).
 
-> **Description:** To implement branch selection with complex parameter combinations (involving multiple TilingKey use cases), refer to "Utils API > Tiling template programming > Template parameter meaning" in [*Ascend C Operator Development APIs*](https://hiascend.com/en/document/redirect/CannCommunityAscendCApi).
+> **Description:** To implement branch selection with complex parameter combinations (involving multiple TilingKey use cases), refer to "Utils APIs > Tiling Template Programming > Template Parameter Meaning" in [*Ascend C Operator Development APIs*](https://hiascend.com/en/document/redirect/CannCommunityAscendCApi).
 
 ```CPP
 // ${op_name}_tiling_key.h
@@ -324,13 +324,13 @@ graph LR
 The Kernel of a **standard operator** requires two deliverables in total: ```${op_name}.cpp``` ```${op_name}.h```
 
 - `${op_name}.cpp` is the kernel entry function and can only be placed in the `${op_name}/op_kernel` directory.
-- The `${op_name}.h` file can be placed in the corresponding directory by different SoC or template, for example, `${op_name}/op_kernel/arch22`, `${op_name}/op_kernel/arch35`, or `${op_name}/op_kernel/impl`.
+- The `${op_name}.h` file can be placed in the corresponding directory by different SoC or template, for example: `${op_name}/op_kernel/arch22`, `${op_name}/op_kernel/arch35`, or `${op_name}/op_kernel/impl`.
 
-> The Kernel deliverables of an **atvoss operator** differ from those of a standard operator. They usually include:
+> The Kernel deliverables of an **atvoss operator** differ from those of a standard operator and usually include:
 >
-> 1. `${op_name}_apt.cpp`: placed in the `${op_name}/op_kernel` directory, the Kernel entry file (apt means atvoss port), containing the kernel function definition and scheduling logic, using schedulers such as `ElementwiseSch` provided by the atvoss framework.
-> 2. `${op_name}_struct.h`: placed in the `${op_name}/op_kernel` directory, defining the TilingData structure.
-> 3. `${op_name}_dag.h`: placed in the `${op_name}/op_kernel/arch{xx}` directory, describing the computation process of the operator through a DAG, using computation primitives provided by the atvoss framework (such as `Vec::CopyIn` and `Vec::Abs`) to define the data flow graph of the operator.
+> 1. `${op_name}_apt.cpp`: placed in the `${op_name}/op_kernel` directory, it is the Kernel entry file (apt means atvoss port), contains the kernel function definition and scheduling logic, and uses schedulers such as `ElementwiseSch` provided by the atvoss framework.
+> 2\. `${op_name}_struct.h`: placed in the `${op_name}/op_kernel` directory, defining the TilingData structure.
+> 3\. `${op_name}_dag.h`: placed in the `${op_name}/op_kernel/arch{xx}` directory, describing the operator computation process through a DAG, and defining the operator data flow graph by combining compute primitives provided by the atvoss framework (such as `Vec::CopyIn` and `Vec::Abs`).
 
 **Deliverable 1: ${op_name}.cpp**
 
@@ -339,13 +339,13 @@ The kernel entry file, which contains the main function and scheduling logic.
 To view the detailed implementation, refer to [add_example.cpp](../../../examples/add_example/op_kernel/add_example.cpp).
 
 ```CPP
-// 1. Kernel function definition.
-// schMode is a template parameter used to support computation paths for different data types (such as float and int32).
+// 1. Kernel function definition
+// schMode is a template parameter used to support computation paths of different data types (such as float and int32).
 // __global__ __aicore__ indicates that this function is a global function and can be executed on the AI Core.
 template <uint32_t schMode>
 __global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling){
     ....
-    // Tiling registration entry.
+    // Tiling registration entry
     REGISTER_TILING_DEFAULT(AddExampleTilingData);
 
     // Obtain TilingData through a macro.
@@ -368,14 +368,14 @@ Defines the kernel header file, which contains function declarations, structure 
 To view the detailed implementation, refer to [add_example.h](../../../examples/add_example/op_kernel/add_example.h).
 
 ```C++
-// 2. Define the Kernel class.
+// 2. Define the Kernel class
 template <typename T>
 class AddExample
 {
 public:
     // Default constructor. __aicore__ indicates that this function runs on the AI Core.
     __aicore__ inline AddExample(){};
-    // Initialization function, used to set input/output addresses and compute Tiling split information.
+    // Initialization function, used to set the input/output addresses and compute the Tiling split information.
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData);
     // Main processing function, performs data copy and computation.
     __aicore__ inline void Process();
@@ -385,60 +385,60 @@ private:
     __aicore__ inline void CopyIn(int32_t progress);
     // Function that copies data from LM to GM.
     __aicore__ inline void CopyOut(int32_t progress);
-    // Function that performs computation. datalength represents the length of the data currently being processed.
+    // Function that performs computation. datalength represents the length of the currently processed data.
     __aicore__ inline void Compute(const int32_t dataLength);
 
 private:
-    // Pipeline object, used to manage the data flow (pipeline of copy and computation).
+    // Pipeline object, used to manage the data flow (the pipeline of copy and computation).
     TPipe pipe_;
-    // Input queue X, copied from GM to LM. BUFFER_NUM represents the number of buffers. Double buffering is enabled to achieve pipeline parallelism, with a value of 2.
+    // Input queue X, copied from GM to LM. BUFFER_NUM represents the number of buffers. Double buffering is enabled to achieve pipeline parallelism, and the value is 2.
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX_;
-    // Input queue Y, copied from GM to LM. BUFFER_NUM represents the number of buffers. Double buffering is enabled to achieve pipeline parallelism, with a value of 2.
+    // Input queue Y, copied from GM to LM. BUFFER_NUM represents the number of buffers. Double buffering is enabled to achieve pipeline parallelism, and the value is 2.
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueY_;
-    // Output queue Z, copied from LM to GM. BUFFER_NUM represents the number of buffers. Double buffering is enabled here to achieve pipeline parallelism, with a value of 2.
+    // Output queue Z, copied from LM to GM. BUFFER_NUM represents the number of buffers. Double buffering is enabled here to achieve pipeline parallelism, and the value is 2.
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueZ_;
 
-    // GM address of input X.
+    // GM address of input X
     GlobalTensor<T> inputGMX_;
-    // GM address of input Y.
+    // GM address of input Y
     GlobalTensor<T> inputGMY_;
-    // GM address of output Z.
+    // GM address of output Z
     GlobalTensor<T> outputGMZ_;
 
-    // Total data length.
+    // Total data length
     int64_t blockLength_ = 0;
-    // Number of blocks into which each block is divided.
+    // Number of blocks into which each block is divided
     int64_t tileNum_ = 0;
-    // Data length processed by each tile.
+    // Data length processed by each tile
     int64_t tileLength_ = 0;
     ...
 };
 
-// 3. Initialization function Init.
+// 3. Initialization function Init
 template <typename T>
 __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData)
 {
     // 3.1 Initialize member variables.
     blockLength_ = tilingData->totalLength / AscendC::GetBlockNum();
     ...
-    // 3.2 Initialize GM addresses.
+    // 3.2 Initialize the GM addresses.
     inputGMX_.SetGlobalBuffer((__gm__ T*)x + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
     ...
-    // 3.3 Initialize queue lengths.
+    // 3.3 Initialize the queue length.
     pipe_.InitBuffer(inputQueueX_, BUFFER_NUM, tileLength_ * sizeof(T));
     ...
 }
 
-// 4. Main processing function Process.
+// 4. Main processing function Process
 template <typename T>
 __aicore__ inline void AddExample<T>::Process()
 {
-    // Compute the number of data processing loops for the current core.
+    // Compute the number of data processing loops of the current core.
     int32_t loopCount = tileNum_ * BUFFER_NUM;
     for (int32_t i = 0; i < loopCount; i++) {
-        CopyIn(i);              // Data copy in.
+        CopyIn(i);              // Copy data in.
         Compute(i);             // Compute.
-        CopyOut(i);             // Data copy out.
+        CopyOut(i);             // Copy data out.
     }
 }
 ...
@@ -447,7 +447,7 @@ __aicore__ inline void AddExample<T>::Process()
 ## Graph Mode Adaptation
 
 Graph mode requires three deliverables in total: ```${op_name}_graph_infer.cpp``` ```${op_name}_infershape.cpp``` ```${op_name}_proto.h```
-For details, see the [graph mode adaptation guide](./graph_develop_guide.md).
+For details, see the graph mode adaptation guide [graph_develop_guide.md](./graph_develop_guide.md).
 
 ## aclnn Adaptation
 
@@ -474,7 +474,7 @@ After operator development is complete, compile the operator project to generate
     Select the appropriate command according to the actual use case.
 
     ```bash
-    # Install to the default path, using the root user as an example (for non-root users, replace /usr/local with ${HOME}).
+    # Install to the default path, using the root user as an example (for a non-root user, replace /usr/local with ${HOME}).
     source /usr/local/Ascend/cann/set_env.sh
     # Install to a specified path.
     # source ${install_path}/cann/set_env.sh
@@ -489,10 +489,10 @@ After operator development is complete, compile the operator project to generate
    Enter the project root directory and run the following compilation command.
 
    ```bash
-   # Compile the specified operator, for example, bash build.sh --pkg --ops=add_example -j16
+   # Compile a specified operator, for example, bash build.sh --pkg --ops=add_example -j16
    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} -j${n}
 
-   # Compile the specified operator in the experimental directory.
+   # Compile a specified operator in the experimental directory.
    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} --experimental -j${n}
    ```
 
@@ -521,10 +521,10 @@ After operator development is complete, compile the operator project to generate
 
 5. **(Optional) Uninstall the custom operator package.**
 
-    After the custom operator package is installed, `uninstall.sh` is generated in the ```${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts``` directory. Use this script to uninstall the custom operator package. The command is as follows:
+    After the custom operator package is installed, `uninstall.sh` is generated in the ```${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts``` directory. Use this script to uninstall the custom operator package. The vendor_name in the path is consistent with the --vendor_name parameter during compilation. If it is not specified, custom is used. The command is as follows:
 
     ```bash
-    bash ${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts/uninstall.sh
+    bash "${ASCEND_HOME_PATH}/opp/vendors/${vendor_name:-custom}_math/scripts/uninstall.sh"
     ```
 
 ## Operator Verification
@@ -553,7 +553,7 @@ ${op_name}
             └── test_${op_name}.cpp                     # Kernel UT implementation
 ```
 
-For the command to run UT verification, see [Local Verification](../install/compile.md#local-verification). The following describes the writing of each UT deliverable in turn.
+For the command to run UT verification, see [Local Verification](../install/compile.md#local-verification). The following describes how to write each UT deliverable in turn.
 
 #### Infershape UT
 
@@ -561,7 +561,7 @@ Infershape UT is used to verify whether the host-side Infershape logic is correc
 
 The UT writing guide is as follows. To view the detailed implementation, refer to the sample UT implementation [test_add_example_infershape.cpp](../../../examples/add_example/tests/ut/op_host/test_add_example_infershape.cpp).
 
-**1. Organizational structure and naming recommendations**
+**1. Organization Structure and Naming Suggestions**
 
 - **Header files**: Uniformly include `iostream`, `gtest/gtest.h`, `infershape_context_faker.h`, and `infershape_case_executor.h`.
 - **Test class**: Inherit `testing::Test`, and implement `SetUpTestCase/TearDownTestCase` for unified data preparation and cleanup.
@@ -583,7 +583,7 @@ protected:
 };
 ```
 
-**2. Basic use case process**
+**2. Basic Test Case Process**
 
 1) Call the API to construct the test case context. The required parameters are mainly the shape/format/dtype of the input and output.
     - shape/format/dtype can refer to the `${op_name}_def.cpp` operator information library
@@ -596,25 +596,25 @@ Simplified example:
 ```cpp
 TEST_F(${OpName}InfershapeTest, test_case_xxx)
 {
-    // 1. Construct the use case context.
+    // 1. Construct the test case context.
     gert::InfershapeContextPara infershapeContextPara(
         "${OpName}",
         {
             {{{1, -1, -1, 64}, {1, -1, -1, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},  // input tensor1
             {{{1, -1, -1, 64}, {1, -1, -1, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},  // input tensor2
             // If the input is ValueDepend, additionally pass the two parameters true and constValue.
-            // constValue is a variable defined by the user, for example, int constValue[2] = {2, 2}.
+            // constValue is a variable defined by yourself, for example, int constValue[2] = {2, 2}.
             // {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND, true, constValue}
         },
         {
             {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},  // output tensor
         }
     );
-    // 2. Set expected results.
+    // 2. Set the expected result.
     std::vector<std::vector<int64_t>> expectOutputShape = {
         {1, -1, -1, 64},
     };
-    // 3. Call APIs to execute test cases.
+    // 3. Call the API to execute the test case.
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 ```
@@ -625,9 +625,9 @@ Tiling UT verifies whether the host-side Tiling logic is correct. After the inpu
 
 The UT writing guide is as follows. To view the detailed implementation, refer to the sample UT implementation [test_add_example_tiling.cpp](../../../examples/add_example/tests/ut/op_host/test_add_example_tiling.cpp).
 
-**1. Organizational structure and naming recommendations**
+**1. Organization Structure and Naming Suggestions**
 
-- **Header file**: uniformly include `iostream`, `gtest/gtest.h`, `tiling_context_faker.h`, and `tiling_case_executor.h`.
+- **Header files**: Uniformly include `iostream`, `gtest/gtest.h`, `tiling_context_faker.h`, and `tiling_case_executor.h`.
   - If the CompileInfo structure is already defined in the tiling header file, it must also be included.
 - **Test class**: Inherit `testing::Test`, and implement `SetUpTestCase/TearDownTestCase` for unified data preparation and cleanup.
 - **Naming**: the test class is recommended to be `${OpName}TilingTest`, and the test case name is recommended to be `test_case_xxx` for higher readability.
@@ -649,7 +649,7 @@ protected:
 };
 ```
 
-**2. Basic use case process**
+**2. Basic Test Case Process**
 
 1) Call API to construct the test case context. The required parameters are mainly the shape/format/dtype of inputs and outputs, attributes, and compileInfo. Refer to the `${op_name}_def.cpp` operator information library.
     - The shape/format/dtype and attributes can refer to the `${op_name}_def.cpp` operator information library.
@@ -666,33 +666,33 @@ TEST_F(${OpName}TilingTest, test_case_xxx)
     // Declare the structure and initialize a structure variable.
     struct ${OpName}CompileInfo {
     } compileInfo;
-    // 1. Construct the use case context.
+    // 1. Construct the test case context.
     gert::TilingContextPara tilingContextPara(
         "${OpName}",
         {
             {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}, // input tensor1
             {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}, // input tensor2
             // If the input is ValueDepend, additionally pass the two parameters true and constValue.
-            // constValue is a variable defined by the user, for example, int constValue[2] = {2, 2}.
+            // constValue is a variable defined by yourself, for example, int constValue[2] = {2, 2}.
             // {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND, true, constValue}
         },
         {
             {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}, // output tensor
         },
         {
-            // Attribute.
+            // Attribute
             gert::TilingContextPara::OpAttr("${attr_name}", AnyValue::CreateFrom<std::string>("${attr_value}"))
         },
         &compileInfo,
         64,     // Core count obtained in the tiling phase.
-        262144, // UB size obtained in the tiling phase, but the actual obtained value is 256 bytes less than the specified value.
-        4096    // Specifies the maximum value of tiling data in the tiling phase.
+        262144, // UB size obtained in the tiling phase, but the actually obtained value is 256 bytes less than the specified value.
+        4096    // Specify the maximum value of tiling data in the tiling phase.
     );
-    // 2. Set expected results.
+    // 2. Set the expected result.
     uint64_t expectTilingKey = 0;
     string expectTilingData = "2048 32 10912 ";
     std::vector<size_t> expectWorkspaces = {0};
-    // 3. Call APIs to execute test cases.
+    // 3. Call the API to execute the test case.
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 ```
@@ -703,7 +703,7 @@ Kernel UT is used to verify whether the device-side Kernel logic is correct. Giv
 
 The UT writing guide is as follows. To view the detailed implementation, refer to the sample UT implementation [test_add_example.cpp](../../../examples/add_example/tests/ut/op_kernel/test_add_example.cpp).
 
-**1. Organizational structure and naming recommendations**
+**1. Organization Structure and Naming Suggestions**
 
 - **Header file**: It is recommended to uniformly include `gtest/gtest.h`, `tikicpulib.h`, `data_utils.h`, and the Tiling header file.
   - Directly reference `op_host/${op_name}_tiling.h`
@@ -720,7 +720,7 @@ protected:
     static void SetUpTestCase()
     {
         std::cout << "${OpName}KernelTest SetUp" << std::endl;
-        // Prepare test data uniformly here.
+        // Prepare the test data here uniformly.
     }
     static void TearDownTestCase()
     {
@@ -729,7 +729,7 @@ protected:
 };
 ```
 
-**2. Basic use case process**
+**2. Basic Test Case Process**
 
 1) Set the input shape/format/dtype. For first-time use, refer to the `${op_name}_def.cpp` operator information library.
     - If an input is marked as `ValueDepend` in the information library, the **real data value** of the input must also be prepared in the UT.
@@ -755,7 +755,7 @@ TEST_F(${OpName}KernelTest, test_case_basic)
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(...);
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(${op_name}TilingData));
 
-    // 3. Prepare tiling data (constructed manually or generated by the tiling function).
+    // 3. Prepare the tiling data (manually constructed or generated by the tiling function).
     auto* tilingData = reinterpret_cast<${op_name}TilingData*>(tiling);
     tilingData->... = ...;
 
@@ -796,7 +796,7 @@ ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
 uint32_t blockDim = tilingInfo.blockNum;
 ```
 
-**4. Data generation and result comparison**
+**4. Data Generation and Result Comparison**
 
 - `ReadFile/WriteFile` in `tests/ut/op_kernel/data_utils.h` can be used to read and write binary data.
 - Use the `gen_data.py`/`compare_data.py` scripts to generate and compare data. Refer to the `add_example_data` directory of `add_example`:
@@ -805,10 +805,10 @@ uint32_t blockDim = tilingInfo.blockNum;
 - For simple operators, the expected value can be computed directly in the UT and compared.
   - For floating-point comparison, it is recommended to use `EXPECT_NEAR/ASSERT_NEAR` and set a reasonable tolerance.
 
-### aclnn call verification
+### aclnn Call Verification
 
 ```bash
-# Import environment variables before execution.
+# Import the environment variable before execution.
 export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/op_api/lib:${LD_LIBRARY_PATH}
 ```
 
@@ -825,9 +825,9 @@ Because the Ascend/samples project differs from this project, after creating the
 <table border="1">
   <tr>
     <th>cann-ops</th>
-    <th>GitCode</th>
-    <th>Migration Method</th>
-    <th>Code Example</th>
+    <th>gitcode</th>
+    <th>Migration method</th>
+    <th>Code example</th>
   </tr>
   <tr>
     <td rowspan="4">op_host/{op_name}.cpp</td>
@@ -838,44 +838,44 @@ Because the Ascend/samples project differs from this project, after creating the
   </tr>
   <tr>
     <td>op_host/{op_name}_infershape.cpp</td>
-    <td>(Optional) Separate the shape derivation part from the original op_host/{op_name}.cpp.</td>
+    <td>(Optional) Separate the shape inference part from the original op_host/{op_name}.cpp.</td>
     <td><a href="#op_host/{op_name}_infershape.cpp">op_host/{op_name}_infershape.cpp</a>
     </td>
   </tr>
   <tr>
     <td>op_host/{op_name}_tiling.cpp</td>
-    <td>Retain only the TilingFunc in the original op_host/{op_name}.cpp.</td>
+    <td>Keep only the TilingFunc in the original op_host/{op_name}.cpp.</td>
     <td><a href="#op_host/{op_name}_tiling.cpp">op_host/{op_name}_tiling.cpp</a></td>
   </tr>
   <tr>
     <td>op_graph/{op_name}_graph_infer.cpp</td>
-    <td>(Optional) Separate the type derivation part from the original op_host/{op_name}.cpp.</td>
+    <td>(Optional) Separate the type inference part from the original op_host/{op_name}.cpp.</td>
     <td><a href="#op_graph/{op_name}_graph_infer.cpp">op_graph/{op_name}_graph_infer.cpp</a></td>
   </tr>
   <tr>
     <td>op_host/{op_name}_tiling.h</td>
     <td>op_kernel/{op_name}_tiling_data.h</td>
-    <td>Convert the macro-defined Tiling structure definition in the original op_host directory to a C++ standard definition.</td>
+    <td>Change the macro-defined Tiling structure definition in the original op_host directory to a standard C++ definition.</td>
     <td><a href="#op_kernel/{op_name}_tiling_data.h">op_kernel/{op_name}_tiling_data.h</a></td>
   </tr>
   <tr>
     <td rowspan="2">op_kernel/{op_name}.cpp</td>
     <td>op_kernel/{op_name}.h</td>
-    <td>Retain the operator class definition part of the kernel implementation in the original op_host/{op_name}.cpp.</td>
+    <td>Keep the operator class definition part of the kernel implementation in the original op_host/{op_name}.cpp.</td>
     <td><a href="#op_kernel/{op_name}.h">op_kernel/{op_name}.h</a></td>
   </tr>
   <tr>
     <td>op_kernel/{op_name}.cpp</td>
-    <td>Migrate the kernel function implementation in the original op_host/{op_name}.cpp to the cpp file, and:
+    <td>Migrate the kernel function implementation of the kernel implementation in the original op_host/{op_name}.cpp to the cpp file. At the same time:
       <br>.Add a REGISTER_TILING_DEFAULT call to register the Tiling structure, and use GET_TILING_DATA_WITH_STRUCT to obtain TilingData.
-      <br>.Add a tiling template to support template parameter passing, and select different kernel-side implementations based on template parameter branch judgment.
+      <br>.Add a tiling template to support the passing of template parameters, and select different kernel-side implementations based on the branch judgment of the template parameters.
     </td>
     <td><a href="#op_kernel/{op_name}.cpp">op_kernel/{op_name}.cpp</a></td>
   </tr>
   <tr>
     <td>op_kernel/tiling_key_{op_name}.h</td>
     <td>op_kernel/{op_name}_tiling_key.h</td>
-    <td>Retain the template parameter definition of the operator in the original op_kernel/tiling_key_{op_name}.h. If op_kernel/tiling_key_{op_name}.h does not exist, add template parameters and template parameter combinations.</td>
+    <td>Keep the template parameter definition of the operator in the original op_kernel/tiling_key_{op_name}.h. If op_kernel/tiling_key_{op_name}.h does not exist, add template parameters and template parameter combinations.</td>
     <td><a href="#op_kernel/{op_name}_tiling_key.h">op_kernel/{op_name}_tiling_key.h</a></td>
   </tr>
 </table>
@@ -887,7 +887,7 @@ Because the Ascend/samples project differs from this project, after creating the
 Migrate the operator information library content from the original ${op_name}.cpp to this file. Remove the SetInferShape and SetTiling content.
 
 ```cpp
-// Operator information base content in the original ${op_name}.cpp.
+// Operator information library content in the original ${op_name}.cpp
 namespace ops {
 class AddCustom : public OpDef {
 public:
@@ -900,9 +900,9 @@ public:
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND});
 
-        this->SetInferShape(ge::InferShape).SetInferDataType(ge::InferDataType);   // SetInferShape must be removed.
+        this->SetInferShape(ge::InferShape).SetInferDataType(ge::InferDataType);   // SetInferShape needs to be removed.
         this->AICore()
-            .SetTiling(optiling::TilingFunc)                                       // SetTiling must be removed.
+            .SetTiling(optiling::TilingFunc)                                       // SetTiling needs to be removed.
             .AddConfig("ascend910")
             .AddConfig("ascend310p")
             .AddConfig("ascend310b")
@@ -943,7 +943,7 @@ OP_ADD(AddCustom);
 The graph mode scenario requires adapting this file. Migrate the shape inference part from the original ${op_name}.cpp to this file independently, and call the API IMPL_OP_INFERSHAPE to complete InferShape registration.
 
 ```cpp
-// InferShape in the original ${op_name}.cpp.
+// InferShape in the original ${op_name}.cpp
 namespace ge {
 static graphStatus InferShape(gert::InferShapeContext *context)
 {
@@ -963,7 +963,7 @@ static graphStatus InferShape(gert::InferShapeContext *context)
     *y_shape = *x1_shape;
     return GRAPH_SUCCESS;
 }
-IMPL_OP_INFERSHAPE(AddCustom).InferShape(InferShape);   // InferShape registration is completed in this file.
+IMPL_OP_INFERSHAPE(AddCustom).InferShape(InferShape);   // Complete InferShape registration in this file.
 } // namespace ge
 ```
 
@@ -977,7 +977,7 @@ If template parameters and template parameter combinations are newly defined, Ti
 Refer to [add_example_tiling.cpp](../../../examples/add_example/op_host/add_example_tiling.cpp).
 
 ```cpp
-// TilingFunc in the original ${op_name}.cpp.
+// TilingFunc in the original ${op_name}.cpp
 namespace optiling {
 const uint32_t BLOCK_DIM = 8;
 const uint32_t DEFAULT_TILE_NUM = 8;
@@ -1001,7 +1001,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
 }
 } // namespace optiling
 
-// After migration to op_host/{op_name}_tiling.cpp, call the API IMPL_OP_OPTILING to complete TilingFunc registration, and assign values directly to structure member variables.
+// After migration to op_host/{op_name}_tiling.cpp, call the API IMPL_OP_OPTILING to complete TilingFunc registration, and directly assign values to struct member variables.
 namespace optiling {
 const uint32_t BLOCK_DIM = 8;
 const uint32_t DEFAULT_TILE_NUM = 8;
@@ -1015,8 +1015,8 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
     ge::DataType dtype_y = context->GetInputDesc(1)->GetDataType();
     ge::DataType dtype_z = context->GetOutputDesc(0)->GetDataType();
     ....
-    tiling->totalLength = totalLength;   // Assign values directly to structure member variables.
-    // tiling.set_totalLength(totalLength);   // The tiling.set_xxx assignment method is no longer used.
+    tiling->totalLength = totalLength;   // Directly assign values to struct member variables.
+    // tiling.set_totalLength(totalLength);   // No longer use tiling.set_xxx for assignment.
     // tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     // context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
     const uint64_t tilingKey = GET_TPL_TILING_KEY(D_T_X, D_T_Y, D_T_Z, TILE_NUM, IS_SPLIT); // Template parameter tilingkey configuration.
@@ -1025,7 +1025,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
     currentWorkspace[0] = 0;
     return ge::GRAPH_SUCCESS;
 }
-IMPL_OP_OPTILING(AddCustom).Tiling(TilingFunc);   // TilingFunc registration is completed in this file.
+IMPL_OP_OPTILING(AddCustom).Tiling(TilingFunc);   // Complete TilingFunc registration in this file.
 } // namespace optiling
 ```
 
@@ -1035,7 +1035,7 @@ IMPL_OP_OPTILING(AddCustom).Tiling(TilingFunc);   // TilingFunc registration is 
 The graph mode scenario requires adapting this file. After migrating the type inference from the original ${op_name}.cpp to this file independently, call the API IMPL_OP to complete InferDataType registration.
 
 ```cpp
-// InferDataType in the original ${op_name}.cpp.
+// InferDataType in the original ${op_name}.cpp
 namespace ge {
 static graphStatus InferDataType(gert::InferDataTypeContext *context)
 {
@@ -1053,7 +1053,7 @@ static graphStatus InferDataType(gert::InferDataTypeContext *context)
     context->SetOutputDataType(0, inputDataType);
     return ge::GRAPH_SUCCESS;
 }
-IMPL_OP(AddCustom).InferDataType(InferDataType);   // InferDataType function registration is completed in this file.
+IMPL_OP(AddCustom).InferDataType(InferDataType);   // Complete InferDataType function registration in this file.
 } // namespace ge
 ```
 
@@ -1062,7 +1062,7 @@ IMPL_OP(AddCustom).InferDataType(InferDataType);   // InferDataType function reg
 </div>
 
 ```cpp
-// Macro-defined TilingData structure in the original op_host/{op_name}_tiling.h.
+// Macro-defined TilingData structure in the original op_host/{op_name}_tiling.h
 namespace optiling {
 BEGIN_TILING_DATA_DEF(TilingData)
 TILING_DATA_FIELD_DEF(uint32_t, totalLength);
@@ -1071,7 +1071,7 @@ END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(XXX, TilingData)
 } // namespace optiling
 
-// After migration to op_kernel/{op_name}_tiling_data.h, convert it to a C++ standard structure.
+// After migration to op_kernel/{op_name}_tiling_data.h, change it to a standard C++ structure.
 struct TilingData {
     uint32_t  totalLength;
 };
@@ -1088,7 +1088,7 @@ Retain the operator class definition part of the kernel implementation in the or
 </div>
 
 ```cpp
-// Kernel function implementation in the original op_kernel/{op_name}.cpp.
+// Kernel function implementation in the original op_kernel/{op_name}.cpp
 template<int D_T_X, int D_T_Y, int D_T_Z, int TILE_NUM, int IS_SPLIT>
  __global__ __aicore__ void add_custom(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
 {
@@ -1141,6 +1141,6 @@ Retain the template parameter definition of the operator in the original op\_ker
 
 ### Operator Cross-Platform Migration
 
-After completing operator code development, if you need to migrate operator code across platforms (such as Atlas A2/A3), consider the software implementation changes caused by hardware structure differences.
+After operator code development is complete, to migrate operator code across multiple platforms (such as Atlas A2/A3), consider the software implementation changes caused by hardware structure differences.
 
 Refer to [Operator Cross-Platform Migration Guide](./cross_platform_migration_guide.md). This file provides common adaptation points and methodology, and provides adaptation samples for related operators.

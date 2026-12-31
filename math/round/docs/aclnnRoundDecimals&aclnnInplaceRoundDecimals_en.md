@@ -1,6 +1,6 @@
 # aclnnRoundDecimals&aclnnInplaceRoundDecimals
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:47:37.207Z pushedAt=2026-11-25T07:56:49.868Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:52:03.557Z pushedAt=2026-12-17T06:38:04.244Z nl=2 -->
 
 ## Applicable Products
 
@@ -98,8 +98,8 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input Tensor.</td>
-      <td>Supports null Tensor.</td>
+      <td>Input tensor.</td>
+      <td>Empty tensors are supported.</td>
       <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT32, INT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -108,8 +108,8 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>decimals (int64_t)</td>
       <td>Input</td>
-      <td>Specifies the number of digits to round to.</td>
-      <td>Integer. A positive number indicates rounding to the decimal places after the decimal point. A negative number indicates rounding to the decimal places before the decimal point. When |decimals| is too large, the scaling result may overflow and the output may be NaN/Inf. The API does not perform additional validation.</td>
+      <td>Specifies the number of digits to round.</td>
+      <td>An integer. A positive value indicates rounding to decimals digits after the decimal point, and a negative value indicates rounding to |decimals| digits before the decimal point. When |decimals| is too large, the scaled result may overflow and the output may be NaN/Inf. The API performs no additional validation.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -118,8 +118,8 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output Tensor.</td>
-      <td>Supports null Tensor. The shape must be consistent with self.</td>
+      <td>Output tensor.</td>
+      <td>Empty tensors are supported. The shape must be the same as that of self.</td>
       <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT32, INT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -128,7 +128,7 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -138,7 +138,7 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -148,12 +148,12 @@ Rounds the elements of the input Tensor to the specified number of digits.
   </tbody></table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: the BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -172,7 +172,7 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed-in self or out is a null pointer.</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
@@ -210,29 +210,29 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnRoundDecimalsGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnRoundDecimalsGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation process.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream to execute the task.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## aclnnInplaceRoundDecimalsGetWorkspaceSize
 
@@ -263,8 +263,8 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>Input Tensor.</td>
-      <td>Supports null Tensor.</td>
+      <td>Input tensor.</td>
+      <td>Empty tensors are supported.</td>
       <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT32, INT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -273,8 +273,8 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>decimals (int64_t)</td>
       <td>Input</td>
-      <td>Specifies the number of digits to round to.</td>
-      <td>Integer. A positive number indicates rounding to the decimal places after the decimal point. A negative number indicates rounding to the decimal places before the decimal point. When |decimals| is too large, the scaling result may overflow and the output may be NaN/Inf. The API does not perform additional validation.</td>
+      <td>Specifies the number of digits to round.</td>
+      <td>An integer. A positive value indicates rounding to decimals digits after the decimal point, and a negative value indicates rounding to |decimals| digits before the decimal point. When |decimals| is too large, the scaled result may overflow and the output may be NaN/Inf. The API performs no additional validation.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -283,7 +283,7 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -293,7 +293,7 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -303,12 +303,12 @@ Rounds the elements of the input Tensor to the specified number of digits.
   </tbody></table>
 
   <!-- npu="910" id8 -->
-  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: the BFLOAT16 data type is not supported.
   <!-- end id8 -->
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -327,7 +327,7 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed-in selfRef is a null pointer.</td>
+      <td>The passed selfRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
@@ -359,29 +359,29 @@ Rounds the elements of the input Tensor to the specified number of digits.
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnInplaceRoundDecimalsGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceRoundDecimalsGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation process.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream to execute the task.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**:
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -433,11 +433,11 @@ int Init(int32_t deviceId, aclrtStream* stream) {
 template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr, aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to request device-side memory.
+  // Call aclrtMalloc to allocate memory on the device side.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy data from the host side to the device memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -447,21 +447,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-  // Fill in deviceId based on your own actual device.
+  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle check based on your own needs.
+  // Handle check as needed.
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct input and output. Custom construction is needed based on the API definition.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -472,27 +472,27 @@ int main() {
   std::vector<double> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
   int decimals = 0;
 
-  // Create self aclTensor.
+  // Create the self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create out aclTensor.
+  // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_DOUBLE, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   LOG_PRINT("Example of aclnnRoundDecimals API call \n");
-  // 3. Call the CANN operator library API. Modify to the specific API name.
+  // 3. Call the CANN operator library API. Change it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the aclnnRoundDecimals first-phase API.
+  // Call the first-phase API of aclnnRoundDecimals.
   ret = aclnnRoundDecimalsGetWorkspaceSize(self, decimals, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoundDecimalsGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnRoundDecimals second-phase API.
+  // Call the second-phase API of aclnnRoundDecimals.
   ret = aclnnRoundDecimals(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoundDecimals failed. ERROR: %d\n", ret); return ret);
 
@@ -500,7 +500,7 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<double> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -513,16 +513,16 @@ int main() {
   LOG_PRINT("Example of aclnnInplaceRoundDecimals API call \n");
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
-  // Call the aclnnInplaceRoundDecimals first-phase API.
+  // Call the first-phase API of aclnnInplaceRoundDecimals.
   ret = aclnnInplaceRoundDecimalsGetWorkspaceSize(self, decimals, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRoundDecimalsGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnInplaceRoundDecimals second-phase API.
+  // Call the second-phase API of aclnnInplaceRoundDecimals.
   ret = aclnnInplaceRoundDecimals(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRoundDecimals failed. ERROR: %d\n", ret); return ret);
 
@@ -530,7 +530,7 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device memory to the host side. Modify it based on the specific API definition.
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
@@ -538,11 +538,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify based on the specific API definition.
+  // 6. Release the aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources.
+  // 7. Release the device resources.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

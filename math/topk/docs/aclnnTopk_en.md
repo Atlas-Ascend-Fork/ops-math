@@ -1,6 +1,6 @@
 # aclnnTopk
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:29:11.920Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:02:19.917Z pushedAt=2026-12-17T06:38:04.355Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-- Returns the k extreme values and their indices of the input tensor along a specified dimension.
+- Description: Returns the k extreme values and their indices of the input Tensor along the specified dimension.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnTopkGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor containing the operator computation process. Then call the "aclnnTopk" API to perform computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnTopkGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnTopk" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnTopkGetWorkspaceSize(
@@ -82,7 +82,7 @@ aclnnStatus aclnnTopk(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>Empty tensor is supported.</td>
+      <td>Empty tensors are supported.</td>
       <td>INT8, UINT8, INT16, INT32, INT64, FLOAT16, FLOAT32, DOUBLE, BFLOAT16, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>dim (int64_t)</td>
       <td>Input</td>
-      <td>Specifies the dimension for the calculation.</td>
+      <td>Indicates the computation dimension.</td>
       <td>Value range: [-self.dim(), self.dim()).</td>
       <td>-</td>
       <td>-</td>
@@ -111,8 +111,8 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>largest (bool)</td>
       <td>Input</td>
-      <td>Specifies whether to select the largest or smallest k values.</td>
-      <td>True selects the largest k values, while False selects the smallest k values. Ordering in the corresponding direction is guaranteed only when sorted is True.</td>
+      <td>Indicates selecting the maximum or minimum k values.</td>
+      <td>True indicates selecting the maximum k values, and False indicates selecting the minimum k values. The result order described above is guaranteed only when sorted is True.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -121,8 +121,8 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>sorted (bool)</td>
       <td>Input</td>
-      <td>Indicates whether the output results are sorted.</td>
-      <td>True requires ordered output; False indicates that ordered output is not required. When sorted is False, the interface does not guarantee the output order or the stability of indices for equal values, although some implementations or input shapes can still produce ordered results.</td>
+      <td>Indicates whether the output result is sorted.</td>
+      <td>True indicates that the API guarantees the output result is sorted. False indicates that the output result is not required to be sorted. When sorted is False, the output order and the index stability of equal values are not guaranteed, but the result may still be sorted for some implementations or input shapes.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -131,8 +131,8 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>valuesOut (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor containing extreme values.</td>
-      <td>Same data type as self.</td>
+      <td>Output tensor that includes the extreme values.</td>
+      <td>The data type is the same as that of self.</td>
       <td>INT8, UINT8, INT16, INT32, INT64, FLOAT16, FLOAT32, DOUBLE, BFLOAT16, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -141,8 +141,8 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>indicesOut (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor containing indices.</td>
-      <td>Supports the INT64 data type.</td>
+      <td>Output tensor that includes the indices.</td>
+      <td>The data type supports INT64.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -161,7 +161,7 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -195,18 +195,18 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self, valuesOut, or indicesOut is a null pointer.</td>
+      <td>The passed self, valuesOut, or indicesOut is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type or data format of self, valuesOut, or indicesOut is not within the supported range.</td>
+      <td>The data type or data format of self, valuesOut, or indicesOut is not in the supported range.</td>
     </tr>
     <tr>
-      <td>dim is not within the valid dimension range of input self.</td>
+      <td>dim is not in the valid dimension range of the input self.</td>
     </tr>
     <tr>
-      <td>k is less than 0 or greater than the size of input self along the dim dimension.</td>
+      <td>k is less than 0 or greater than the size of the input self along the dim dimension.</td>
     </tr>
   </tbody>
   </table>
@@ -230,22 +230,22 @@ aclnnStatus aclnnTopk(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address allocated on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device side, obtained by calling the first-phase API aclnnTopkGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the device side, obtained by the first-phase API aclnnTopkGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Operator executor, containing the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -259,14 +259,14 @@ aclnnStatus aclnnTopk(
 - Deterministic computation:
   - aclnnTopk defaults to a deterministic implementation.
 <!-- npu="A3,910b,310p,910" id8 -->
-- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>: The input data does not support `-inf` values; otherwise, unexpected functional errors may occur.
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The input data must not contain `-inf` values. Otherwise, unexpected function errors may occur.
 <!-- end id8 -->
 
-## Example
+## Examples
 
-The sample code below is for reference only. For details about compilation and execution, see [compile_and_run_sample](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-> **Note**: The aclnn interface of this operator is provided by the ops-nn repository, while the operator implementation and this document are maintained in this repository. The compile and run sample above links only `libopapi_math.so` by default. To build a sample for this operator, link `libopapi_nn.so` as well, that is, configure `target_link_libraries` as follows:
+> **Note**: The aclnn API of this operator is provided by the ops-nn repository, and the operator implementation and this document are located in this repository. The `CMakeLists.txt` in the above Compile and Run Samples links only `libopapi_math.so` by default. When compiling the call sample of this operator, also link `libopapi_nn.so`, that is, configure `target_link_libraries` as follows:
 
 ```cmake
 target_link_libraries(opapi_test PRIVATE
@@ -276,7 +276,7 @@ target_link_libraries(opapi_test PRIVATE
                       ${ASCEND_PATH}/lib64/libopapi_nn.so)
 ```
 
-Otherwise the link step fails with `undefined reference to aclnnTopk` (and `aclnnTopkGetWorkspaceSize`).
+Otherwise, the linking phase reports the `undefined reference to aclnnTopk` (and `aclnnTopkGetWorkspaceSize`) error.
 
 ```Cpp
 #include <iostream>
@@ -305,7 +305,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -319,14 +319,14 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate device memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host data to device memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
@@ -339,14 +339,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize the device/stream. See the ACL API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs as required by the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {2, 4};
   std::vector<int64_t> outShape = {2, 2};
   void* selfDeviceAddr = nullptr;
@@ -369,7 +369,7 @@ int main() {
   ret = CreateAclTensor(indicesHostData, outShape, &indicesDeviceAddr, aclDataType::ACL_INT64, &indices);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API, and replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   int64_t k = 2;
   int64_t dim = 1;
   bool largest = true;
@@ -380,7 +380,7 @@ int main() {
   // Call the first-phase API of aclnnTopk.
   ret = aclnnTopkGetWorkspaceSize(self, k, dim, largest, sorted, out, indices, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTopkGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -390,11 +390,11 @@ int main() {
   ret = aclnnTopk(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTopk failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, and copy the result on the device memory to the host. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device memory to the host. Modify it according to the specific API definition.
   auto outSize = GetShapeSize(outShape);
   std::vector<float> outData(outSize, 0);
   ret = aclrtMemcpy(outData.data(), outData.size() * sizeof(outData[0]), outDeviceAddr,
@@ -413,12 +413,12 @@ int main() {
     LOG_PRINT("indices[%ld] is: %ld\n", i, indicesData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
   aclDestroyTensor(indices);
 
-  // 7. Release device resources. Modify it based on the specific API definition.
+  // 7. Release device resources. Modify it according to the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   aclrtFree(indicesDeviceAddr);

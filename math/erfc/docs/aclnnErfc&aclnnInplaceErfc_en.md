@@ -1,6 +1,6 @@
 # aclnnErfc&aclnnInplaceErfc
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:03:00.416Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:19:15.442Z pushedAt=2026-12-17T06:38:03.883Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,21 +25,21 @@
 
 ## Function
 
-- Description: Returns the value of the complementary error function for each element in the input tensor.
+- Description: Returns the value of the complementary error function for each element in the input Tensor.
 - Formula:
 
 $$
 erfc(x)=1-\frac{2}{\sqrt{\pi } } \int_{0}^{x} e^{-t^{2} } \mathrm{d}t
 $$
 
-## Function Prototype
+## Prototype
 
 aclnnErfc and aclnnInplaceErfc implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
 
 - aclnnErfc: Create a new output tensor object to store the computation result.
 - aclnnInplaceErfc: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnErfcGetWorkspaceSize" or "aclnnInplaceErfcGetWorkspaceSize" first to obtain the workspace size required for computation and the executor containing the operator computation process. Then call "aclnnErfc" or "aclnnInplaceErfc" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnErfcGetWorkspaceSize" or "aclnnInplaceErfcGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that includes the operator computation process. Then call the "aclnnErfc" or "aclnnInplaceErfc" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnErfcGetWorkspaceSize(
@@ -92,8 +92,8 @@ aclnnStatus aclnnInplaceErfc(
       <th>Input/Output</th>
       <th>Description</th>
       <th>Instruction</th>
-      <th>data type</th>
-      <th>data format</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
       <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
@@ -102,17 +102,17 @@ aclnnStatus aclnnInplaceErfc(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>-</td>
-      <td>The shape must be the same as that of out.</td>
+      <td>The shape must be the same as out.</td>
       <td>DOUBLE, FLOAT32, FLOAT16, BOOL, INT64</td>
       <td>ND</td>
-      <td>not exceeding 8 dimensions</td>
+      <td>Not exceeding 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>-</td>
-      <td>The data type defaults to that of self. If the data type of self is BOOL or INT64, the data type of out defaults to FLOAT32. The shape must be the same as that of self.</td>
+      <td>The data type defaults to the same as self. If the data type of self is BOOL or INT64, the data type of out defaults to FLOAT32. The shape must be the same as self.</td>
       <td>DOUBLE, FLOAT32, FLOAT16</td>
       <td>ND</td>
       <td>Not exceeding 8 dimensions</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnInplaceErfc(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -141,7 +141,7 @@ aclnnStatus aclnnInplaceErfc(
   </tbody></table>
 
   <!-- npu="950,A3,910b" id7 -->
-  - <term>Ascend 950PR&950DT products</term>, <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: self and out additionally support BFLOAT16.
+  - <term>Ascend 950PR&950DT products</term>, <term>Atlas A3 products</term>, <term>Atlas A2 products</term>: self additionally supports BFLOAT16, and out additionally supports BFLOAT16.
   <!-- end id7 -->
 
 - **Return value**
@@ -157,29 +157,29 @@ aclnnStatus aclnnInplaceErfc(
   </colgroup>
   <thead>
     <tr>
-      <th>Return value</th>
-      <th>Error code</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Thrown when self or out is a null pointer.</td>
+      <td>When the passed-in self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type or data format of self or out is not within the supported range.</td>
+      <td>The data type and data format of self and out are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The erfc computation result cannot be cast to the type of out.</td>
+      <td>The erfc computation result cannot be cast to the out type.</td>
     </tr>
     <tr>
-      <td>The shapes of self and out are different.</td>
+      <td>The shape of self is different from that of out.</td>
     </tr>
     <tr>
-      <td>The dimension of self or out is greater than 8.</td>
+      <td>The dimension of self and out is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -203,22 +203,22 @@ aclnnStatus aclnnInplaceErfc(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device.</td>
+      <td>The workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the Device, obtained by calling the first-phase API aclnnErfcGetWorkspaceSize.</td>
+      <td>The workspace size requested on the Device side, obtained by the first-phase API aclnnErfcGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, containing the operator computation flow.</td>
+      <td>The op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>The Stream specifying the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -247,16 +247,16 @@ aclnnStatus aclnnInplaceErfc(
       <th>Input/Output</th>
       <th>Description</th>
       <th>Instruction</th>
-      <th>data type</th>
-      <th>data format</th>
-      <th>Dimensions (shape)</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>Input/output tensor.</td>
+      <td>Input and output Tensor.</td>
       <td>-</td>
       <td>DOUBLE, FLOAT32, FLOAT16</td>
       <td>ND</td>
@@ -266,7 +266,7 @@ aclnnStatus aclnnInplaceErfc(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the Device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -276,7 +276,7 @@ aclnnStatus aclnnInplaceErfc(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator calculation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -310,15 +310,15 @@ aclnnStatus aclnnInplaceErfc(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input selfRef is a null pointer.</td>
+      <td>When the passed-in selfRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type and data format of selfRef are not in the supported range.</td>
+      <td>The data type and data format of selfRef are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of selfRef is greater than 8.</td>
+      <td>The data dimension of selfRef is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -342,22 +342,22 @@ aclnnStatus aclnnInplaceErfc(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace allocated on the device.</td>
+      <td>The workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by calling the first-phase API aclnnInplaceErfcGetWorkspaceSize.</td>
+      <td>The workspace size requested on the Device side, obtained by the first-phase API aclnnInplaceErfcGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, containing the operator computation flow.</td>
+      <td>The op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>The Stream specifying the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -368,12 +368,12 @@ aclnnStatus aclnnInplaceErfc(
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnErfc and aclnnInplaceErfc default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For the compilation and execution procedure, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -402,7 +402,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -416,35 +416,35 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle check as needed.
+  // Handle check based on your own needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct inputs and outputs as required by the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> outShape = {2, 2};
   void* selfDeviceAddr = nullptr;
@@ -460,13 +460,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnErfc.
   ret = aclnnErfcGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnErfcGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Request device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -481,7 +481,7 @@ int main() {
   // Call the first-phase API of aclnnInplaceErfc.
   ret = aclnnInplaceErfcGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceErfcGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Request device memory based on the workspaceSize calculated by the first-phase API.
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -490,10 +490,10 @@ int main() {
   // Call the second-phase API of aclnnInplaceErfc.
   ret = aclnnInplaceErfc(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceErfc failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(float),
@@ -516,7 +516,7 @@ int main() {
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

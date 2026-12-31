@@ -1,6 +1,6 @@
 # aclnnLogSumExp
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:33:24.468Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:46:01.801Z pushedAt=2026-12-17T06:38:04.177Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Returns the logarithm of the sum of exponentials of the input tensor along a specified dimension.
+- Description: Returns the logarithm of the sum of exponentials of the input Tensor along a specified dimension.
 - Formula:
   In the formula, i is the dimension specified by dim, and j is the element index of the input along the specified dimension.
 
@@ -38,20 +38,20 @@
   ```text
   Example 1:
     self: [2, 3, 4]       # self_shape=[2, 3, 4];
-    dim: [2]              # Specify dimension dim_shape=[2], dim_data = {1, 2};
+    dim: [2]              # Specified dimension dim_shape=[2], dim_data = {1, 2};
     keepDim: false
     out: [2]              # out_shape=[2];
 
   Example 2:
     self: [2, 3, 4]       # self_shape=[2, 3, 4];
-    dim: [2]              # Specify the dimension. dim_shape=[2], dim_data = {1, 2};
+    dim: [2]              # Specified dimension dim_shape=[2], dim_data = {1, 2};
     keepDim: true
     out: [2, 1, 1]        # out_shape=[2, 1, 1];
   ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnLogSumExpGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call the "aclnnLogSumExp" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnLogSumExpGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnLogSumExp" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnLogSumExpGetWorkspaceSize(
@@ -87,85 +87,86 @@ aclnnStatus aclnnLogSumExp(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-0pky">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Shape</th>
-      <th class="tg-0pky">Non-contiguous Tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">x in the formula.</td>
-      <td class="tg-0pky">Empty tensors are supported. When self is an empty tensor, no reduction is performed and all elements of out are filled with -INF.<br>The data type must be convertible to the data type of out (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>self (aclTensor*)</td>
+      <td>Input</td>
+      <td>x in the formula.</td>
+      <td>Supports empty Tensor. When self is an empty Tensor, no reduction is performed and all elements of out are filled with -INF.<br>The data type must be convertible to the data type of out (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>FLOAT, FLOAT16, BFLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">dim (aclIntArray*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Dimensions for computation, i in the formula.</td>
-      <td class="tg-0pky">Value range: [-self.dim(), self.dim()-1].<br>If dim is [], reduction is performed over all dimensions.</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>dim (aclIntArray*)</td>
+      <td>Input</td>
+      <td>The dimension involved in the computation, i in the formula.</td>
+      <td>Value range is [-self.dim(), self.dim()-1].<br>If dim is [], reduction is performed on all dimensions.</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">keepDim</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Determines whether the dimension of the reduce axis is retained.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">BOOL</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>keepDim</td>
+      <td>Input</td>
+      <td>Determines whether the dimension of the reduce axis is retained.</td>
+      <td>true: retains the dimension of the reduce axis, and the output has the same number of dimensions as self. false: does not retain the dimension of the reduce axis, and the number of output dimensions decreases.</td>
+      <td>BOOL</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">out (aclTensor*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">logsumexp(x) in the formula.</td>
-      <td class="tg-0pky">        <ul>
-          <li>Empty tensors are supported. No data is written when out is an empty tensor.</li>
-          <li>If keepDim is true, the shapes of other dimensions must be the same as self, except that the size of the dimension specified by dim is 1. If keepDim is false, the dimension on the reduce axis is not reserved, and the shapes of other dimensions must be the same as self.</li>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>logsumexp(x) in the formula.</td>
+      <td>
+        <ul>
+          <li>Supports empty Tensor. When out is an empty Tensor, no data is written.</li>
+          <li>If keepDim is true, the size on the dimension specified by dim is 1, and the shapes of the other dimensions must be consistent with self. If keepDim is false, the dimension of the reduce axis is not retained, and the shapes of the other dimensions must be consistent with self.</li>
           <li>The data type of self must be convertible to the data type of out (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
         </ul>
       </td>
-      <td class="tg-0pky">FLOAT, FLOAT16, BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>FLOAT, FLOAT16, BFLOAT16</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be requested on the device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Op executor that contains the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the operator executor, which contains the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -181,29 +182,29 @@ aclnnStatus aclnnLogSumExp(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
-      <th>Error Codes</th>
+      <th>Return Code</th>
+      <th>Code Value</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, out, dim, workspaceSize, or executor is a null pointer.</td>
+      <td>The passed self, out, dim, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data type of self or out is not within the supported range.</td>
+      <td>The data type of self or out is not in the supported range.</td>
     </tr>
     <tr>
-      <td>A dimension in the dim array is out of the dimension range of the input tensor.</td>
+      <td>A dimension in the dim array exceeds the dimension range of the input Tensor.</td>
     </tr>
     <tr>
-      <td>The dim array contains duplicate elements.</td>
+      <td>Elements in the dim array are duplicated.</td>
     </tr>
     <tr>
-      <td>self or out has more than 8 dimensions.</td>
+      <td>The dimension of self or out exceeds 8.</td>
     </tr>
     <tr>
       <td>The data type of self cannot be converted to the data type of out.</td>
@@ -233,41 +234,46 @@ aclnnStatus aclnnLogSumExp(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the device.</td>
+      <td>The workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace requested on the device, obtained by the first-phase API aclnnLogSumExpGetWorkspaceSize.</td>
+      <td>The workspace size applied for on the Device side, obtained by the first-phase API aclnnLogSumExpGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op. It contains the operator computation process.</td>
+      <td>The operator executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>The Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  - aclnnStatus: return status code. For details, see [aclnn return code](../../../docs/en/context/aclnn_return_code.md)
+  - aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnLogSumExp defaults to a deterministic implementation.
-- Data format:
-  - <term>Ascend 950PR&950DT products</term>: An error is reported when self uses a private format. Only ND, NCHW, NHWC, HWCN, NDHWC, and NCDHW are supported. This check is skipped when self is an empty tensor.
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>: Only a warning is printed when self uses a private format, and the API continues to execute, which may cause precision issues.
+- Data format: self supports ND, NCHW, NHWC, HWCN, NDHWC, and NCDHW. The behavior when other data formats are used is as follows.
 
-## Example
+<!-- npu="950" id8 -->
+- <term>Ascend 950PR&950DT products</term>: An error is reported when self uses private format. Only ND, NCHW, NHWC, HWCN, NDHWC, and NCDHW are supported. This validation is not performed when self is an empty Tensor.
+<!-- end id8 -->
+<!-- npu="A3,910b,910,310p" id9 -->
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>: When self uses private format, only a warning is printed and the API continues to execute, which may cause precision issues.
+<!-- end id9 -->
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+## Examples
+
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -296,7 +302,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -310,21 +316,21 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -334,20 +340,20 @@ template <typename T>
 int CreateAclIntArray(const std::vector<T>& hostData, aclIntArray** intArray) {
   auto size = GetShapeSize(hostData) * sizeof(T);
 
-  // Call the aclCreateIntArray API to create an aclIntArray.
+  // Call the aclCreateIntArray API to create aclIntArray
   *intArray = aclCreateIntArray(hostData.data(), hostData.size());
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to the actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output as required by the API.
+  // 2. Construct input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {2, 2, 2};
   std::vector<int64_t> outShape = {2};
 
@@ -362,37 +368,37 @@ int main() {
   std::vector<int64_t> dimData = {1, 2};
   bool keepdim = false;
 
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the dim aclIntArray.
+  // Create dim aclIntArray
   ret = CreateAclIntArray(dimData, &dim);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API.
+  // 3. Call the CANN operator library API
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnLogSumExp.
+  // Call the first-phase API of aclnnLogSumExp
   ret = aclnnLogSumExpGetWorkspaceSize(self, dim, keepdim, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogSumExpGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory according to the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnLogSumExp.
+  // Call the second-phase API of aclnnLogSumExp
   ret = aclnnLogSumExp(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogSumExp failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host memory.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
@@ -402,12 +408,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor.
+  // 6. Release aclTensor
   aclDestroyTensor(self);
   aclDestroyIntArray(dim);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify as required by the specific API definition.
+  // 7. Release device resources. Modify according to the API definition of the specific API.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

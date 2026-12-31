@@ -1,6 +1,6 @@
 # aclnnSign
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:04:19.598Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:54:48.566Z pushedAt=2026-12-17T06:38:04.271Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,12 +25,12 @@
 
 ## Function
 
-- Operator function: Performs the Sign function element-wise on the input tensor and outputs the result tensor.
+- Description: Performs the Sign function element-wise on the input tensor and outputs the result tensor.
 
 - Formula:
 
   $$
-  resultput_i = \left\{
+  result_i = \left\{
   \begin{aligned}
   1,\quad input_i > 0\\
   0,\quad input_i = 0\\
@@ -42,7 +42,7 @@
 - Formula (BOOL type case):
 
   $$
-  resultput_i = \left\{
+  result_i = \left\{
   \begin{aligned}
   \text{True},\quad input_i = \text{True}\\
   \text{False},\quad input_i = \text{False}\\
@@ -50,10 +50,10 @@
   \right.
   $$
 
-- Formula (complex number case, where real and imag denote the real part and imaginary part respectively):
+- Formula (complex case, where real and imag denote the real part and the imaginary part respectively):
 
   $$
-  resultput_i = \alpha \cdot cos(\theta_i) + \beta \cdot sin(\theta_i) \\
+  result_i = \alpha \cdot cos(\theta_i) + \beta \cdot sin(\theta_i) \\
   \alpha = \left\{
   \begin{aligned}
   1,\quad real(input_i) > 0 \\
@@ -64,18 +64,18 @@
   \\
   \beta = \left\{
   \begin{aligned}
-  1,\quad image(input_i) > 0 \\
-  0,\quad image(input_i) = 0 \\
-  -1,\quad image(input_i) < 0 \\
+  1,\quad imag(input_i) > 0 \\
+  0,\quad imag(input_i) = 0 \\
+  -1,\quad imag(input_i) < 0 \\
   \end{aligned}
   \right.
   \\
-  \theta_i = arctan(\frac{image(input_i)}{real(input_i)})
+  \theta_i = arctan(\frac{imag(input_i)}{real(input_i)})
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md). Call "aclnnSignGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the computation process, and then call "aclnnSign" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnSignGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnSign" API to execute the computation.
 
 - `aclnnStatus aclnnSignGetWorkspaceSize(const aclTensor *self, aclTensor *result, uint64_t *workspaceSize, aclOpExecutor **executor)`
 - `aclnnStatus aclnnSign(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, const aclrtStream stream)`
@@ -84,22 +84,22 @@ Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md)
 
 - **Parameters:**
 
-  - self(const aclTensor, calculation input): tensor on the device, supporting 1 to 8 dimensions. Non-contiguous tensors are supported. The supported [data format](../../../docs/en/context/data_format.md) is ND.
+  - self (const aclTensor, computation input): A tensor on the Device side, supporting 1 to 8 dimensions. Non-contiguous tensors are supported. The [data format](../../../docs/en/context/data_format.md) supports ND.
 
     <!-- npu="A3,910b" id7 -->
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
+    - <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: Supported data types are DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
     <!-- end id7 -->
     <!-- npu="950" id10 -->
-    - <term>Ascend 950PR&950DT products</term>: Supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
+    - <term>Ascend 950PR&950DT products</term>: Supported data types are DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
     <!-- end id10 -->
 
-  - result(aclTensor, calculation output): tensor on the device, supporting 1 to 8 dimensions. Non-contiguous tensors are supported. The supported [data format](../../../docs/en/context/data_format.md) is ND. The type and shape must be the same as those of self, and the dtype must be the same as that of self.
+  - result (aclTensor, computation output): A tensor on the Device side, supporting 1 to 8 dimensions. Non-contiguous tensors are supported. The [data format](../../../docs/en/context/data_format.md) supports ND. The type and shape must be consistent with self.
 
     <!-- npu="A3,910b" id8 -->
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: The supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
+    - <term>Atlas A2 products</term> and <term>Atlas A3 products</term>: Supported data types are DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
     <!-- end id8 -->
     <!-- npu="950" id9 -->
-    - <term>Ascend 950PR&950DT products</term>: Supported data types include DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
+    - <term>Ascend 950PR&950DT products</term>: Supported data types are DOUBLE, FLOAT, FLOAT16, INT32, INT64, COMPLEX64, COMPLEX128, BOOL, and BFLOAT16.
     <!-- end id9 -->
 
   - workspaceSize (uint64_t*, output parameter): Returns the workspace size to be allocated on the Device side.
@@ -118,20 +118,20 @@ Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md)
   </colgroup>
   <thead>
     <tr>
-      <th>Return value</th>
-      <th>Error code</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self or result is a null pointer.</td>
+      <td>The passed self or result is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type or data format of self or result is not in the supported range.</td>
+      <td>The data type and data format of self and result are not within the supported range.</td>
     </tr>
     <tr>
       <td>The shapes of self and result do not match.</td>
@@ -161,22 +161,22 @@ Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md)
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>The workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnSignGetWorkspaceSize.</td>
+      <td>The workspace size applied for on the Device side, obtained by the first-phase API aclnnSignGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>The stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -189,9 +189,9 @@ Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md)
 
 - Deterministic computation: aclnnSign defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -220,7 +220,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -233,36 +233,36 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of a contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) device/stream initialization. For details, see the acl API manual.
-  // Fill in deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the ACL API manual.
+  // Fill in deviceId based on your own device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Process check as needed.
+  // Handle check based on your own needs.
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the inputs and outputs. Custom construction is required based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -278,13 +278,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Change it to the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnSign.
   ret = aclnnSignGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSignGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -294,11 +294,11 @@ int main() {
   ret = aclnnSign(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSign failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value. Copy the result in device-side memory to the host side. Change it according to the definition of the specific API.
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -308,11 +308,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor. Change it according to the definition of the specific API.
+  // 6. Release the aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Change it according to the definition of the specific API.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

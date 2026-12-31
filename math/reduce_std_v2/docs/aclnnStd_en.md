@@ -1,6 +1,6 @@
 # aclnnStd
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:48:00.336Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:49:45.368Z pushedAt=2026-12-17T06:38:04.217Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,7 +27,7 @@
 
 - Description: Computes the standard deviation along a specified dimension (dim). The dim can be a single dimension, a list of dimensions, or None.
 - Formula:
-  Assume dim is $i$. The computation is performed along this dimension. $N$ is the shape of this dimension. Take $self_{i}$ and calculate the mean along this dimension $\bar{x_{i}}$.
+  Assume dim is $i$, then calculation is performed on this dimension. $N$ is the shape of this dimension. Take $self_{i}$ and calculate the mean on this dimension $\bar{x_{i}}$.
 
   $$
   out = \sqrt{\frac{1}{max(0, N - \delta N)}\sum_{j=0}^{N-1}(self_{ij}-\bar{x_{i}})^2}
@@ -35,9 +35,9 @@
 
   When `keepdim = true`, the dimension is retained after reduction, and its value in the output shape is 1. When `keepdim = false`, the dimension is not retained.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md). You must first call "aclnnStdGetWorkspaceSize" to obtain the workspace size required for the computation and the executor containing the operator computation process, and then call "aclnnStd" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnStdGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that includes the operator computation flow, and then call the "aclnnStd" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnStdGetWorkspaceSize(
@@ -80,13 +80,13 @@ aclnnStatus aclnnStd(
       <th>Data Type</th>
       <th>Data Format</th>
       <th>Dimension (shape)</th>
-      <th>Non-contiguous</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td><code>self</code> in the formula.</td>
+      <td><code>self</code> in the Formula.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
@@ -97,7 +97,7 @@ aclnnStatus aclnnStd(
       <td>dim (aclIntArray*)</td>
       <td>Input</td>
       <td><code>dim</code> in the formula.</td>
-      <td>Dimensions for computation. Value range: [-self.dim(), self.dim()-1]. The values must be different. If dim is nullptr or [], all dimensions are computed.</td>
+      <td>Dimensions involved in the computation. The value range is [-self.dim(), self.dim()-1], and the data in it cannot be duplicated. When dim is nullptr or [], all dimensions are computed.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnStd(
     <tr>
       <td>correction (int64_t)</td>
       <td>Input</td>
-      <td>Correction value, that is, the δN value in the formula.</td>
+      <td>Correction value, which is the δN value in the Formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnStd(
     <tr>
       <td>keepdim (bool)</td>
       <td>Input</td>
-      <td>Whether to keep the dimensions of the input tensor in the output tensor. This is the `keepdim` value in the formula.</td>
+      <td>Whether to reserve the dimension of the input tensor in the output tensor, which is the <code>keepdim</code> value in the Formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -136,7 +136,7 @@ aclnnStatus aclnnStd(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -146,7 +146,7 @@ aclnnStatus aclnnStd(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -157,7 +157,7 @@ aclnnStatus aclnnStd(
   </table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>, <term>Atlas inference products</term>: the data type BFLOAT16 is not supported.
   <!-- end id7 -->
 
 - **Return value**:
@@ -173,7 +173,7 @@ aclnnStatus aclnnStd(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -181,23 +181,23 @@ aclnnStatus aclnnStd(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self or out is a null pointer.</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of self, dim, or out is not within the supported range.</td>
+      <td>The data type of self, dim, or out is not in the supported range.</td>
     </tr>
     <tr>
       <td>A dimension in the dim array exceeds the dimension range of self.</td>
     </tr>
     <tr>
-      <td>The dim array contains duplicate elements.</td>
+      <td>Elements in the dim array are duplicated.</td>
     </tr>
     <tr>
-      <td>An error is reported if the shape of out is as follows:
-      <ul><li>1. If keepdim is true, out.shape != self.shape (the shape with the specified dimension dim set to 1)</li>
-      <li>2. If keepdim is false, out.shape != self.shape (the shape with the specified dimension dim removed)</li></ul>
+      <td>An error occurs when the shape of out is as follows:
+      <ul><li>1. When keepdim is true, out.shape != self.shape (the shape with the specified dimension dim set to 1).</li>
+      <li>2. When keepdim is false, out.shape != self.shape (the shape with the specified dimension dim removed).</li></ul>
       </td>
     </tr>
   </tbody>
@@ -221,22 +221,22 @@ aclnnStatus aclnnStd(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnStdGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnStdGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -250,9 +250,9 @@ aclnnStatus aclnnStd(
 - Deterministic computation:
   - aclnnStd defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -281,7 +281,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -296,33 +296,33 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API reference.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct inputs and outputs. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {2};
   void* selfDeviceAddr = nullptr;
@@ -345,13 +345,13 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnStd.
   ret = aclnnStdGetWorkspaceSize(self, dim, correction, keepdim, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStdGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -360,10 +360,10 @@ int main() {
   // Call the second-phase API of aclnnStd.
   ret = aclnnStd(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStd failed. ERROR: %d\n", ret); return ret);
-  // 4. (boilerplate) Wait synchronously for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from device memory to the host side. Modify based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -373,12 +373,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyIntArray(dim);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

@@ -1,10 +1,10 @@
 # Data Structures
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:51:35.780Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:19:50.766Z pushedAt=2026-12-17T06:38:03.194Z nl=2 -->
 
-This chapter provides the basic data structures required for calling CANN operator APIs. **Developers do not need to focus on their internal implementation and can use them directly.**
+This document describes the basic data structures that CANN operator APIs depend on. **Developers do not need to understand their internal implementation and can use them directly.**
 
-Note that you can create these basic data structures through the "[public APIs](https://gitcode.com/cann/opbase/blob/9.3.0/docs/en/api/nnopbase/aclnn/00_aclnn_api_list.md)" in the opbase library, such as aclCreateTensor.
+Note that some basic data structures listed in this chapter can be created through the [public APIs](https://gitcode.com/cann/opbase/blob/9.3.0/docs/en/api/nnopbase/aclnn/0_aclnn_meta_api.md) in the opbase library, such as aclCreateTensor.
 
 - **aclTensor**
 
@@ -66,7 +66,7 @@ Note that you can create these basic data structures through the "[public APIs](
 
   An executor data structure defined by the framework, serving as a container for executing operator computations.
 
-  Typically, when calling the one-stage operator interface aclxxXxxGetWorkspaceSize, the framework automatically creates an aclOpExecutor; after calling the two-phase API aclxxXxx, the object is automatically released.
+  Typically, when calling the one-stage operator interface aclxxXxxGetWorkspaceSize, the framework automatically creates an aclOpExecutor; after calling the two-stage interface aclxxXxx, the object is automatically released.
 
   ```c
   typedef struct aclOpExecutor aclOpExecutor;

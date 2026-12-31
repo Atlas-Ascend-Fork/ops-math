@@ -1,6 +1,6 @@
 # aclnnSlogdet
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:13:49.313Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:57:56.841Z pushedAt=2026-12-17T06:38:04.309Z nl=2 -->
 
 ## Applicable Products
 
@@ -35,9 +35,9 @@
 
   where det indicates the determinant calculation, and abs indicates the absolute value calculation. If the result of $det(self)$ is 0, then $logOut = -inf$.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the `aclnnSlogdetGetWorkspaceSize` API first to obtain the workspace size required for the computation and the executor containing the operator computation flow, and then call the `aclnnSlogdet` API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the `aclnnSlogdetGetWorkspaceSize` API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the `aclnnSlogdet` API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnSlogdetGetWorkspaceSize(
@@ -86,37 +86,37 @@ aclnnStatus aclnnSlogdet(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>The input matrix, corresponding to <code>self</code> in the formula.</td>
-      <td>Shape in the (*, n, n) format, where <code>*</code> denotes zero or more batch dimensions and n is any positive integer.</td>
+      <td><code>self</code> in the formula, the input matrix.</td>
+      <td>The shape satisfies the (*, n, n) form, where <code>*</code> indicates a batch of zero or more dimensions and n indicates any positive integer.</td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
-      <td>2 or higher</td>
+      <td>2 or more</td>
       <td>√</td>
     </tr>
     <tr>
       <td>signOut (aclTensor*)</td>
       <td>Output</td>
-      <td>The sign of the determinant, corresponding to <code>signOut</code> in the formula.</td>
-      <td><ul><li>Must satisfy the deduction relationship with <code>self</code>.</li><li>If <code>self</code> is of COMPLEX type, <code>signOut</code> cannot be of non-COMPLEX type.</li><li>The shape is consistent with the batch of <code>self</code>.</li></ul></td>
+      <td><code>signOut</code> in the formula, the determinant sign result.</td>
+      <td><ul><li>Must be consistent with <code>self</code> and satisfy the deduction relationship.</li><li>When <code>self</code> is of a COMPLEX type, <code>signOut</code> of a non-COMPLEX type is not supported.</li><li>The shape is consistent with the batch of <code>self</code>.</li></ul></td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
-      <td>consistent with the batch of self</td>
+      <td>Consistent with the batch of self</td>
       <td>√</td>
     </tr>
     <tr>
       <td>logOut (aclTensor*)</td>
       <td>Output</td>
-      <td><code>logOut</code> in the formula, which is the natural logarithm of the determinant.</td>
-      <td><ul><li>Must satisfy the deduction relationship with <code>self</code>.</li><li>If <code>self</code> is of COMPLEX type, <code>logOut</code> cannot be of non-COMPLEX type.</li><li>The shape is consistent with the batch of <code>self</code>.</li></ul></td>
+      <td><code>logOut</code> in the formula, the determinant natural logarithm result.</td>
+      <td><ul><li>Must be consistent with <code>self</code> and satisfy the deduction relationship.</li><li>When <code>self</code> is of a COMPLEX type, <code>logOut</code> of a non-COMPLEX type is not supported.</li><li>The shape is consistent with the batch of <code>self</code>.</li></ul></td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
-      <td>Consistent with the batch of self.</td>
+      <td>Consistent with the batch of self</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -157,18 +157,18 @@ aclnnStatus aclnnSlogdet(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>A null pointer exists in self, signOut, or logOut.</td>
+      <td>A null pointer exists in the passed self, signOut, or logOut.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data types and data formats of self, signOut, and logOut are not within the supported range.</td>
+      <td>The data type or data format of self, signOut, or logOut is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shape of self does not meet the constraints.</td>
+      <td>The shape of self does not satisfy the constraint.</td>
     </tr>
     <tr>
-      <td>The shapes of signOut and logOut do not satisfy the constraints.</td>
+      <td>The shape of signOut or logOut does not satisfy the constraint.</td>
     </tr>
   </tbody></table>
 
@@ -192,22 +192,22 @@ aclnnStatus aclnnSlogdet(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size obtained by the first-phase API <code>aclnnSlogdetGetWorkspaceSize</code>.</td>
+      <td>The workspace size obtained by the first-phase API <code>aclnnSlogdetGetWorkspaceSize</code>.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing the task.</td>
+      <td>The stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -221,9 +221,9 @@ aclnnStatus aclnnSlogdet(
 - Deterministic computation: `aclnnSlogdet` defaults to a deterministic implementation.
 - The input data does not support overflow values `Inf`/`NaN`.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -254,7 +254,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -270,10 +270,10 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -283,7 +283,7 @@ int CreateAclTensor(
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(
       shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
       *deviceAddr);
@@ -381,7 +381,7 @@ int main()
   auto ret = InitAcl(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 2. Construct inputs and outputs.
+  // 2. Construct the input and output.
   std::vector<int64_t> selfShape = {3, 2, 2};
   std::vector<int64_t> signOutShape = {3};
   std::vector<int64_t> logOutShape = {3};
@@ -407,12 +407,12 @@ int main()
       logOutShape, stream);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 6. Release aclTensor.
+  // 4. Release the aclTensor.
   aclDestroyTensor(self);
   aclDestroyTensor(signOut);
   aclDestroyTensor(logOut);
 
-  // 7. Release device resources.
+  // 5. Release device resources.
   aclrtFree(selfDeviceAddr);
   aclrtFree(signOutDeviceAddr);
   aclrtFree(logOutDeviceAddr);

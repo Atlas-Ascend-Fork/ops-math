@@ -1,6 +1,6 @@
 # aclnnEye
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:02:45.937Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:20:18.239Z pushedAt=2026-12-17T06:38:03.897Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Returns a 2D tensor with ones on the diagonal and zeros elsewhere.
+Returns a two-dimensional tensor whose diagonal elements are 1 and whose remaining elements are 0.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnEyeGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that contains the computation process of the operator, and then call the "aclnnEye" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnEyeGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnEye" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnEyeGetWorkspaceSize(
@@ -70,15 +70,15 @@ aclnnStatus aclnnEye(
         <th>Instruction</th>
         <th>Data Type</th>
         <th>Data Format</th>
-        <th>Dimension (shape)</th>
+        <th>Shape</th>
         <th>Non-contiguous Tensor</th>
       </tr></thead>
     <tbody>
       <tr>
         <td>n (int64_t)</td>
         <td>Input</td>
-        <td>Size of the first dimension of the output 2D tensor.</td>
-        <td>Integer, value not less than 0.</td>
+        <td>Size of the first dimension of the output two-dimensional tensor.</td>
+        <td>Integer, with a value range not less than 0.</td>
         <td>int64_t</td>
         <td>-</td>
         <td>-</td>
@@ -87,8 +87,8 @@ aclnnStatus aclnnEye(
       <tr>
         <td>m (int64_t)</td>
         <td>Input</td>
-        <td>Size of the second dimension of the output 2D tensor.</td>
-        <td>Integer. The value must not be less than 0.</td>
+        <td>Size of the second dimension of the output two-dimensional tensor.</td>
+        <td>Integer, with a value range not less than 0.</td>
         <td>int64_t</td>
         <td>-</td>
         <td>-</td>
@@ -97,17 +97,17 @@ aclnnStatus aclnnEye(
       <tr>
         <td>out (aclTensor*)</td>
         <td>Output</td>
-        <td>Two-dimensional tensor with 1 on the diagonal and 0 elsewhere.</td>
+        <td>Two-dimensional tensor whose diagonal is 1 and whose remaining elements are 0.</td>
         <td>-</td>
         <td>FLOAT16, FLOAT32, INT32, INT16, INT8, UINT8, INT64, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>2</td>
-        <td>-</td>
+        <td>√</td>
       </tr>
       <tr>
         <td>workspaceSize (uint64_t*)</td>
         <td>Output</td>
-        <td>Returns the workspace size to be requested on the Device side.</td>
+        <td>Returns the workspace size to be applied for on the Device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -117,7 +117,7 @@ aclnnStatus aclnnEye(
       <tr>
         <td>executor (aclOpExecutor**)</td>
         <td>Output</td>
-        <td>Returns the op executor, which contains the operator computation process.</td>
+        <td>Returns the op executor, which contains the operator computation flow.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -143,7 +143,7 @@ aclnnStatus aclnnEye(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -159,7 +159,7 @@ aclnnStatus aclnnEye(
       <td>The data type of out is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The dimension of out is not 2.</td>
+      <td>The dimension of out is not equal to 2.</td>
     </tr>
     <tr>
       <td>The value of n or m is less than 0.</td>
@@ -189,22 +189,22 @@ aclnnStatus aclnnEye(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address requested on the device.</td>
+        <td>Workspace memory address applied for on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Size of the workspace memory requested on the device, obtained by calling the first-phase API aclnnEyeGetWorkspaceSize.</td>
+        <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnEyeGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>Executor of the op, containing the computation process of the operator.</td>
+        <td>Op executor, which contains the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing tasks.</td>
+        <td>Stream that specifies the task to execute.</td>
       </tr>
     </tbody></table>
 
@@ -216,11 +216,11 @@ aclnnStatus aclnnEye(
 
 - deterministic computation: aclnnEye defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -247,7 +247,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -261,10 +261,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -274,15 +274,15 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize the device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
@@ -298,25 +298,25 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnEye.
   ret = aclnnEyeGetWorkspaceSize(n, m, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnEyeGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API aclnnEye.
+  // Call the second-phase API of aclnnEye.
   ret = aclnnEye(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnEye failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from the device side to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -326,10 +326,10 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify it based on the specific API definition.
+  // 6. Release the aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it based on the specific API definition.
+  // 7. Release the device resources. Modify it based on the specific API definition.
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

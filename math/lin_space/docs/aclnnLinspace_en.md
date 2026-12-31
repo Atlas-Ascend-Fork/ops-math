@@ -1,6 +1,6 @@
 # aclnnLinspace
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:27:35.537Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:30:16.395Z pushedAt=2026-12-17T06:38:04.014Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,9 +33,9 @@ $$
 out = (start, start + \frac{end - start}{steps - 1},...,start + (steps - 2) * \frac{end - start}{steps -1}, end)
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator follows a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnLinspaceGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call "aclnnLinspace" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnLinspaceGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call "aclnnLinspace" to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnLinspaceGetWorkspaceSize(
@@ -104,7 +104,7 @@ aclnnStatus aclnnLinspace(
     <tr>
       <td>steps (int64_t)</td>
       <td>Input</td>
-      <td>Number of generated elements.</td>
+      <td>Number of elements to generate.</td>
       <td>steps must be greater than or equal to 0.</td>
       <td>-</td>
       <td>-</td>
@@ -114,8 +114,8 @@ aclnnStatus aclnnLinspace(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>The out in the formula.</td>
-      <td>The number of elements in out must equal steps. When steps is 0, out must be an empty tensor and the API returns success.</td>
+      <td>out in the formula.</td>
+      <td>The number of elements in out must be consistent with steps. When steps is 0, out must be an empty tensor, and the API returns success normally.</td>
       <td>INT8, INT16, INT32, INT64, UINT8, FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -124,7 +124,7 @@ aclnnStatus aclnnLinspace(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -144,7 +144,7 @@ aclnnStatus aclnnLinspace(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term> and <term>Atlas training products</term>: start and end do not support INT16, INT64, or BFLOAT16; out does not support INT16 or BFLOAT16.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: INT16, INT64, and BFLOAT16 are not supported for start and end; INT16 and BFLOAT16 are not supported for out.
   <!-- end id7 -->
 
 - **Return value**
@@ -160,7 +160,7 @@ aclnnStatus aclnnLinspace(
   </colgroup>
   <thead>
     <tr>
-      <th>Returns</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -168,12 +168,12 @@ aclnnStatus aclnnLinspace(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>start, end, steps, or out is a null pointer.</td>
+      <td>start, end, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type of out is not within the supported range.</td>
+      <td>The data type of out is not in the supported range.</td>
     </tr>
     <tr>
       <td>steps is less than 0.</td>
@@ -203,22 +203,22 @@ aclnnStatus aclnnLinspace(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace allocated on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device side, obtained by calling the first-phase API aclnnLinspaceGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnLinspaceGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor that contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -233,15 +233,15 @@ aclnnStatus aclnnLinspace(
   - aclnnLinspace defaults to a deterministic implementation.
 <!-- npu="A3,910b" id8 -->
 - Integer output precision limitation:
-  - <term>Atlas A2 series products</term> and <term>Atlas A3 series products</term>:
-    - When out is INT8, UINT8, or INT16, the current implementation performs intermediate evenly spaced calculations in FLOAT16. When out is INT32 or INT64, the calculation uses FLOAT32. The result is then converted to integer.
-    - If start, end, or the step size (the difference between consecutive elements) cannot be represented exactly in the corresponding intermediate floating-point type, the output may contain repeated or skipped values, or differ at the endpoints. Element-wise exactness is not guaranteed.
-    - For scenarios requiring exact integer sequences, it is recommended that the caller generate and validate the result on the CPU before copying it to the Device.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:
+    - When out is INT8, UINT8, or INT16, the current implementation uses FLOAT16 to execute the intermediate equal-interval computation. When out is INT32 or INT64, the current implementation uses FLOAT32 to execute the intermediate equal-interval computation. The computation result is then converted to an integer.
+    - When start, end, or the stride of adjacent elements cannot be precisely represented by the corresponding intermediate floating-point type, the output may contain duplicate values, skipped values, or endpoint deviation. Element-wise precision is not guaranteed.
+    - For scenarios that require a precise integer sequence, generate and validate the result on the CPU side, and then copy it to the Device.
 <!-- end id8 -->
 
-## Example
+## Examples
 
-The sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -270,7 +270,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -284,34 +284,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) device/stream initialization. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> outShape = {8};
   void* outDeviceAddr = nullptr;
   aclScalar* start = nullptr;
@@ -332,27 +332,27 @@ int main() {
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API
+  // 3. Call the CANN operator library API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnLinspace
+  // Call the first-phase API of aclnnLinspace.
   ret = aclnnLinspaceGetWorkspaceSize(start, end, stepsValue, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLinspaceGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API
+  // Apply for device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnLinspace
+  // Call the second-phase API of aclnnLinspace.
   ret = aclnnLinspace(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLinspace failed. ERROR: %d\n", ret); return ret);
 
-  // 4. Synchronously wait for the task execution to complete
+  // 4. Synchronize and wait for the task execution to end.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device side to the host side
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -362,12 +362,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar
+  // 6. Release aclTensor and aclScalar.
   aclDestroyScalar(start);
   aclDestroyScalar(end);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it based on the specific API definition
+  // 7. Release Device resources. Modify according to the API definition of the specific API.
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

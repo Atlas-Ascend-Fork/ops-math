@@ -1,21 +1,21 @@
 # Operator List
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:41:29.868Z pushedAt=2026-11-18T07:58:22.392Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:29:47.476Z pushedAt=2026-12-17T06:38:03.280Z nl=2 -->
 
 > **Instruction**:
 >
-> - **Operator directory**: The directory name is the lowercase underscore form of the operator name. Each directory contains all deliverables of the operator, including the code implementation, examples, and documents. For details about the directory, see [Project Directory](./install/dir_structure.md).
-> - **Operator execution hardware unit**: Most operators run on the AI Core, and a few run on the AI CPU. By default, operators mentioned in the project refer to AI Core operators. For details about the AI Core and AI CPU, see "Concepts, Principles, and Terms > Hardware Architecture and Data Processing Principles" in [*Ascend C Operator Development*](https://hiascend.com/en/document/redirect/CannCommunityOpdevAscendC).
-> - **Operator API list**: To facilitate operator calls, CANN provides a set of C APIs for executing operators, generally prefixed with aclnn. For the full API list, see [aclnn List](op_api_list.md).
-> - **V version evolution**: Some operators have multiple V versions. Use the highest V version, which is compatible with all capabilities of lower V versions.
+> - **Operator directory**: The directory name is the lowercase underscore form of the operator name. Each directory contains all deliverables of the operator, including code implementation, examples, and documents. For details about the directory, see [Project Directory](./install/dir_structure.md).
+> - **Operator execution hardware unit**: Most operators run on the AI Core, and a few run on the AI CPU. By default, operators mentioned in the project refer to AI Core operators. For details about the AI Core and AI CPU, see "Concepts and Terms > Hardware Architecture and Data Processing Principles" in [*Ascend C Operator Development*](https://hiascend.com/en/document/redirect/CannCommunityOpdevAscendC).
+> - **Operator API list**: To facilitate operator calls, CANN provides a set of C APIs to execute operators, generally prefixed with aclnn. For the full API list, see [aclnn List](op_api_list.md).
+> - **V version evolution**: Some operators have multiple V versions. Use the highest V version, which is compatible with all capabilities of lower versions.
 
 All operator categories and operators provided by the project are as follows:
 
 <table><thead>
   <tr>
-    <th rowspan="2">Category</th>
-    <th rowspan="2">Directory</th>
-    <th colspan="2">Implementation</th>
+    <th rowspan="2">Operator Category</th>
+    <th rowspan="2">Operator Directory</th>
+    <th colspan="2">Operator Implementation</th>
     <th>aclnn Call</th>
     <th>Graph Mode Call</th>
     <th rowspan="2">Operator Execution Hardware Unit</th>
@@ -56,7 +56,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>The operator performs an arccosine operation on each element of the input and outputs the result.</td>
+    <td>This operator performs an arccosine operation on each element of the input and outputs the result.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -66,7 +66,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Computes the inverse hyperbolic cosine. Supports the FLOAT, FLOAT16, and BF16 data types.</td>
+    <td>Computes the inverse hyperbolic cosine. Supports FLOAT, FLOAT16, and BF16 data types.</td>
   </tr>
     <tr>
     <td>math</td>
@@ -75,8 +75,8 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>√</td>
-    <td>AI CORE</td>
-    <td>Computes the backward gradient of the Acosh operator. Formula: z = dy / sqrt(y² - 1).</td>
+    <td>AI Core</td>
+    <td>Computes the backward gradient of the Acosh operator. Formula: z = dy / sinh(y), where y is the forward output.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -85,7 +85,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>√</td>
-    <td>AI CORE</td>
+    <td>AI Core</td>
     <td>Computes the backward gradient of the Acos operator. Formula: z = -dy / sqrt(1 - y²).</td>
   </tr>
   <tr>
@@ -106,7 +106,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI CORE/AI CPU</td>
-    <td>The operator performs addition.</td>
+    <td>This operator performs addition.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -126,7 +126,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Multiplies input x by the corresponding weightA and weightB according to input indices, then accumulates the results onto input y and outputs the result.</td>
+    <td>Multiplies input x by the corresponding weightA and weightB according to the input indices, then accumulates the result onto input y and outputs it.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -136,7 +136,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs element-wise multiplication on input tensors a and b, then performs a weighted sum with input tensor c using scalars alpha and beta, and outputs the result tensor cOut.</td>
+    <td>Performs element-wise multiplication on input tensors a and b, then performs weighted summation with input tensor c using scalars alpha and beta, and outputs the result tensor cOut.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -176,7 +176,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the outer product of two one-dimensional vectors vec1 and vec2 to obtain a two-dimensional matrix, then multiplies the outer product result by a coefficient and adds it to the product of itself and a coefficient before outputting.</td>
+    <td>Computes the outer product of one-dimensional vectors vec1 and vec2 to obtain a two-dimensional matrix, multiplies the outer product result by a coefficient, adds it to itself multiplied by a coefficient, and outputs the result.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -186,7 +186,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Compares the differences between adjacent elements of the input tensor. Returns 0 if adjacent elements are the same, otherwise returns 1.</td>
+    <td>Compares the difference between adjacent elements of the input tensor. Returns 0 if the adjacent elements are the same, otherwise returns 1.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -226,7 +226,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Returns the maximum value of the tensor in the specified dimension and its index. The maximum value is saved to out, and the index of the maximum value is saved to indices. If keepdim is false, the corresponding axis is not retained; if true, the dimension value of the specified axis is retained as 1.</td>
+    <td>Returns the maximum value of the tensor in the specified dimension and its index. The maximum value is saved to out, and the index of the maximum value is saved to indices. If keepdim is false, the corresponding axis is not retained. If true, the dimension value of the specified axis is retained as 1.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -246,7 +246,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Returns the minimum value and its index position along the specified dimension in self. The minimum value is saved to out, and the index of the minimum value is saved to indices. If keepdim is false, the corresponding axis is not retained. If keepdim is true, the dimension value of the specified axis is retained as 1.</td>
+    <td>Returns the minimum value along the specified dimension in self and its index position. The minimum value is saved to out, and the index of the minimum value is saved to indices. If keepdim is false, the corresponding axis is not retained. If keepdim is true, the dimension value of the specified axis is retained as 1.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -256,7 +256,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU </td>
-    <td>The operator performs an arcsine operation on each element of the input and outputs the result.</td>
+    <td>This operator performs an arcsine operation on each element of the input and outputs the result.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -266,7 +266,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>The operator performs an inverse hyperbolic sine operation on each element of the input tensor and outputs the result.</td>
+    <td>This operator performs an inverse hyperbolic sine operation on each element of the input tensor and outputs the result.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -296,7 +296,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>The operator performs addition on the original tensor.</td>
+    <td>This operator performs addition on the original tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -306,7 +306,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>The operator performs subtraction on the original tensor.</td>
+    <td>This operator performs subtraction on the original tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -316,7 +316,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>The operator performs an arctangent operation on each element of the input and outputs the result.</td>
+    <td>This operator performs on each element of the input an arctangent operation and outputs the result.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -346,7 +346,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Backward computation of the Atan (arctangent) operator. Computes the input gradient dx from the forward input x and the upstream gradient dy, for use in neural network backward propagation.</td>
+    <td>Backward computation of the Atan (arctangent) operator. Computes the input gradient dx from the forward input x and the upstream gradient dy, for neural network backward propagation.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -356,7 +356,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Multiplies each element of the source operand by a scalar and adds the result to the corresponding element of the destination operand.</td>
+    <td>Multiplies each element in the source operand by a scalar, then adds the result to the corresponding element in the destination operand.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -366,7 +366,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Multiplies each element of the source operand by a tensor and adds the result to the corresponding element of the destination operand.</td>
+    <td>Multiplies each element in the source operand by a tensor, then adds the result to the corresponding element in the destination operand.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -376,7 +376,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the exponentially scaled modified Bessel function of the first kind of order zero, y = exp(-|x|) * I0(x). Supports graph mode calls only.</td>
+    <td>Computes the exponentially scaled modified Bessel function of the first kind of order zero, y = exp(-|x|) * I0(x). Supports graph mode call only.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -396,7 +396,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Derives the broadcast shape of bias based on axis, num_axes, and bias_from_blob, and computes y = x + broadcast(bias).</td>
+    <td>Derives the broadcast shape of bias according to axis, num_axes, and bias_from_blob, and computes y = x + broadcast(bias).</td>
   </tr>
   <tr>
     <td>math</td>
@@ -436,7 +436,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Counts the occurrences or weight sum of each bin in one-dimensional or two-dimensional integer input.</td>
+    <td>Counts the occurrence count of or the weight sum of each bin in a one-dimensional or two-dimensional integer input.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -446,7 +446,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the bitwise AND of each element in the input tensor and the input scalar. The input tensor and other must be integer or BOOL variables. When the input is BOOL, computes the logical AND result.</td>
+    <td>Computes the bitwise AND result of each element in the input tensor and the input scalar. The input tensor and other must be integer or BOOL variables. When the input is BOOL, computes the logical AND result.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -466,7 +466,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the bitwise OR of each element in the input tensor self and the input scalar other. The inputs self and other must be integer or boolean types. For boolean types, logical OR is computed.</td>
+    <td>Computes the bitwise OR of each element in the input tensor self and the input scalar other. The inputs self and other must be integer or boolean type. For boolean type, computes logical OR.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -521,12 +521,12 @@ All operator categories and operators provided by the project are as follows:
   <tr>
     <td>math</td>
     <td><a href="../../math/cholesky/README_en.md">cholesky</a></td>
-    <td> </td>
-    <td> </td>
-    <td> </td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>√ (AI CPU only)</td>
     <td>AI Core (aclnn) / AI CPU (graph mode)</td>
-    <td> </td>
+    <td>Computes the Cholesky decomposition of one or more real symmetric positive-definite matrices.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -546,7 +546,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Constructs a complex tensor from the real part real and the imaginary part imag.</td>
+    <td>Constructs a complex tensor from the real part and the imaginary part.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -576,7 +576,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Returns the result of the cosine operation performed on the input tensor elements.</td>
+    <td>Returns the result of the cosine operation on the input tensor elements.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -586,7 +586,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Returns the result of the hyperbolic cosine operation performed on the input tensor elements.</td>
+    <td>Returns the hyperbolic cosine result of the input tensor elements.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -606,7 +606,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>The operator performs the linear_cross operation on the input tensor.</td>
+    <td>This operator applies the linear_cross operation to the input tensor.</td>
   </tr>
     <tr>
     <td>math</td>
@@ -616,7 +616,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the confusion matrix of a classification task. Counts the occurrences or weighted sum of each (label, prediction) pair and outputs a num_classes×num_classes matrix.</td>
+    <td>Computes the confusion matrix of a classification task. Counts the occurrence count of or the weighted sum of each (label, prediction) pair, and outputs a num_classes×num_classes matrix.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -626,7 +626,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see the <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
+    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -636,7 +636,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see the <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
+    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -646,7 +646,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see the <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
+    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -666,7 +666,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>The operator accumulates the elements of the input tensor self along the specified dimension dim.</td>
+    <td>This operator applies to the elements of the input tensor self and accumulates them along the specified dimension dim.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -676,7 +676,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see the <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
+    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -726,7 +726,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Performs tensor division.</td>
+    <td>Tensor division.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -736,7 +736,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs truncated division, with the result rounded toward zero.</td>
+    <td>Performs truncated division, rounding the result toward zero.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -746,7 +746,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs tensor division. When the denominator may be 0, it helps avoid NaN values caused by a zero denominator.</td>
+    <td>Tensor division. Helps avoid NaN values caused by a zero denominator.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -766,7 +766,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs element-wise operations on 1 to 32 input tensors of the same shape and dtype. Supports three compute modes: PRODUCT (element-wise product), SUM (element-wise weighted sum), and MAX (element-wise maximum).</td>
+    <td>Performs element-wise operations on 1-32 input tensors of the same shape and dtype. Supports three modes: PRODUCT (element-wise product), SUM (element-wise weighted sum), and MAX (element-wise maximum).</td>
   </tr>
   <tr>
     <td>math</td>
@@ -776,7 +776,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Computes whether two tensors have the same size and elements.</td>
+    <td>The operator checks whether two tensors have the same size and elements.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -786,7 +786,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Returns the value of the error function corresponding to each element in the input tensor.</td>
+    <td>Returns the value of the error function for each element in the input tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -796,7 +796,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Returns the value of the complementary error function corresponding to each element in the input tensor.</td>
+    <td>Returns the value of the complementary error function for each element in the input tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -806,7 +806,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Returns a new tensor, where each element is the exponent of the corresponding element in the input tensor.</td>
+    <td>Returns a new tensor in which each element is the exponent of the corresponding element in the input tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -846,7 +846,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Computes the power of the natural constant e with the input tensor as the exponent, and subtracts 1 from the exponent result. For use cases where the input tensor values are small, this provides higher precision than directly computing the result with the formula.</td>
+    <td>Uses the input tensor as the exponent to compute the power of the natural constant e, and subtracts 1 from the exponent result. For use cases where the input tensor values are small, provides higher precision than directly computing the result with the formula.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -856,7 +856,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Returns a two-dimensional tensor with a value of 1 on the diagonal and 0 elsewhere.</td>
+    <td>Returns a two-dimensional tensor with a value of 1 on the diagonal and 0 at all other positions.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -916,7 +916,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>A ternary element-wise fused operator that fuses Mul and Add into a single computation, with the formula y = x1 * x2 + x3.</td>
+    <td>Ternary element-wise fusion operator that fuses Mul and Add into a single computation, with the formula y = x1 * x2 + x3.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -926,7 +926,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>A quaternary element-wise fusion operator that fuses Mul, Add, and Add into a single computation. Formula: y = x1 * x2 + x3 + x4.</td>
+    <td>Quaternary element-wise fusion operator that fuses Mul, Add, and Add into a single computation, with the formula y = x1 * x2 + x3 + x4.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -936,7 +936,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Fuses the mul and addn operators. Requires n of addn to be 2, and one input of mul to be a scalar or a tensor containing only one number.</td>
+    <td>Fuses the mul and addn operators. Requires n of addn to be 2, and one input of mul to be a scalar or a tensor containing only one element.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -946,7 +946,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>An internal graph fusion operator that merges the Mul+AddN+L2Loss subgraph. Computes y1 = x1*x3[0]+x2 element-wise, and reduces the full square of x1 to obtain the scalar y2 = Σx1²/2.</td>
+    <td>Internal graph fusion operator that merges the Mul+AddN+L2Loss subgraph. Computes y1=x1*x3[0]+x2 element-wise, and reduces the full square of x1 to obtain the scalar y2=Σx1²/2.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -976,7 +976,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Obtains the shape information of one or more input tensors, and concatenates the size values of each dimension in input order into a one-dimensional int32 tensor as the output.</td>
+    <td>Obtains the shape information of one or more input tensors, and concatenates the size of each dimension in input order into a one-dimensional int32 tensor as the output.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -986,7 +986,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Determines whether each element of the input tensor is greater than the value of the other scalar.</td>
+    <td>This operator determines whether each element in the input tensor is greater than the value of the other scalar.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -996,7 +996,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Returns a BOOL tensor. Each value indicates whether the value at the corresponding position of the input tensor is greater than or equal to the value of another tensor or a scalar value.</td>
+    <td>Returns a BOOL tensor. Each value indicates whether the value at the corresponding position of the input tensor is greater than or equal to the value of another tensor or a scalar.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1006,7 +1006,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Element-wise approximate equality check operator. Determines whether the corresponding elements of two tensors are approximately equal within the allowed error range. Outputs a boolean result.</td>
+    <td>Element-wise approximate equality check operator. Determines whether the corresponding elements of two tensors are approximately equal within the allowed error range, and outputs a boolean result.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1016,7 +1016,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Backward computation of grouped bias addition (GroupedBiasAdd).</td>
+    <td>Backward computation of GroupedBiasAdd.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1026,7 +1026,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Decodes the compressed tensor based on PDF, and restores the tensor based on mantissa recombination.</td>
+    <td>Decodes the compressed tensor based on PDF, and restores the tensor by reassembling the mantissa.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1036,7 +1036,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs PDF statistics on the byte where the exponent of the input tensor is located. Performs lossless compression based on the PDF distribution statistics.</td>
+    <td>Performs PDF statistics on the bytes where the exponent bits of the input tensor reside, and performs lossless compression based on the PDF distribution.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1066,7 +1066,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the length of the hypotenuse of the right triangle formed by the corresponding elements of two input tensors element-wise.</td>
+    <td>Computes the hypotenuse length of the right triangle formed by the corresponding elements of two input tensors element-wise.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1076,7 +1076,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Merges and reorders a set of sorted distance data with a new set of distance data, then takes the top k data. The result is updated in-place into the input.</td>
+    <td>Merges and reorders a set of sorted distance data with a new set of distance data, then takes the top k data. The result is updated in place into the input.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1126,7 +1126,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Determines which elements of the input tensor are finite values, that is, not inf, -inf, or nan.</td>
+    <td>Determines which elements of the input tensor are finite, that is, not inf, -inf, or nan.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1176,7 +1176,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the KL divergence (a compatibility shell operator for legacy graph migration; the compute kernel forwards to KlDivV2).</td>
+    <td>Computes the KL divergence (a legacy graph migration compatibility shell operator that forwards computation to KlDivV2).</td>
   </tr>
     <tr>
     <td>math</td>
@@ -1196,7 +1196,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Computes the element-wise bitwise left shift of input tensors x and y.</td>
+    <td>Performs the element-wise bitwise left shift operation on input tensors x and y.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1216,7 +1216,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>The operator determines whether each element in the input self is less than the value of the input other.</td>
+    <td>This operator determines whether each element in the input self is less than the value of the input other.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1226,7 +1226,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Determines whether the element value in the input self is less than or equal to the value of other, and writes the comparison result of each element of self with the value of other into out.</td>
+    <td>Determines whether the value of each element in the input self is less than or equal to the value of other, and writes the comparison result of each element of self with the value of other into out.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1266,7 +1266,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>The operator performs element-wise logarithm computation on the elements of the input tensor x.</td>
+    <td>This operator applies element-wise logarithm computation to the elements of the input tensor x.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1306,7 +1306,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs a logical AND on the corresponding elements of two input tensors and returns a boolean tensor (True/False).</td>
+    <td>Performs a logical AND on the corresponding elements of two input tensors and outputs a boolean tensor (True/False).</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1326,7 +1326,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs a logical OR on the elements of the given input tensors. When the two input tensors are not of bool type, 0 is treated as False and non-zero as True.</td>
+    <td>Performs the logical OR operation on the elements of the given input tensors. When the two input tensors are not of bool type, 0 is treated as False and non-zero as True.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1416,7 +1416,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Returns a new tensor composed of the products of the elements of two tensors.</td>
+    <td>Returns a new tensor composed of the product of the elements of two tensors.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1426,7 +1426,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Implements the fused computation of N>=2 mul and addn operations to reduce data movement time and memory usage.</td>
+    <td>Implements the fused computation of N>=2 mul and addn operations to reduce data transfer time and memory usage.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1436,7 +1436,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs binary element-wise safe multiplication. When the multiplier x2 is 0, the result returns 0 to avoid NaN pollution caused by 0*inf and 0*nan.</td>
+    <td>Binary element-wise safe multiplication. Returns 0 when the multiplier x2 is 0 to avoid NaN pollution from 0*inf and 0*nan.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1466,7 +1466,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Inverse standard normal cumulative distribution function (probit). Computes the standard normal quantile for each element of the input probability tensor.</td>
+    <td>Inverse standard normal cumulative distribution function (probit). Computes the standard normal quantile element-wise on the input probability tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1486,7 +1486,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Checks whether non-finite values (NaN, Inf, -Inf) exist in the input tensor_list.</td>
+    <td>Checks whether the input tensor_list contains non-finite values (NaN, Inf, -Inf).</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1516,17 +1516,17 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Returns a tensor of the same shape and type with all elements set to 1.</td>
+    <td>Returns a tensor with the same shape and type, with all elements set to 1.</td>
   </tr>
   <tr>
     <td>math</td>
     <td><a href="../../math/pdist/README_en.md">pdist</a></td>
-    <td>√</td>
-    <td>√</td>
-    <td>√</td>
-    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>×</td>
+    <td>×</td>
     <td>AI Core</td>
-    <td>Computes the p-norm distance between each pair of row vectors in the input tensor, and outputs a one-dimensional vector arranged in upper-triangular row-major order.</td>
+    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see the <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1536,7 +1536,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Constructs a complex tensor whose elements are the Cartesian coordinates corresponding to polar coordinates, where the absolute value is abs and the angle is angle.</td>
+    <td>Constructs a complex tensor whose elements are Cartesian coordinates corresponding to polar coordinates, where the absolute value is abs and the angle is angle.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1546,7 +1546,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Extracts each bit of the binary representation and accumulates all bits that are 1.</td>
+    <td>Extracts each bit of the binary representation and sums all bits that are 1.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1556,7 +1556,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Performs exponentiation according to the input exponent and power tensors.</td>
+    <td>Performs exponent computation according to the input exponent and power tensors.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1566,7 +1566,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Applies the power operation with exponent to each element of input.</td>
+    <td>Applies a power operation with exponent to each element in input.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1576,7 +1576,17 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Checks whether the elements of two tensors are the same, performs precision comparison, and returns the status code of the operator execution.</td>
+    <td>Computes whether the elements of two tensors are the same, performs precision comparison, and returns the status code of operator execution.</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/prod_force_se_a/README.md">prod_force_se_a</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>Backward force computation operator for the DeepPot-SE model. Multiplies the derivative of the neural network with respect to the descriptor by the derivative of the descriptor with respect to the coordinate element-wise, then reduces and accumulates the result to obtain the 3D force vector of each atom.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1606,7 +1616,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>For ragged rows divided by splits, counts the occurrences or the sum of weights of each bin.</td>
+    <td>For ragged rows divided by splits, counts the occurrence count of or the weight sum of each bin.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1616,7 +1626,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Generates a tensor of an arithmetic sequence from start to end with a step interval.</td>
+    <td>Generates a tensor of an arithmetic sequence from start to end according to the step interval.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1726,7 +1736,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>The operator computes the mean of a multidimensional vector along the specified dimension.</td>
+    <td>Computes the mean of a multidimensional vector along the specified dimension.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1760,13 +1770,23 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/reduce_std/README_en.md">reduce_std</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>Computes the standard deviation and mean of the specified dimension.</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/reduce_std_v2/README_en.md">reduce_std_v2</a></td>
     <td>√</td>
     <td>√</td>
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the standard deviation along the specified dimension.</td>
+    <td>Computes the standard deviation of the specified dimension.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1776,7 +1796,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Receives the original input and the precomputed mean, and reduces along the specified dimension to compute the variance or standard deviation. Supports Bessel's correction and keepdim.</td>
+    <td>Receives the raw input and a precomputed mean, and reduces along the specified dimension to compute the variance or standard deviation. Supports Bessel correction and keepdim.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1826,7 +1846,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>The operator performs a bitwise right shift on the input tensors x and y element by element.</td>
+    <td>The operator performs a bitwise right shift on each element of the input tensors x and y.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1836,7 +1856,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>The operator rounds the value of the input tensor to the nearest integer. If the value is equally distant from two integers, it rounds to the even integer.</td>
+    <td>The operator rounds the values of the input tensor to the nearest integer. If a value is equally close to two integers, it rounds to the even one.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1876,7 +1896,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>The operator finds the positions where the given tensor values should be inserted in a sorted tensor sorted_sequence.</td>
+    <td>This operator finds the position where the given tensor values should be inserted in a sorted tensor sorted_sequence.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1886,7 +1906,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Performs segmentation and computation. Generates a semiseparable matrix with a diagonal of 1 and an upper triangle of 0.</td>
+    <td>Performs segmentation and computation. Generates a semi-separable matrix with 1 on the diagonal and 0 in the upper triangle.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1897,6 +1917,16 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>AI Core</td>
     <td>Selects elements from self or other according to the condition and returns them (supports broadcast).</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/select_top_k/README_en.md">select_top_k</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>Selects k extreme values from the valid interval of each row along the specified dimension. Supports returning values, indices, or both.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1916,7 +1946,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Extracts the actual dimension values from the dynamic input tensor according to the unknown dimensions marked in shape_info and outputs them.</td>
+    <td>Extract the actual dimension values from the dynamic input tensor according to the unknown dimensions marked in shape_info, and output them.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1926,7 +1956,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core/Host CPU</td>
-    <td>Returns the shape of the input tensor, that is, a one-dimensional tensor composed of the dimension values of the input.</td>
+    <td>Return the shape of the input tensor, that is, a one-dimensional tensor composed of the dimension values of the input.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1936,7 +1966,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core/Host CPU</td>
-    <td>Returns the shapes of multiple input tensors. Each input corresponds to one output, which is a one-dimensional tensor composed of the dimension values of the corresponding input.</td>
+    <td>Return the shapes of multiple input tensors. Each input corresponds to one output, which is a one-dimensional tensor composed of the dimension values of the corresponding input.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1946,7 +1976,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Performs the Sign function element-wise on the input tensor and returns the result tensor.</td>
+    <td>Perform the Sign function element-wise on the input tensor and output the result tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1956,7 +1986,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Extracts the sign bits of floating-point numbers (float16/float32) and packs them into uint8 bytes. Every 8 sign bits are packed into 1 byte.</td>
+    <td>Extract the sign bits of floating-point numbers (float16/float32) and pack them into uint8 bytes, with every 8 sign bits packed into 1 byte.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1966,7 +1996,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Unpacks the 1-bit Adam sign bits of UINT8 type into a FLOAT32 or FLOAT16 tensor.</td>
+    <td>Unpack the 1-bit Adam sign bits of UINT8 type into a tensor of FLOAT32 or FLOAT16 type.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1976,7 +2006,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Determines whether the sign bit of each element in the input self is 1, and returns a tensor.</td>
+    <td>Determine whether the sign bit of each element in the input self is 1, and return a tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2016,7 +2046,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Counts the occurrences or weighted sum of each value in a sparse tensor.</td>
+    <td>Counts the occurrence of each value in a sparse tensor or computes the weighted sum.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2036,7 +2066,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>The operator performs a hyperbolic sine operation on each element of the input and outputs the result.</td>
+    <td>This operator performs the hyperbolic sine operation on each element of the input and outputs the result.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2076,7 +2106,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Sorts the input tensor by element value, with the index values following the corresponding element values.</td>
+    <td>Sorts the input tensor by element value. The index values follow the corresponding element values.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2126,7 +2156,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the sum of squares of all elements for two input tensors of the same shape separately, and outputs two independent scalars.</td>
+    <td>Computes the sum of squares of all elements of two input tensors with the same shape separately. Outputs two independent scalars.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2166,7 +2196,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Performs subtraction. The minuend is scaled by alpha.</td>
+    <td>Performs subtraction, with the minuend scaled by alpha.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2176,7 +2206,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Internal fusion operator. It is generated by the existing CANN graph fusion process after converting the original Sub, Mul, and Concat/ConcatV2/ConcatV2D graphs. No public ACLNN or direct construction API is provided.</td>
+    <td>Internal fusion operator generated by the existing CANN graph fusion flow after converting the original Sub, Mul, and Concat/ConcatV2/ConcatV2D graphs. No public ACLNN or direct construction API is provided.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2246,7 +2276,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Finds the k maximum or minimum elements and their indices on the last dimension using grouped extreme value pruning.</td>
+    <td>Finds the k maximum or minimum elements and their indices in the last dimension using grouped extreme value pruning.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2256,7 +2286,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Returns the k extreme values and their indices of the input tensor on the specified dimension. Supports specifying the k value through the input tensor.</td>
+    <td>Returns the k extreme values and their indices of the input tensor in the specified dimension, and supports specifying k through an input tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2276,7 +2306,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Finds the k maximum or minimum elements and their indices in the input tensor along the specified dimension. Compatible with TensorFlow TopKV2.</td>
+    <td>Finds the k maximum or minimum elements and their indices in the input tensor along the specified dimension, compatible with TensorFlow TopKV2.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2286,7 +2316,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>TopK distance computation based on grouped extreme value pruning, used for vector retrieval tasks.</td>
+    <td>Computes TopK distance based on grouped extreme value pruning, used for vector retrieval use cases.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2296,7 +2326,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Computes the sum of the main diagonal elements of the matrix starting from the upper-left corner.</td>
+    <td>Computes the sum of the main diagonal elements of a matrix starting from the upper-left corner.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2306,7 +2336,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>An API for processing the Query, Key, and Value vectors in the multi-head attention mechanism. It adjusts the bias and rescale factors of these vectors.</td>
+    <td>An API for processing the query, key, and value vectors in multi-head attention. It adjusts the bias and rescale factors of these vectors.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2326,7 +2356,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Truncates the input tensor element-wise toward zero.</td>
+    <td>Truncates each element of the input tensor toward zero.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2336,7 +2366,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Computes the remainder of tensors.</td>
+    <td>Computes the remainder of a tensor.</td>
   </tr>
   <tr>
     <td>math</td>
@@ -2406,7 +2436,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Ball Query finds all points within the specified ball radius of point p1 (an upper limit of K is set in the implementation).</td>
+    <td>Ball Query finds all points within a specified spherical radius of point p1. An upper limit of K is set in the implementation.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2416,7 +2446,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Reinterprets the input tensor bitwise as the target data type. It does not change the underlying data, only the dataType and shape.</td>
+    <td>Reinterprets the input tensor bit by bit as the target data type. It does not change the underlying data storage content, only the dataType and shape.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2426,7 +2456,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Computes the limits and offsets of each bucket according to ivf_counts and bucket_list, for vector retrieval use cases.</td>
+    <td>Computes the limits and offsets of each bucket according to ivf_counts and bucket_list. Used for vector retrieval.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2436,7 +2466,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Splits all tensors in tensors into numChunks blocks along dimension dim, concatenates them along the dimension after dim, and finally converts the result to the data type of out.</td>
+    <td>Splits all tensors in tensors into numChunks chunks along dimension dim, concatenates them along the dimension after dim, and converts the result to the data type of out.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2446,7 +2476,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Fills the last two dimensions of the input tensor using circular padding of the input.</td>
+    <td>Pads the last two dimensions of the input tensor using circular padding.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2466,7 +2496,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Implements the coalesce() method optimized for Coo_Tensor.</td>
+    <td>Implements the coalesce() method for optimizing Coo_Tensor.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2476,7 +2506,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Converts 1D coordinates to 2D coordinates and computes row and column indices according to the shape information.</td>
+    <td>Converts 1D coordinates to 2D coordinates and computes row and column indexes based on shape information.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2486,7 +2516,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>The operator rearranges the depth (channel) dimension of the input tensor into spatial dimensions (height and width). Specifically, it divides the depth dimension of the input tensor by the specified block_size and rearranges these depth blocks into spatial dimensions, thereby increasing the spatial dimension size while reducing the channel dimension depth.</td>
+    <td>The operator rearranges the depth (channel) dimension of the input tensor and converts it to the spatial dimension (height and width). Specifically, it divides the depth dimension of the input tensor according to the specified block size (block_size) and rearranges these depth blocks to the spatial dimension, increasing the spatial dimension size while reducing the channel dimension depth.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2506,7 +2536,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Creates a flattened diagonal matrix with the input array as the diagonal elements.</td>
+    <td>Creates a tiled diagonal matrix with the input array as the diagonal elements.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2526,7 +2556,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>For the input feeds, copies the data on dimension 0 of the corresponding feeds the corresponding number of times according to the input feeds_repeat_times, and pads dimension 0 of the output y to the size of output_feeds_size.</td>
+    <td>For the input feeds, copies the data in dimension 0 of the corresponding feed the specified number of times according to feeds_repeat_times, and pads dimension 0 of the output y to the size of output_feeds_size.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2536,7 +2566,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Fills the main diagonal of a matrix with a specified value.</td>
+    <td>Fills the main diagonal of the matrix with the specified value.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2546,7 +2576,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Selects the values at the corresponding positions of the input according to whether the mask is True. The input and mask satisfy the broadcast rule. The result is a one-dimensional tensor.</td>
+    <td>Selects the value at the corresponding position in input according to whether mask is True. input and mask satisfy the broadcast rule, and the result is a one-dimensional tensor.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2556,7 +2586,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Assigns a specified value to the input tensor.</td>
+    <td>Assigns the specified value to the input tensor.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2586,7 +2616,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Backward propagation of the input after pad.</td>
+    <td>Backward propagation of the input after padding.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2606,7 +2636,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Stack Ball Query is an alternative to KNN. It finds all points within a specified radius of point p1. An upper limit of K is set in the implementation.</td>
+    <td>Stack Ball Query is an alternative to KNN. It finds all points within a specified radius of point p1 (an upper limit of K is set in the implementation).</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2666,7 +2696,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Implements the backward of the Unfold operator. Computes the corresponding gradient.</td>
+    <td>Implements the backward function of the Unfold operator. Computes the corresponding gradient.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2676,7 +2706,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Concatenates all tensors in tensors along the dim dimension. Dimensions other than the corresponding dimension must be consistent.</td>
+    <td>Concatenates all tensors in tensors along the dimension dim. Dimensions other than the corresponding dimension must be consistent.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2696,7 +2726,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>This operator concatenates multiple input tensors along the specified dimension.</td>
+    <td>The operator concatenates multiple input tensors along the specified dimension.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2746,7 +2776,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Transposes the input x along the dimension order specified by perm and takes the conjugate. For real types, this is equivalent to a normal Transpose.</td>
+    <td>Transposes the input x in the dimension order specified by perm and takes the conjugate. For real types, it is equivalent to a normal Transpose.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2786,7 +2816,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Broadcasts the input tensor to a specified shape.</td>
+    <td>Broadcasts the input tensor to the specified shape.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2796,7 +2826,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Rearranges data of the batch dimension into spatial dimensions and crops the spatial dimensions.</td>
+    <td>Rearranges data of the batch dimension to the spatial dimension and crops the spatial dimension.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2806,7 +2836,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Rearranges data of the batch dimension into spatial dimensions and crops the spatial dimensions.</td>
+    <td>Rearranges data of the batch dimension to the spatial dimension and crops the spatial dimension.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2816,7 +2846,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Outputs a discrete case number according to the relationship between three input values and a threshold.</td>
+    <td>Outputs a discrete case number according to the relationship between three input values and the threshold.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2856,7 +2886,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Dynamically splits the input data into multiple tensors according to partition indices.</td>
+    <td>Dynamically splits the input data into multiple tensors according to the partition index.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2866,7 +2896,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Inserts a dimension of size 1 at the specified position of the input tensor shape. It only changes the tensor shape and does not change the underlying data.</td>
+    <td>Inserts a dimension of size 1 at the specified position of the input tensor shape. It only changes the shape of the tensor and does not change the underlying data.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2892,11 +2922,11 @@ All operator categories and operators provided by the project are as follows:
     <td>conversion</td>
     <td><a href="../../conversion/flatten/README_en.md">flatten</a></td>
     <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>This operator currently has no Ascend C code implementation. Developers are welcome to contribute. For the contribution method, see the <a href="../../CONTRIBUTING_en.md">contribution guide</a>.</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core/Host CPU</td>
+    <td>Flattens the input tensor into a 2D tensor based on axis. Does not change the underlying data.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2906,7 +2936,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Flattens the dimensions of the input tensor in the range [axis, end_axis] into one dimension without changing the underlying data.</td>
+    <td>Flattens the dimensions of the input tensor in the [axis, end_axis] range into one dimension. Does not change the underlying data.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2916,7 +2946,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Collects the specified dimension values from the shapes of multiple input tensors and concatenates them into a one-dimensional tensor output in the order of axes.</td>
+    <td>Gathers the specified dimension values from the shapes of multiple input tensors and concatenates them in the axes order into a one-dimensional tensor output.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2926,7 +2956,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Converts sliding local window data into column vectors and concatenates them into a large tensor.</td>
+    <td>Image to column. Converts sliding local window data into column vectors and concatenates them into a large tensor.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2936,7 +2966,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Fills the elements at positions where `mask` is `True` in the input tensor `x` with the specified value. `mask` must have the same shape as `x` or be broadcastable.</td>
+    <td>Fills the elements at positions where the mask is `True` in the input tensor `x` with the specified value. `mask` must have the same shape as `x` or be broadcastable.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2946,7 +2976,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Fills the boundaries of the input tensor in a mirrored manner.</td>
+    <td>Fills the boundary of the input tensor in a mirrored manner.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2966,7 +2996,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Packs the list of tensors in values into a tensor one dimension higher than each tensor in values by packing along the axis dimension.</td>
+    <td>Packs a list of tensors in values into a tensor with one more dimension than each tensor in values, by packing along the axis dimension.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2976,7 +3006,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>According to the paddings configuration, fills each dimension of the input x with constant 0 before and after. Compatible with the TensorFlow Pad operator.</td>
+    <td>Fills each dimension of the input x with constant 0 before and after, according to the input paddings configuration. Compatible with the TensorFlow Pad operator.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3016,7 +3046,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Marks that GE allocates one contiguous memory block for all inputs and computes offsets. Performs no computation. The preceding custom operator writes by offset.</td>
+    <td>Marks that GE allocates the same contiguous memory for all inputs and computes offsets. Performs no computation. A preceding custom operator writes data by offset.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3026,7 +3056,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Marks that GE allocates one contiguous memory block for all outputs and computes offsets. Performs no computation. The following custom operator reads by offset.</td>
+    <td>Marks that GE allocates one contiguous memory block for all outputs and computes offsets. It performs no computation. A subsequent custom operator reads data by offset.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3036,7 +3066,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>In the forward pass, the operator returns the input tensor unchanged. In backward propagation, the gradient cannot flow through. An error is reported immediately once it flows through. Used to explicitly block gradient backpropagation.</td>
+    <td>In the forward pass, the operator returns the input tensor unchanged. In backward propagation, the gradient cannot flow through. An error is reported immediately if it does. This explicitly blocks gradient backpropagation.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3086,7 +3116,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>The operator returns a copy of the input tensor. The output has the same shape, data type, and content as the input.</td>
+    <td>Returns a copy of the input tensor. The output has the same shape, data type, and content as the input.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3096,7 +3126,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Rearranges data of the spatial dimension into the batch dimension by blocks, and pads zeros to the spatial dimension.</td>
+    <td>Rearranges spatial dimension data into the batch dimension by blocks and pads zeros to the spatial dimension.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3106,7 +3136,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Rearranges data of multiple spatial dimensions into the batch dimension by blocks, and pads zeros to the spatial dimensions. Supports 1-7 spatial dimensions (input tensor rank 2-8).</td>
+    <td>Rearranges data of multiple spatial dimensions into the batch dimension by blocks and pads zeros to the spatial dimensions. Supports 1-7 spatial dimensions (input tensor rank 2-8).</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3156,7 +3186,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Removes dimensions of size 1 from the tensor shape. When axis is empty, all dimensions of size 1 are removed. When axis is specified, only the specified dimension is removed (it must be 1 or an unknown dimension). The output data type is consistent with the input.</td>
+    <td>Removes dimensions of size 1 from the tensor shape. When axis is empty, removes all dimensions of size 1. When axis is specified, removes only the specified dimension (which must be 1 or an unknown dimension). The output data type is consistent with the input.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3176,7 +3206,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>The operator passes the input tensor to the output unchanged and prevents backward propagation from passing through this node.</td>
+    <td>This operator passes the input tensor to the output unchanged and prevents backward propagation from passing through this node.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3196,7 +3226,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Maps the gradient of the sub-tensor back to the corresponding positions of the original tensor.</td>
+    <td>Maps the gradient of the sub-tensor back to the corresponding position of the original tensor.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3226,7 +3256,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Copies the data of the input tensor to the output tensor bit by bit, as an identity mapping.</td>
+    <td>Copies the data of the input tensor to the output tensor bit by bit. This is an identity mapping.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3236,7 +3266,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Copies the input tensor data along the specified dimension to expand the output tensor.</td>
+    <td>Copies the input tensor data along the specified dimension and expands the output tensor.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3266,7 +3296,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Completes tensor transposition.</td>
+    <td>Transposes the tensor.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3276,7 +3306,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Sets the upper-right part along the diagonal of the last two dimensions (counted from left to right by shape) of the input self tensor to zero.</td>
+    <td>Sets the upper-right part of the last two dimensions (counted from left to right by shape) of the input self tensor to zero along the diagonal.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3286,7 +3316,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Sets the lower-left part along the diagonal of the last two dimensions (counted from left to right by shape) of the input self tensor to zero. The diagonal parameter can be positive or negative and defaults to zero. A positive value moves the main diagonal toward the upper right, and a negative value moves it toward the lower left.</td>
+    <td>Sets the lower-left part of the last two dimensions (counted from left to right by shape) of the input self tensor to zero along the diagonal. The diagonal parameter can be positive or negative and defaults to zero. A positive value moves the main diagonal toward the upper right, and a negative value moves it toward the lower left.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3306,7 +3336,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Inserts a dimension whose dimension value is 1 into the tensor shape. When axis is empty, no dimension is inserted. When axis is specified, the dimension is inserted at the normalized position. The output data type is consistent with the input.</td>
+    <td>Inserts a dimension with a dimension value of 1 into the tensor shape. When axis is empty, no dimension is inserted. When axis is specified, the dimension is inserted at the normalized position. The output data type is consistent with the input.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3316,7 +3346,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Inserts a dimension whose dimension value is 1 at the specified position of the input tensor. Only the shape is changed, and the data is not changed.</td>
+    <td>Inserts a dimension with a dimension value of 1 at the specified position of the input tensor. Only the shape changes, not the data.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3326,7 +3356,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core/AI CPU</td>
-    <td>Copies the src tensor to the dst tensor according to the view parameters and returns dst.</td>
+    <td>Copies the src tensor to the dst tensor based on the view parameters and returns dst.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3336,7 +3366,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core/Host CPU</td>
-    <td>The operator returns a tensor with the same shape and content as the input tensor.</td>
+    <td>This operator returns a tensor with the same shape and content as the input tensor.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3346,7 +3376,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core/Host CPU</td>
-    <td>The operator returns a set of copies of the input tensors. The output has the same number, shape, data type, and content as the input.</td>
+    <td>This operator returns copies of a group of input tensors. The output has the same number, shape, data type, and content as the input.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3376,7 +3406,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Returns a batched diagonal tensor from the given batched diagonal values.</td>
+    <td>Returns a batched diagonal tensor with the given batched diagonal values.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3386,7 +3416,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Generates a matrix from the input single or multiple diagonal values. Positions outside the diagonal band are filled with padding_value.</td>
+    <td>Generates a matrix from one or more input diagonal values. Positions outside the diagonal band are filled with padding_value.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3406,7 +3436,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>Splits the tensor into num_split smaller tensors evenly along the specified dimension split_dim. Unlike the Split operator, split_dim is provided as an attribute rather than an input.</td>
+    <td>Splits the tensor along the specified dimension split_dim into num_split smaller tensors of equal size. Unlike the Split operator, split_dim is provided as an attribute rather than an input.</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3416,7 +3446,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Assigns the content of the input tensor input_value to the slice position in the target tensor var specified by begin, end, and strides. The area outside the slice keeps the original value of var (in-place semantics).</td>
+    <td>Assigns the content of the input tensor input_value to the slice of the target tensor var specified by begin, end, and strides. The region outside the slice keeps the original value of var (in-place semantics).</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -3426,7 +3456,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Concatenates N tensors of the same shape with a first-dimension size of 1 along the first dimension. The output shape is [N, d_1..d_k], and the data is copied bit by bit.</td>
+    <td>Concatenates N tensors of the same shape with first-dimension size 1 along the first dimension. The output shape is [N, d_1..d_k], and data is copied bit by bit.</td>
   </tr>
   <tr>
     <td>random</td>
@@ -3436,7 +3466,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Sets the elements in the input to zero according to the value of the corresponding bit in mask, and scales them by scale or sets them to zero.</td>
+    <td>Sets elements in the input to zero according to the corresponding bit values in mask, and scales them by scale or sets them to zero.</td>
   </tr>
   <tr>
     <td>random</td>
@@ -3466,7 +3496,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Randomly sets the elements in the input to zero with probability p, and scales the output by 1/(1-p).</td>
+    <td>Randomly sets elements in the input to zero with probability p, and scales the output by 1/(1-p).</td>
   </tr>
   <tr>
     <td>random</td>
@@ -3540,6 +3570,16 @@ All operator categories and operators provided by the project are as follows:
   </tr>
   <tr>
     <td>random</td>
+    <td><a href="../../random/rrelu_with_noise_train/README_en.md">rrelu_with_noise_train</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>Randomized Leaky ReLU activation function. Outputs the activation result and random slope noise during training.</td>
+  </tr>
+  <tr>
+    <td>random</td>
     <td><a href="../../random/sim_thread_exponential/README_en.md">sim_thread_exponential</a></td>
     <td> </td>
     <td> </td>
@@ -3596,7 +3636,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Selects the corresponding index list based on the true values in input x. Then calls philox_random according to seed and offset to generate random numbers of the same length as the index list. Uses the random numbers to shuffle the index list, obtains the randomly swapped index list, and returns count elements.</td>
+    <td>Selects the corresponding index list based on the true values in input x. Then calls philox_random with seed and offset to generate random numbers of the same length as the index list. Shuffles the index list with these random numbers to obtain a randomly swapped index list, and returns count items.</td>
   </tr>
   <tr>
     <td>random</td>
@@ -3626,7 +3666,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Generates normally distributed random numbers (bit-aligned with H20 GPU).</td>
+    <td>Generate normally distributed random numbers (bit-aligned with H20 GPU).</td>
   </tr>
   <tr>
     <td>random</td>
@@ -3636,7 +3676,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Generates uniformly distributed random numbers.</td>
+    <td>Generate uniformly distributed random numbers.</td>
   </tr>
   <tr>
       <td>math</td>
@@ -3656,7 +3696,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Generates uniformly distributed random numbers.</td>
+    <td>Generate uniformly distributed random numbers.</td>
   </tr>
   <tr>
     <td>random</td>
@@ -3666,7 +3706,7 @@ All operator categories and operators provided by the project are as follows:
     <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>Generates uniformly distributed random numbers.</td>
+    <td>Generate uniformly distributed random numbers.</td>
   </tr>
   <tr>
     <td>random</td>
@@ -3686,7 +3726,7 @@ All operator categories and operators provided by the project are as follows:
     <td> </td>
     <td>√</td>
     <td>AI Core</td>
-    <td>Generates random numbers of truncated normal distribution.</td>
+    <td>Generate random numbers of truncated normal distribution.</td>
   </tr>
   <tr>
     <td>random</td>
@@ -3706,7 +3746,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>A data passthrough node for dynamic AIPP use cases. Passes the input tensor data directly to the output tensor out. The index attribute identifies the AIPP sequence number. The output shape and data type are consistent with the input.</td>
+    <td>Data passthrough node for dynamic AIPP use cases. Directly passes the input tensor data to the output tensor out. The index attribute identifies the AIPP sequence number. The output shape and data type are consistent with the input.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3726,7 +3766,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Creates a constant tensor from a tensor-like object for inference use cases. The Const operator has the same definition as the Constant operator. It derives the shape and data type of the output tensor y according to the tensor value and type stored in the value attribute. The output shape and data type are consistent with the tensor in the value attribute.</td>
+    <td>Creates a constant tensor from a tensor-like object for inference use cases. The Const operator is defined the same as the Constant operator. Derives the shape and data type of the output tensor y according to the tensor value and type stored in the value attribute. The output shape and data type are consistent with the tensor in the value attribute.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3736,7 +3776,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Creates a constant placeholder tensor. The operator processes inputs whose address is unchanged but whose value is uncertain. Converting the input to this type helps improve graph execution performance (avoids repeated refresh of the input address). It derives the shape and data type of the output tensor y according to the origin_shape and dtype attributes. The output shape is consistent with the origin_shape attribute, and the output data type is consistent with the dtype attribute.</td>
+    <td>Creates a constant placeholder tensor. This operator handles inputs whose address is unchanged but whose value is uncertain. Converting the input to this type helps improve graph execution performance (avoids repeated refreshing of the input address). Derives the shape and data type of the output tensor y according to the origin_shape and dtype attributes. The output shape is consistent with the origin_shape attribute, and the output data type is consistent with the dtype attribute.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3756,7 +3796,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Used only as a placeholder for a control edge. Similar to NoOp, but always produces an active control output even if some control inputs are invalidated.</td>
+    <td>Placeholder used only as a control edge. Similar to NoOp, but always produces an active control output even if some control inputs are invalidated.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3766,7 +3806,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Provides input data for other operators. The Data operator acts as a data input node in the graph. It passes the input tensor x directly to the output tensor y. The index attribute identifies the sequence number of the data node in the network.</td>
+    <td>Provides input data for other operators. The Data operator serves as a data input node in the graph. Directly passes the input tensor x to the output tensor y. The index attribute identifies the sequence number of the data node in the network.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3776,7 +3816,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Destroys the temporary variable and returns its final value. All other uses of the temporary variable must be executed before this operator. This operator is used together with the TemporaryVariable operator: it matches the TemporaryVariable through the var_name attribute, reads the final value of the temporary variable, and triggers destruction. The output tensor y has the same shape and data type as the input tensor x.</td>
+    <td>Destroys the temporary variable and returns its final value. All other uses of the temporary variable must be executed before this operator. This operator is used together with the TemporaryVariable operator: it matches TemporaryVariable through the var_name attribute, reads the final value of the temporary variable, and triggers destruction. The output tensor y has the same shape and data type as the input tensor x.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3786,7 +3826,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Marks the output of a subgraph split by engine type. The End operator is an internal node of the graph engine and is used together with PlaceHolder. The output tensor y has the same shape and data type as the input tensor x.</td>
+    <td>Marks the output of a subgraph split by engine type. The End operator is an internal graph engine node, used together with PlaceHolder. The output tensor y has the same shape and data type as the input tensor x.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3796,7 +3836,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Creates or finds a child frame and makes the input tensor x available within the child frame. The Enter operator is used together with the Exit operator to create a loop in the graph. The executor identifies the frame through the unique frame_name attribute. When is_constant is true, the output tensor y is a constant within the child frame. The output tensor y has the same shape and data type as the input tensor x.</td>
+    <td>Creates or finds a child frame and makes the input tensor x available in the child frame. The Enter operator is used together with the Exit operator to create a loop in the graph. The executor identifies the frame through the unique frame_name attribute. When is_constant is true, the output tensor y is a constant in the child frame. The output tensor y has the same shape and data type as the input tensor x.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3816,7 +3856,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Creates a file constant tensor for processing very large weight data stored in a file. The shape and data type of the output tensor y are derived from the shape and dtype attributes. The output shape is consistent with the shape attribute, and the output data type is consistent with the dtype attribute.</td>
+    <td>Creates a file constant tensor for processing very large weight data stored in a file. Derives the shape and data type of the output tensor y according to the shape and dtype attributes. The output shape is consistent with the shape attribute, and the output data type is consistent with the dtype attribute.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3826,7 +3866,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Executes the `body` subgraph in a loop: the loop counter starts from `start`, steps by `delta`, and does not exceed `limit`. It passes the input tensor to the subgraph and returns its output tensor.</td>
+    <td>Executes the `body` subgraph in a loop: the loop counter starts from `start`, steps by `delta`, and does not exceed `limit`. Passes the input tensor to the subgraph and returns its output tensor.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3836,7 +3876,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Guarantees to the runtime that the input tensor is a constant. This operator is a pass-through operator: the output tensor y is the input tensor x, without changing any shape, data type, or value. It only passes the semantic information that "the input is a constant" in the graph for graph optimization decisions. The output tensor y has the same shape and data type as the input tensor x.</td>
+    <td>Guarantees to the runtime that the input tensor is a constant. This operator is a pass-through operator: the output tensor y is the input tensor x, without changing any shape, data type, or value. It only passes the semantic information "the input is a constant" in the graph for graph optimization decisions. The output tensor y has the same shape and data type as the input tensor x.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3846,7 +3886,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Selects the `then_branch` or `else_branch` subgraph according to the boolean condition `cond`, passes the input tensor to the selected subgraph, and returns its output tensor.</td>
+    <td>Selects the `then_branch` or `else_branch` subgraph according to the value of the boolean condition `cond`, passes the input tensor to the selected subgraph and returns its output tensor.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3856,7 +3896,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Checks whether a tensor is initialized. The IsVariableInitialized operator receives the input tensor x and outputs a scalar boolean value y, indicating whether the input tensor is initialized. InferShape sets the output shape to a scalar (0-dimensional), and InferDataType sets the output data type to DT_BOOL.</td>
+    <td>Checks whether the tensor is initialized. The IsVariableInitialized operator receives the input tensor x and outputs a scalar boolean value y, indicating whether the input tensor is initialized. InferShape sets the output shape to a scalar (0-dimensional), and InferDataType sets the output data type to DT_BOOL.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3866,7 +3906,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Represents the loop termination condition. The LoopCond operator forwards the boolean scalar input tensor x to the output tensor y, used to pass the while-loop termination condition to the Switch operator. InferShape verifies that the input is a scalar and then copies the shape, and InferDataType verifies that the input is DT_BOOL and then copies the dtype.</td>
+    <td>Represents the loop termination condition. The LoopCond operator forwards the boolean scalar input tensor x to the output tensor y to pass the termination condition of the while loop to the Switch operator. InferShape verifies that the input is a scalar and then copies the shape, and InferDataType verifies that the input is DT_BOOL and then copies the dtype.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3876,7 +3916,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Forwards the first available tensor in the input x to the output y, and gives the index of the tensor in the input in value_index. It is usually used with Switch to merge branches.</td>
+    <td>Forwards the first available tensor in the input x to the output y and gives the index of the tensor in the input in value_index. It is usually used with Switch to merge branches.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3886,7 +3926,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Makes the input available in the next iteration. The NextIteration operator passes the input tensor x directly to the output tensor y, used to pass the computation result of the current iteration to the next iteration in a while loop. InferShape copies the input shape to the output, and InferDataType copies the input dtype to the output.</td>
+    <td>Makes the input available in the next iteration. The NextIteration operator passes the input tensor x directly to the output tensor y to pass the computation result of the current iteration to the next iteration in a while loop. InferShape copies the input shape to the output, and InferDataType copies the input dtype to the output.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3896,7 +3936,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Performs no operation and is used only as a placeholder for a control edge.</td>
+    <td>Performs no operation and is used only as a placeholder for control edges.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3906,7 +3946,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Passes the input tensor `args` to the subgraph `f` for execution and returns its output tensor.</td>
+    <td>Passes the input tensor `args` to subgraph `f` for execution and returns its output tensor.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3916,7 +3956,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Inserts a placeholder for a tensor that is always fed. The PlaceHolder operator receives the input tensor x. The shape and data type of the output y are consistent with the input x. InferShape copies the input shape to the output, and InferDataType copies the input dtype to the output.</td>
+    <td>Inserts a placeholder for a tensor that is always fed. The PlaceHolder operator receives the input tensor x. The shape and data type of output y are consistent with those of input x. InferShape copies the input shape to the output, and InferDataType copies the input dtype to the output.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3926,7 +3966,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Inserts a placeholder with a default value for a tensor. The PlaceholderWithDefault operator receives the input tensor x. The shape and data type of the output y are consistent with the input x. InferShape copies the input shape to the output, and InferDataType copies the input dtype to the output. The shape attribute specifies the shape information of the tensor.</td>
+    <td>Inserts a placeholder with a default value for a tensor. The PlaceholderWithDefault operator receives the input tensor x. The shape and data type of output y are consistent with those of input x. InferShape copies the input shape to the output, and InferDataType copies the input dtype to the output. The shape attribute specifies the shape information of the tensor.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3936,7 +3976,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Provides queue data for other operators. The QueueData operator acts as a queue data input node in the graph. It computes the length of the output tensor according to the output_types and output_shapes attributes (each item contains a 64-byte header, dimension description, and data bytes). The output is a one-dimensional tensor of the DT_UINT8 type.</td>
+    <td>Provides queue data for other operators. The QueueData operator serves as a queue data input node in the graph. It computes the length of the output tensor according to the output_types and output_shapes attributes. Each item contains a 64-byte header, dimension description, and data bytes. The output is a one-dimensional tensor of type DT_UINT8.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3946,7 +3986,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Reads and returns the value of the input variable tensor. The shape and data type of the output tensor y are consistent with the input tensor x.</td>
+    <td>Reads and returns the value of the input variable tensor. The shape and data type of output tensor y are consistent with those of input tensor x.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3956,7 +3996,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Provides input data that can be overwritten by reference for other operators. The RefData operator acts as a data input node in the graph. It directly passes the input tensor x to the output tensor y. The index attribute identifies the sequence number of the data node in the network. Unlike the Data operator, RefData can be overwritten by ref-type operators and acts as a variable.</td>
+    <td>Provides input data that can be overwritten by reference for other operators. The RefData operator serves as a data input node in the graph. It directly passes the input tensor x to the output tensor y. The index attribute identifies the sequence number of the data node in the network. Unlike the Data operator, RefData can be overwritten by ref-type operators and acts as a variable.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -3966,7 +4006,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Creates or finds a child frame and makes the input tensor x that can be overwritten by reference available in the child frame. The RefEnter operator is used together with the Exit operator to create a loop in the graph. The executor identifies the frame by the unique frame_name attribute. When is_constant is true, the output tensor y is a constant in the child frame. Unlike the Enter operator, the input of RefEnter can be overwritten by ref-type operators and acts as a variable.</td>
+    <td>Creates or finds a child frame and makes the input tensor x that can be overwritten by reference available in the child frame. The RefEnter operator is used together with the Exit operator to create a loop in the graph. The executor identifies the frame through the unique frame_name attribute. When is_constant is true, the output tensor y is a constant in the child frame. Unlike the Enter operator, the input of RefEnter can be overwritten by ref-type operators and acts as a variable.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -4066,7 +4106,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Creates a handle that points to a variable resource. The output tensor y is a scalar resource handle (of type DT_RESOURCE). The shape and dtype attributes describe the shape and data type of the variable pointed to by the handle (not the shape of the output itself), for use by downstream resource operators such as ReadVariableOp and AssignVariableOp. The container and shared_name attributes specify the container and shared name of the variable.</td>
+    <td>Creates a handle that points to a variable resource. The output tensor y is a scalar resource handle (DT_RESOURCE type). The shape and dtype attributes describe the shape and data type of the variable pointed to by the handle (not the shape of the output itself), for use by downstream resource operators such as ReadVariableOp and AssignVariableOp. The container and shared_name attributes specify the container and shared name of the variable.</td>
   </tr>
   <tr>
     <td>ge</td>
@@ -4076,7 +4116,7 @@ All operator categories and operators provided by the project are as follows:
     <td>×</td>
     <td>√</td>
     <td>Host CPU</td>
-    <td>Checks whether a tensor (variable) has been initialized. The output is a bool scalar that indicates whether the input variable has been initialized. The input must be a Variable node. At compile time, the graph engine queries the initialization state of the Variable through VarIsInitializedOpPass and rewrites this operator node into a constant output.</td>
+    <td>Checks whether a tensor (variable) has been initialized. The output is a bool scalar indicating whether the input variable has been initialized. The input must be a Variable node. At compile time, the graph engine queries the initialization state of the Variable through VarIsInitializedOpPass and rewrites this operator node to a constant output.</td>
   </tr>
   <tr>
     <td>ge</td>

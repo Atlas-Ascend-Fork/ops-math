@@ -1,6 +1,6 @@
 # aclnnDropoutV3
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:37:01.086Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:07:43.060Z pushedAt=2026-12-17T06:38:04.410Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,9 +32,9 @@
   out_i=\begin{cases}0,&\text { with probability }p \\\frac{1}{1-p}input_i,&\text { with probability }1-p\end{cases}
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnDropoutV3GetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnDropoutV3" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnDropoutV3GetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnDropoutV3" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnDropoutV3GetWorkspaceSize(
@@ -80,14 +80,14 @@ aclnnStatus aclnnDropoutV3(
       <th>Data Type</th>
       <th>Data Format</th>
       <th>Dimension (shape)</th>
-      <th>non-contiguous tensor</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>input</td>
       <td>Input</td>
-      <td>Input <code>input</code> in the formula.</td>
-      <td>shape supports 0 to 8 dimensions.</td>
+      <td>Input</td>
+      <td>The input <code>input</code> in the formula.</td>
+      <td>The shape supports 0 to 8 dimensions.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>optionalNoiseShape</td>
       <td>Input</td>
-      <td>Reserved parameter. Use a null pointer instead.</td>
+      <td>Reserved parameter. Use a null pointer for this input parameter.</td>
       <td>-</td>
       <td>INT64</td>
       <td>ND</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>p</td>
       <td>Input</td>
-      <td>Probability of setting elements to zero.</td>
+      <td>The probability of setting elements to zero.</td>
       <td>Value range: [0, 1]</td>
       <td>DOUBLE</td>
       <td>-</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>seed</td>
       <td>Input</td>
-      <td>Seed of random numbers, affecting the generated random number sequence.</td>
+      <td>The seed of the random number, which affects the generated random number sequence.</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -126,8 +126,8 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>offset</td>
       <td>Input</td>
-      <td>Offset of random numbers. It affects the position of the generated random number sequence.</td>
-      <td>Value constraint: offset % 4 == 0, for example, 0, 4, 8 ....</td>
+      <td>The offset of the random number, which affects the position in the generated random number sequence.</td>
+      <td>Value constraint: offset % 4 == 0, for example 0, 4, 8 ...</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -136,8 +136,8 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td><code>out</code> in the formula</td>
-      <td>The data type must be convertible from input, and the shape must be the same as input.</td>
+      <td>The <code>out</code> in the formula.</td>
+      <td>The data type must be a data type to which input can be converted, and the shape must be consistent with input.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -146,8 +146,8 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>maskOut</td>
       <td>Output</td>
-      <td>Mask data of bit type, stored in the UINT8 data type.</td>
-      <td>The number of elements must be (align(number of elements in input,128)/8); when p=0 or p=1, the input maskOut is not processed; otherwise, the mask is generated with the given p as the zeroing probability.</td>
+      <td>The mask data of bit type stored as UINT8 type.</td>
+      <td>The number of elements must be (align(number of input elements, 128)/8). When p=0 or p=1, no processing is performed on the passed maskOut. In other scenarios, the mask is generated with p as the zeroing probability.</td>
       <td>UINT8</td>
       <td>ND</td>
       <td>1</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the device side.</td>
       <td>-</td>
       <td>UINT64</td>
       <td>-</td>
@@ -166,7 +166,7 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -189,7 +189,7 @@ aclnnStatus aclnnDropoutV3(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -197,7 +197,7 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>input, out, or maskOut is a null pointer.</td>
+      <td>The passed input, out, and maskOut are null pointers.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -208,13 +208,13 @@ aclnnStatus aclnnDropoutV3(
       <td>The value of p is not between 0 and 1.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of input exceeds 8.</td>
+      <td>The input dimension exceeds 8 dimensions.</td>
     </tr>
     <tr>
       <td>The shapes of input and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The shape of maskOut does not meet the requirements.</td>
+      <td>The shape of maskOut does not meet the condition.</td>
     </tr>
   </tbody>
   </table>
@@ -238,22 +238,22 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>The workspace memory address allocated on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device. The value is obtained by the first-phase API aclnnDropoutV3GetWorkspaceSize.</td>
+      <td>The workspace size allocated on the device side, obtained by the first-phase API aclnnDropoutV3GetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>The stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -267,9 +267,9 @@ aclnnStatus aclnnDropoutV3(
 - Deterministic computation:
   - aclnnDropoutV3 defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <iostream>
@@ -298,7 +298,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -312,34 +312,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate device side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host side data to device side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Device/stream initialization. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the ACL API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct input and output. Custom construction is required based on the API.
+  // 2. Construct the input and output. Custom construction is required based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   std::vector<int64_t> maskOutShape = {16};
@@ -366,7 +366,7 @@ int main() {
   ret = CreateAclTensor(maskOutHostData, maskOutShape, &maskOutDeviceAddr, aclDataType::ACL_UINT8, &maskOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnDropoutV3.
@@ -382,11 +382,11 @@ int main() {
   ret = aclnnDropoutV3(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnDropoutV3 failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize to wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device to the host. Modify it based on the definition of the specific API.
+  // 5. Obtain the output value and copy the result from device side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -396,13 +396,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify it based on the definition of the specific API.
+  // 6. Release aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(optionalNoiseShape);
   aclDestroyTensor(out);
   aclDestroyTensor(maskOut);
 
-  // 7. Release device resources. Modify it based on the definition of the specific API.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   aclrtFree(maskOutDeviceAddr);

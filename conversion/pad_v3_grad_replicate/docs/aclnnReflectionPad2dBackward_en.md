@@ -1,6 +1,6 @@
 # aclnnReflectionPad2dBackward
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:26:45.409Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:11:39.231Z pushedAt=2026-12-17T06:38:03.083Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,19 +25,19 @@
 
 ## Function
 
-- Description: Backward propagation of reflection_pad2d. For forward computation, see [aclnnReflectionPad2d](../../mirror_pad/docs/aclnnReflectionPad2d.md).
+- Description: backward propagation of reflection_pad2d. For the forward computation, see [[aclnnReflectionPad2d](../../mirror_pad/docs/aclnnReflectionPad2d_en.md)].
 - Example:
 
   ```text
   Input gradOutput([[[1, 1, 1, 1, 1, 1, 1]]])
   self([[[1, 1, 1, 1, 1]]])
   padding([1, 1, 0, 0])
-  The output is ([[1, 2, 1, 2, 1]])
+  Output ([[1, 2, 1, 2, 1]])
   ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnReflectionPad2dBackwardGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnReflectionPad2dBackward" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnReflectionPad2dBackwardGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnReflectionPad2dBackward" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnReflectionPad2dBackwardGetWorkspaceSize(
@@ -87,16 +87,16 @@ aclnnStatus aclnnReflectionPad2dBackward(
       <td>gradOutput</td>
       <td>Input</td>
       <td>Input gradient.</td>
-      <td>The shape must be consistent with the output of the reflection_pad2d forward propagation.</td>
-      <td>Consistent with self.</td>
+      <td>The shape needs to be consistent with the output of reflection_pad2d forward propagation.</td>
+      <td>Remain consistent with self.</td>
       <td>ND</td>
-      <td>Dimensions consistent with self.</td>
+      <td>The dimension remains consistent with self.</td>
       <td>√</td>
     </tr>
     <tr>
       <td>self</td>
       <td>Input</td>
-      <td>Tensor to be padded during forward computation.</td>
+      <td>Tensor that needs padding during forward computation.</td>
       <td>-</td>
       <td>BFLOAT16, FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnReflectionPad2dBackward(
       <td>padding</td>
       <td>Input</td>
       <td>Padding range.</td>
-      <td>The data length is 4. The values of the first two dimensions in padding must be less than the value of the last dimension of self, and the values of the last two dimensions must be less than the value of the second-to-last dimension of self.</td>
+      <td>Length 4. The four values indicate the padding size in the left, right, top, and bottom directions, and must be non-negative. The first two values of padding must be less than the value of the last dimension of self. The last two values must be less than the value of the second-to-last dimension of self.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -116,17 +116,17 @@ aclnnStatus aclnnReflectionPad2dBackward(
     <tr>
       <td>gradInput</td>
       <td>Output</td>
-      <td>Gradient of self obtained by computation.</td>
+      <td>Computed gradient of self.</td>
       <td>-</td>
-      <td>Consistent with self</td>
+      <td>Remain consistent with self.</td>
       <td>ND</td>
-      <td>Consistent with self</td>
+      <td>Remain consistent with self.</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -165,7 +165,7 @@ aclnnStatus aclnnReflectionPad2dBackward(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>gradOutput, self, padding, or gradInput is a null pointer.</td>
+      <td>Any of gradOutput, self, padding, or gradInput is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
@@ -173,22 +173,22 @@ aclnnStatus aclnnReflectionPad2dBackward(
       <td>The data type or data format of gradOutput, self, padding, or gradInput is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The input shape of gradOutput, self, padding, or gradInput is beyond the supported range.</td>
+      <td>The input shape of gradOutput, self, padding, or gradInput is outside the supported range.</td>
     </tr>
     <tr>
-      <td>self is an empty tensor and the values of the last three dimensions of self contain 0.</td>
+      <td>self is an empty tensor and the value of any of the last three dimensions of self is 0.</td>
     </tr>
     <tr>
-      <td>The size of padding is not 4.</td>
+      <td>The size of padding is not equal to 4.</td>
     </tr>
     <tr>
-      <td>The value in padding is greater than or equal to the size of the corresponding dimension of self.</td>
+      <td>A value in padding is greater than or equal to the size of the corresponding dimension of self.</td>
     </tr>
     <tr>
-      <td>The value in padding is greater than 7 when the data type of self is bf16.</td>
+      <td>When the data type of self is BFLOAT16, a value in padding is greater than 7.</td>
     </tr>
     <tr>
-      <td>The shape of gradOutput must be consistent with the output of the reflection_pad2d forward propagation.</td>
+      <td>The gradOutput shape needs to be consistent with the output of reflection_pad2d forward propagation.</td>
     </tr>
   </tbody>
   </table>
@@ -212,42 +212,42 @@ aclnnStatus aclnnReflectionPad2dBackward(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by calling the first-phase API aclnnReflectionPad2dBackwardGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side. Obtained by the first-phase API aclnnReflectionPad2dBackwardGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, containing the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing the task.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return Value**
 
-  aclnnStatus: return value. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnReflectionPad2dBackward defaults to a deterministic implementation.
 
-When the number of elements in gradOutput exceeds 300 * 1024 * 1024, there is a risk of execution timeout.
+When the number of elements in gradOutput exceeds 300 \* 1024 \* 1024, there is a risk of execution timeout.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_pad2d_backward.h"
 #include <iostream>
@@ -274,7 +274,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate: resource initialization.
+    // Boilerplate, resource initialization
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -288,35 +288,35 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to apply for device memory.
+    // Call aclrtMalloc to apply for device-side memory
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-    // Call aclrtMemcpy to copy host data to device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call the aclCreateTensor API to create aclTensor
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. Boilerplate: initialize device/stream. For details, see the acl API manual.
-    // Set deviceId based on the actual device.
+    // 1. Boilerplate, device/stream initialization. See the acl API manual.
+    // Fill in deviceId based on the actual device
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Process the check as needed.
+    // check: handle as needed
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. Construct inputs and outputs according to the API definition.
+    // 2. Construct the input and output based on the API definition
     std::vector<int64_t> gradOutputShape = {1, 1, 4, 4};
     std::vector<int64_t> selfShape = {1, 1, 2, 2};
     std::vector<int64_t> gradInputShape = {1, 1, 2, 2};
@@ -331,38 +331,38 @@ int main() {
     std::vector<float> selfHostData = {1, 2, 3, 4};
     std::vector<int64_t> paddingData = {1, 1, 1, 1};
     std::vector<float> gradInputHostData = {0, 0, 0, 0};
-    // Create the gradOutput aclTensor.
+    // Create gradOutput aclTensor
     ret = CreateAclTensor(gradOutputHostData, gradOutputShape, &gradOutputDeviceAddr, aclDataType::ACL_FLOAT, &gradOutput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the self aclTensor.
+    // Create self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create padding aclIntArray.
+    // Create padding aclIntArray
     padding = aclCreateIntArray(paddingData.data(), 4);
     CHECK_RET(padding != nullptr, return ret);
-    // Create gradInput aclTensor.
+    // Create gradInput aclTensor
     ret = CreateAclTensor(gradInputHostData, gradInputShape, &gradInputDeviceAddr, aclDataType::ACL_FLOAT, &gradInput);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Change it to the specific API.
+    // 3. Call the CANN operator library API. Modify to the specific API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // Call the first-phase API of aclnnReflectionPad2dBackward.
+    // Call the first-phase API of aclnnReflectionPad2dBackward
     ret = aclnnReflectionPad2dBackwardGetWorkspaceSize(gradOutput, self, padding, gradInput, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReflectionPad2dBackwardGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory using the workspaceSize computed by the first-phase API.
+    // Apply for device memory based on the workspaceSize computed by the first-phase API
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
     }
-    // Call the second-phase API of aclnnReflectionPad2dBackward.
+    // Call the second-phase API of aclnnReflectionPad2dBackward
     ret = aclnnReflectionPad2dBackward(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReflectionPad2dBackward failed. ERROR: %d\n", ret); return ret);
-    // 4. Boilerplate. Synchronously wait for the task to complete.
+    // 4. Boilerplate, synchronize and wait for the task to finish
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value and copy the result on device memory to the host side. Modify it according to the specific API definition.
+    // 5. Obtain the output value. Copy the result from the device-side memory to the host side. Modify based on the specific API definition.
     auto size = GetShapeSize(gradInputShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInputDeviceAddr, size * sizeof(float),
@@ -373,13 +373,13 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor. Modify it according to the specific API definition.
+    // 6. Release aclTensor. Modify based on the specific API definition.
     aclDestroyTensor(gradOutput);
     aclDestroyTensor(self);
     aclDestroyIntArray(padding);
     aclDestroyTensor(gradInput);
 
-    // 7. Release device resources. Modify it according to the specific API definition.
+    // 7. Release device resources. Modify based on the specific API definition.
     aclrtFree(gradOutputDeviceAddr);
     aclrtFree(selfDeviceAddr);
     aclrtFree(gradInputDeviceAddr);

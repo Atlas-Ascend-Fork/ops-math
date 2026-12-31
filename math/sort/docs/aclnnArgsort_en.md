@@ -1,6 +1,6 @@
 # aclnnArgsort
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:15:05.255Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:58:27.258Z pushedAt=2026-12-17T06:38:04.312Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,16 +25,16 @@
 
 ## Function
 
-- Description: Sorts the elements in the input tensor along a specified dimension in ascending or descending order and returns the corresponding indices.
+- Description: Sorts the elements of the input tensor in ascending or descending order along a specified dimension and returns the corresponding indices.
 - Formula:
 
 $$
-out[\mathbf{i}_{\neg dim}, j] = \text{arg\_sort}_{dim}(self[\mathbf{i}_{\neg dim}, :])[j]
+out[\mathbf{i}_{\neg dim}, j] = \text{arg\_sort}_{dim}[self[\mathbf{i}_{\neg dim}, :]](j)
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnArgsortGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor containing the operator computation process. Then call "aclnnArgsort" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnArgsortGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnArgsort" API to execute the computation.
 
 ```Cpp
   aclnnStatus aclnnArgsortGetWorkspaceSize(
@@ -76,7 +76,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension(shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -84,7 +84,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <td>self</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>Supports empty tensors.</td>
+      <td>Supports empty tensor.</td>
       <td>BFLOAT16, FLOAT16, FLOAT32, INT8, INT16, INT32, INT64, UINT8, UINT16, UINT32, UINT64</td>
       <td>ND</td>
       <td>-</td>
@@ -93,8 +93,8 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>dim</td>
       <td>Input</td>
-      <td>The dimension used as the sorting criterion.</td>
-      <td>The range is [-self.dim(), self.dim()-1].</td>
+      <td>Dimension used as the sort criterion.</td>
+      <td>Range is [-self.dim(), self.dim()-1]. The sort axis length specified by dim does not exceed INT32_MAX.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -103,7 +103,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>descending</td>
       <td>Input</td>
-      <td>Controls the sort order. True for descending order, False for ascending order.</td>
+      <td>Controls the sort order. True means descending order, and False means ascending order.</td>
       <td>-</td>
       <td>BOOL</td>
       <td>-</td>
@@ -114,16 +114,16 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
       <td>out</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Supports empty tensors.</td>
+      <td>Supports empty tensor.</td>
       <td>INT64</td>
-      <td>Same as self</td>
-      <td>Same as self</td>
+      <td>Consistent with self</td>
+      <td>Consistent with self</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -133,7 +133,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the operator executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -146,7 +146,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
   <!-- npu="A3,910b" id7 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:
     - The data types UINT16, UINT32, and UINT64 are not supported.
-    - When the data type of self is BFLOAT16, the sort axis 1 is not supported.
+    - When the data type of self is BFLOAT16, the sort axis length specified by dim cannot be 1.
   <!-- end id7 -->
 
 - **Return value**
@@ -162,7 +162,7 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -170,18 +170,18 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self and out are null pointers.</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type or data format of self and out is not within the supported range, or the shapes do not match.</td>
+      <td>The data type or data format of self or out is not in the supported range, or the shapes do not match each other.</td>
     </tr>
     <tr>
       <td>The value of dim is not in the range [-N, N-1].</td>
     </tr>
     <tr>
-      <td>The data type of self is BFLOAT16 and the sorting axis is 1.</td>
+      <td>The sort axis length specified by dim exceeds the supported range.</td>
     </tr>
   </tbody>
   </table>
@@ -205,22 +205,22 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace requested on the device, obtained by calling the first-phase API aclnnArgsortGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnArgsortGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation process.</td>
+      <td>Operator executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing the task.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -236,9 +236,9 @@ Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md).
 - Deterministic computation:
   - aclnnArgsort defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -267,7 +267,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate for resource initialization.
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -281,34 +281,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device memory.
+    // Call aclrtMalloc to allocate device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-    // Call aclrtMemcpy to copy host data to device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call the aclCreateTensor API to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
-    // Set deviceId based on the actual device.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+    // Fill in deviceId according to your actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct input and output. The construction must be customized based on the API.
+    // 2. Construct the input and output. Customize the construction according to the API.
     int64_t dim = 0;
     bool descending = false;
     std::vector<int64_t> selfShape = {3, 4};
@@ -327,13 +327,13 @@ int main() {
     ret = CreateAclTensor(outIndicesHostData, outIndicesShape, &outIndicesDeviceAddr, aclDataType::ACL_INT64, &outIndices);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API. Replace it with the specific API name.
+    // 3. Call the CANN operator library API. Change it to the specific API name.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the first-phase API of aclnnArgsort.
     ret = aclnnArgsortGetWorkspaceSize(self, dim, descending, outIndices, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnArgsortGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+    // Allocate device memory according to the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -343,11 +343,11 @@ int main() {
     ret = aclnnArgsort(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnArgsort failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (boilerplate) Wait for task execution to finish synchronously.
+    // 4. (Boilerplate) Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value and copy the result on the device to the host. Modify it based on the specific API definition.
+    // 5. Obtain the output value. Copy the result from the device-side memory to the host side. Modify it according to the specific API definition.
     auto size2 = GetShapeSize(outIndicesShape);
     std::vector<int64_t> resultData2(size2, 0);
     ret = aclrtMemcpy(resultData2.data(), resultData2.size() * sizeof(resultData2[0]), outIndicesDeviceAddr,
@@ -357,7 +357,7 @@ int main() {
         LOG_PRINT("result indices [%ld] is: %ld\n", i, resultData2[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
+    // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
     aclDestroyTensor(self);
     aclDestroyTensor(outIndices);
 

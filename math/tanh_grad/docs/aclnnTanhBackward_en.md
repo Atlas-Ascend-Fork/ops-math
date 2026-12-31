@@ -1,6 +1,6 @@
 # aclnnTanhBackward
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:26:37.075Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:02:50.794Z pushedAt=2026-12-17T06:38:04.361Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,9 +33,9 @@ $$
 gradInput = gradOutput \cdot (1 -output^2)
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the `aclnnTanhBackwardGetWorkspaceSize` API to obtain the input parameters and calculate the required workspace size based on the computation process, and then call the `aclnnTanhBackward` API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the `aclnnTanhBackwardGetWorkspaceSize` API to obtain the input parameters and calculate the required workspace size according to the computation process. Then call the `aclnnTanhBackward` API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnTanhBackwardGetWorkspaceSize(
@@ -83,8 +83,8 @@ aclnnStatus aclnnTanhBackward(
     <tr>
       <td>gradOutput (aclTensor*)</td>
       <td>Input</td>
-      <td>The input <code>gradOutput</code> in the formula.</td>
-      <td><ul><li>The data format must be the same as that of output and gradInput.</li><li>The shape must be the same as that of output and gradInput or satisfy the <a href="../../../docs/en/context/broadcast_relationship.md">broadcast relationship</a>.</li><li>The data type must be the same as that of output and gradInput.</li></ul></td>
+      <td>Input <code>gradOutput</code> in the formula.</td>
+      <td><ul><li>The data format is consistent with that of output and gradInput.</li><li>The shape is consistent with that of output and gradInput or meets the <a href="../../../docs/en/context/broadcast_relationship.md">broadcast relationship</a>.</li><li>The data type is consistent with that of output and gradInput.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -93,8 +93,8 @@ aclnnStatus aclnnTanhBackward(
     <tr>
       <td>output (aclTensor*)</td>
       <td>Input</td>
-      <td>The input <code>output</code> in the formula.</td>
-      <td><ul><li>Consistent with the data format of gradOutput and gradInput.</li><li>Consistent with the shape of gradOutput and gradInput, or satisfying the <a href="../../../docs/en/context/broadcast_relationship.md">broadcast relationship</a>.</li><li>Consistent with the data type of gradOutput and gradInput.</li></ul></td>
+      <td>Input <code>output</code> in the formula.</td>
+      <td><ul><li>The data format is consistent with that of gradOutput and gradInput.</li><li>The shape is consistent with that of gradOutput and gradInput or meets the <a href="../../../docs/en/context/broadcast_relationship.md">broadcast relationship</a>.</li><li>The data type is consistent with that of gradOutput and gradInput.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -103,8 +103,8 @@ aclnnStatus aclnnTanhBackward(
     <tr>
       <td>gradInput (aclTensor*)</td>
       <td>Output</td>
-      <td><code>gradInput</code> in the formula.</td>
-      <td><ul><li>Consistent with the data format of gradOutput and output.</li><li>Consistent with the shape of gradOutput and output, or the shape after gradOutput and output are broadcast.</li><li>Consistent with the data type of gradOutput and output.</li></ul></td>
+      <td>Output <code>gradInput</code> in the formula.</td>
+      <td><ul><li>The data format is consistent with that of gradOutput and output.</li><li>The shape is consistent with that of gradOutput and output or is the shape after gradOutput and output are broadcast.</li><li>The data type is consistent with that of gradOutput and output.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnTanhBackward(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -121,9 +121,9 @@ aclnnStatus aclnnTanhBackward(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor(aclOpExecutor**)</td>
+      <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor that contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnTanhBackward(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -158,12 +158,12 @@ aclnnStatus aclnnTanhBackward(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Returned when gradOutput, output, or gradInput is a null pointer.</td>
+      <td>The passed gradOutput, output, and gradInput are null pointers.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type or dimension of gradOutput, output, or gradInput is out of the supported range.</td>
+      <td>The data types and dimensions of gradOutput, output, and gradInput are not within the supported range.</td>
     </tr>
     <tr>
       <td>The data types of gradOutput, output, and gradInput are different.</td>
@@ -193,22 +193,22 @@ aclnnStatus aclnnTanhBackward(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size requested on the device. It is obtained by the first-phase API aclnnTanhBackwardGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnTanhBackwardGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation process.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -222,9 +222,9 @@ aclnnStatus aclnnTanhBackward(
 - Deterministic computation:
   - aclnnTanhBackward defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -253,7 +253,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -270,35 +270,35 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Calculate the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as needed.
+  // Handle check based on your own needs.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API definition.
   std::vector<int64_t> gradOutputShape = {4, 2};
   std::vector<int64_t> outputShape = {4, 2};
   std::vector<int64_t> gradInputShape = {4, 2};
@@ -322,13 +322,13 @@ int main() {
   ret = CreateAclTensor(gradInputHostData, gradInputShape, &gradInputDeviceAddr, aclDataType::ACL_FLOAT, &gradInput);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library APIs. Replace them with the specific APIs.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnTanhBackward.
   ret = aclnnTanhBackwardGetWorkspaceSize(gradOutput, output, gradInput, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTanhBackwardGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -337,10 +337,10 @@ int main() {
   // Call the second-phase API of aclnnTanhBackward.
   ret = aclnnTanhBackward(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTanhBackward failed. ERROR: %d\n", ret); return ret);
-  // 4. (boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result on the device side to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(gradInputShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), gradInputDeviceAddr,
@@ -350,7 +350,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor and aclScalar. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(gradOutput);
   aclDestroyTensor(output);
   aclDestroyTensor(gradInput);

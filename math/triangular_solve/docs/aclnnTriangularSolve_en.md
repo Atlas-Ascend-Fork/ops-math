@@ -1,6 +1,6 @@
 # aclnnTriangularSolve
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:31:55.853Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:05:27.968Z pushedAt=2026-12-17T06:38:04.388Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,11 +32,11 @@
   AX = b
   $$
 
-  Where $A$ is an upper triangular square matrix (or a lower triangular square matrix when upper is false), with no zero elements on its main diagonal. $b$ and $A$ are two-dimensional matrices or batches of two-dimensional matrices. When the input is a batch, the returned output $X$ is also the corresponding batch. When the main diagonal of $A$ contains zeros, or elements very close to zero, and unitriangular is false, the output may contain $NaN$.
+  Where $A$ is an upper triangular square matrix (or a lower triangular square matrix when upper is false), with no zero elements on its main diagonal. $b$ and $A$ are two-dimensional matrices or batches of two-dimensional matrices. When the input is a batch, the returned X is also the corresponding batch. When the main diagonal of $A$ contains zeros, or elements very close to zero, and unitriangular is false, the output may contain $NaN$.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the `aclnnTriangularSolveGetWorkspaceSize` API first to obtain the workspace size required for the computation and the executor that contains the operator computation process. Then, call the `aclnnTriangularSolve` API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the `aclnnTriangularSolveGetWorkspaceSize` API to obtain the workspace size required for computation and the executor that includes the operator computation process, and then call the `aclnnTriangularSolve` API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnTriangularSolveGetWorkspaceSize(
@@ -81,7 +81,7 @@ aclnnStatus aclnnTriangularSolve(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr>
   </thead>
@@ -100,7 +100,7 @@ aclnnStatus aclnnTriangularSolve(
       <td>A (aclTensor*)</td>
       <td>Input</td>
       <td>A in the formula, the coefficient matrix.</td>
-      <td><ul><li>The data type is consistent with that of self.</li><li>The last two axes are equal.</li><li>Except for the last two dimensions, the remaining dimensions of A and self satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> relationship.</li></ul></td>
+      <td><ul><li>The data type is consistent with self.</li><li>The last two axes are equal.</li><li>Except for the last two dimensions, the remaining dimensions of A and self satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> relationship.</li></ul></td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -109,8 +109,8 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>upper (bool)</td>
       <td>Input</td>
-      <td>Computation attribute that controls whether A in the formula participates in the computation as an upper triangular or lower triangular matrix.</td>
-      <td>The default is true, indicating that A is an upper triangular square matrix. If upper is false, A is a lower triangular square matrix.</td>
+      <td>Computation attribute that controls whether A in the formula participates in the computation as upper triangular or lower triangular.</td>
+      <td>Defaults to true, where A is an upper triangular square matrix. When upper is false, A is a lower triangular square matrix.</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -119,8 +119,8 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>transpose (bool)</td>
       <td>Input</td>
-      <td>Computation attribute that controls whether A or A<sup>T</sup> in the formula participates in the calculation.</td>
-      <td>Default is false. When transpose is true, A<sup>T</sup>X=b is computed.</td>
+      <td>Computation attribute that controls whether A or A<sup>T</sup> is used in the formula for computation.</td>
+      <td>Defaults to false. When transpose is true, A<sup>T</sup>X=b is computed.</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -129,8 +129,8 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>unitriangular (bool)</td>
       <td>Input</td>
-      <td>Computation attribute that controls whether A in the formula is treated as a unit triangular matrix.</td>
-      <td><ul><li>Default is false.</li><li>When unitriangular is true, the elements on the main diagonal of A are treated as 1 during equation solving, instead of being referenced from A.</li><li>When unitriangular is true, only the FLOAT data type is supported for inputs self and A and outputs xOut and mOut.</li></ul></td>
+      <td>Computation attribute that controls whether A in the formula is processed as a unit triangular matrix.</td>
+      <td><ul><li>Defaults to false.</li><li>When unitriangular is true, the main diagonal elements of A are treated as 1 during equation solving, instead of being referenced from A.</li><li>When unitriangular is true, the data type of input self and A, and output xOut and mOut supports only FLOAT.</li></ul></td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -139,8 +139,8 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>xOut (aclTensor*)</td>
       <td>Output</td>
-      <td>X in the formula, the solution of the equation.</td>
-      <td><ul><li>The data type is consistent with self.</li><li>The shape must satisfy the AX=b constraint with A and b after <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>.</li><li>After A and self satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> relationship, the last axis is dim=self[-1].</li></ul></td>
+      <td>X in the formula, the result of equation solving.</td>
+      <td><ul><li>The data type is consistent with self.</li><li>The shape needs to satisfy the AX=b constraint with A and b after <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>.</li><li>For the dimensions after A and self satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> relationship, the last axis dim=self[-1].</li></ul></td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>-</td>
@@ -150,7 +150,7 @@ aclnnStatus aclnnTriangularSolve(
       <td>mOut (aclTensor*)</td>
       <td>Output</td>
       <td>A complete copy of A after broadcast.</td>
-      <td><ul><li>The data type is consistent with self.</li><li>Dimensions of A and self after satisfying the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> relationship. The last axis is dim=A[-1].</li><li>Elements outside the selected triangle retain their original values from A.</li><li>When unitriangular is true, the main diagonal retains its original values from A and is not set to 1.</li></ul></td>
+      <td><ul><li>The data type is consistent with self.</li><li>For the dimensions after A and self satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> relationship, the last axis dim=A[-1].</li><li>The non-triangular region retains the original values in A.</li><li>When unitriangular is true, the main diagonal retains the original values in A and is not set to 1.</li></ul></td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>-</td>
@@ -159,7 +159,7 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -169,7 +169,7 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator calculation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -201,15 +201,15 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>A null pointer exists in the input self, A, xOut, or mOut.</td>
+      <td>A null pointer exists in the passed self, A, xOut, or mOut.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data types and data formats of self, A, xOut, and mOut are not within the supported range.</td>
+      <td>The data type and data format of self, A, xOut, or mOut are not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shapes of self, A, xOut, and mOut do not satisfy the constraints.</td>
+      <td>The shape of self, A, xOut, or mOut does not satisfy the constraints.</td>
     </tr>
   </tbody></table>
 
@@ -233,7 +233,7 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory requested on the device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
@@ -243,12 +243,12 @@ aclnnStatus aclnnTriangularSolve(
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -261,9 +261,9 @@ aclnnStatus aclnnTriangularSolve(
 
 - Deterministic computation description: `aclnnTriangularSolve` defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -292,7 +292,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate, resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -306,34 +306,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to request memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Initialize the device/stream. For details, see the acl API reference.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {3, 1};
   std::vector<int64_t> aShape = {3, 3};
   std::vector<int64_t> xOutShape = {3, 1};
@@ -353,25 +353,25 @@ int main() {
   std::vector<float> aHostData = {1, 2, 3, 0, 4, 5, 0, 0, 6};
   std::vector<float> xOutHostData = {-0.2500, -0.1250, 0.5000};
   std::vector<float> mOutHostData = {1, 2, 3, 0, 4, 5, 0, 0, 6};
-  // Create the self aclTensor.
+  // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the A aclTensor.
+  // Create A aclTensor.
   ret = CreateAclTensor(aHostData, aShape, &aDeviceAddr, aclDataType::ACL_FLOAT, &A);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the xOut aclTensor.
+  // Create xOut aclTensor.
   ret = CreateAclTensor(xOutHostData, xOutShape, &xOutDeviceAddr, aclDataType::ACL_FLOAT, &xOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the mOut aclTensor.
+  // Create mOut aclTensor.
   ret = CreateAclTensor(mOutHostData, mOutShape, &mOutDeviceAddr, aclDataType::ACL_FLOAT, &mOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnTriangularSolve.
   ret = aclnnTriangularSolveGetWorkspaceSize(self, A, upper, transpose, unitriangular, xOut, mOut, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTriangularSolveGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -381,11 +381,11 @@ int main() {
   ret = aclnnTriangularSolve(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTriangularSolve failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output values. Copy the result from device memory to host memory. Modify it according to the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto xSize = GetShapeSize(xOutShape);
   std::vector<float> resultData(xSize, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), xOutDeviceAddr,
@@ -404,13 +404,13 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, mResultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(A);
   aclDestroyTensor(xOut);
   aclDestroyTensor(mOut);
 
-  // 7. Release device resources. Modify it according to the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(aDeviceAddr);
   aclrtFree(xOutDeviceAddr);

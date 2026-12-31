@@ -1,6 +1,6 @@
 # aclnnHypot
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:44:51.170Z pushedAt=2026-11-25T07:56:49.831Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:25:42.034Z pushedAt=2026-12-17T06:38:03.958Z nl=2 -->
 
 ## Applicable Products
 
@@ -97,8 +97,8 @@ aclnnStatus aclnnHypot(
       <td>self in the formula.</td>
       <td>
         <ul>
-          <li>Supports null tensor.</li>
-          <li>The data type of self and the data type of other must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+          <li>Supports null tensors.</li>
+          <li>The data type must satisfy the data type deduction rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li>
         </ul>
       </td>
@@ -113,8 +113,8 @@ aclnnStatus aclnnHypot(
       <td>other in the formula.</td>
       <td>
         <ul>
-          <li>Supports null tensor.</li>
-          <li>The data type of other and the data type of self must satisfy the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+          <li>Supports null tensors.</li>
+          <li>The data type must satisfy the data type deduction rule with the data type of self (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
         </ul>
       </td>
@@ -129,8 +129,8 @@ aclnnStatus aclnnHypot(
       <td>out in the formula.</td>
       <td>
         <ul>
-          <li>Supports null tensor.</li>
-          <li>The data type must be a data type convertible after the deduction of self and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
+          <li>Supports null tensors.</li>
+          <li>The data type must be a data type that can be converted after deducing self and other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li>
           <li>The shape must be the shape after broadcasting self and other.</li>
         </ul>
       </td>
@@ -152,7 +152,7 @@ aclnnStatus aclnnHypot(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -223,22 +223,22 @@ aclnnStatus aclnnHypot(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address requested on the Device side.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The workspace size requested on the Device side, obtained by the first-phase API aclnnHypotGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnHypotGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>The op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>The stream that specifies the task to be executed.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -252,14 +252,14 @@ aclnnStatus aclnnHypot(
 - Determinism: aclnnHypot defaults to a deterministic implementation.
 - Data type constraint: self, other, and out support only FLOAT, FLOAT16, and BFLOAT16.
 - Data type deduction constraint: The data types of self and other may differ. The API deduces the computation type according to the [deduction relationship](../../../docs/en/context/deduction_relationship.md).
-- Shape and broadcast constraint: The shapes of self and other must satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md). The output shape is the result of taking the larger value of the two inputs in each dimension.
+- Shape and broadcast constraint: The shapes of self and other must satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md), and the shape of out must equal the shape after broadcasting self and other.
 - Dimension constraint: The inputs support 0-8 dimensional ND tensors. A 0-dimensional scalar participates in broadcasting.
 - Null tensor constraint: Null tensors are supported. The output is a null tensor of the broadcast shape. No computation is performed and no error is reported.
 - Non-contiguous tensor constraint: self, other, and out all support [non-contiguous tensors](../../../docs/en/context/non_contiguous_tensor.md).
 - Value range and overflow constraint: A stable algorithm based on the larger magnitude is adopted to avoid premature overflow or underflow caused by squaring during computation. The output is inf only when the mathematical result itself exceeds the representable range of the output dtype.
 - Special value constraint: The output is always non-negative. The output semantics for each combination of input values are as follows:
 
-  | self | other | Output out | Description |
+  | self | other | Output out | description |
   |----|----|-------|------|
   | 0 / ±0 | 0 / ±0 | +0 | When both inputs are zero, the output is positive zero, including the case where both inputs are signed zeros. |
   | ±0 | Non-zero value (including ±inf) | abs(other) | Degenerates to the absolute value of the other input. |

@@ -1,6 +1,6 @@
 # aclnnMaskedScale
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:42:46.057Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:34:14.465Z pushedAt=2026-12-17T06:38:04.057Z nl=2 -->
 
 ## Applicable Products
 
@@ -8,10 +8,10 @@
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: Not supported
+- <term>Atlas A3 products</term>: Supported
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: Not supported
+- <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
 - <term>Atlas 200I/500 A2 inference products</term>: Not supported
@@ -32,16 +32,16 @@
   out = self \times mask \times scale
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnMaskedScaleGetWorkspaceSize" to obtain the input parameters and calculate the required workspace size, and then call "aclnnMaskedScale" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnMaskedScaleGetWorkspaceSize" API to obtain the input parameters and calculate the required workspace size according to the computation flow. Then call the "aclnnMaskedScale" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnMaskedScaleGetWorkspaceSize(
   const aclTensor*     self,
   const aclTensor*     mask,
   float                scale,
-  aclTensor*           y,
+  aclTensor*           out,
   uint64_t*            workspaceSize,
   aclOpExecutor**      executor)
 ```
@@ -76,7 +76,7 @@ aclnnStatus aclnnMaskedScale(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension (shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -94,7 +94,7 @@ aclnnStatus aclnnMaskedScale(
       <td>mask</td>
       <td>Input</td>
       <td>Input mask in the formula.</td>
-      <td>The shape must be the same as that of self.</td>
+      <td>The shape needs to be consistent with self.</td>
       <td>UINT8, INT8, FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>-</td>
@@ -103,7 +103,7 @@ aclnnStatus aclnnMaskedScale(
     <tr>
       <td>scale</td>
       <td>Input</td>
-      <td>The scale in the formula.</td>
+      <td>Scale in the formula.</td>
       <td>-</td>
       <td>FLOAT</td>
       <td>-</td>
@@ -111,10 +111,10 @@ aclnnStatus aclnnMaskedScale(
       <td>-</td>
     </tr>
     <tr>
-      <td>y</td>
+      <td>out</td>
       <td>Output</td>
-      <td>The out in the formula.</td>
-      <td>The data type and shape must be the same as those of self.</td>
+      <td>Output out in the formula.</td>
+      <td>The data type and shape need to be consistent with self.</td>
       <td>FLOAT16, BFLOAT16, FLOAT</td>
       <td>ND</td>
       <td>-</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnMaskedScale(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -133,7 +133,7 @@ aclnnStatus aclnnMaskedScale(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -156,26 +156,26 @@ aclnnStatus aclnnMaskedScale(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
-      <th>Error Codes</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The self, mask, or y is a null pointer.</td>
+      <td>The passed self, mask, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data types of the input and output are not within the supported range.</td>
+      <td>The data type of the input or output is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data type of output y is inconsistent with that of input self.</td>
+      <td>The data type of output out is inconsistent with input self.</td>
     </tr>
     <tr>
-      <td>The shapes of self, mask, and y are inconsistent.</td>
+      <td>The shapes of self, mask, and out are inconsistent.</td>
     </tr>
   </tbody>
   </table>
@@ -199,22 +199,22 @@ aclnnStatus aclnnMaskedScale(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by calling the first-phase API aclnnMaskedScaleGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnMaskedScaleGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, including specific computing process.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -228,9 +228,9 @@ aclnnStatus aclnnMaskedScale(
 - Deterministic computation:
   - aclnnMaskedScale defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -259,7 +259,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -273,10 +273,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -286,21 +286,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct the input and output. Custom construction is required according to the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -329,7 +329,7 @@ int main() {
   // Call the first-phase API of aclnnMaskedScale.
   ret = aclnnMaskedScaleGetWorkspaceSize(self, mask, scale, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMaskedScaleGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Allocate device memory according to the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -339,11 +339,11 @@ int main() {
   ret = aclnnMaskedScale(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMaskedScale failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device to the host. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -353,7 +353,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor and aclScalar. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(mask);
   aclDestroyTensor(out);

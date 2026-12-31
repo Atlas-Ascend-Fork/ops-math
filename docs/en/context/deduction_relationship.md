@@ -1,6 +1,8 @@
 # Deduction Relationship
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:54:51.188Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:20:19.707Z pushedAt=2026-12-17T06:38:03.200Z nl=2 -->
+
+This document describes the deduction relationship. It provides the rules for how an API internally deduces the data type and performs conversion calculation when the input data types of the API are inconsistent. It covers the data type deduction relationship tables and deduction examples for both Tensor-Tensor and Tensor-Scalar use cases. It is intended for developers who need to confirm the mixed data type calculation results of aclnn APIs.
 
 ## Tensor-Tensor Deduction Relationship
 
@@ -8,19 +10,19 @@
 
 When the **input aclTensor data types** of an API (such as aclnnAdd, aclnnMul, etc.) are inconsistent, the API internally deduces a data type and converts the input data to that data type for computation.
 
-For the data types supported by aclTensor, see [Data Types](data_type.md). Some of these types follow the deduction rules below. The deduction principle is similar to [Type Promotion](https://pytorch.org/docs/stable/tensor_attributes.html#type-promotion-doc) in PyTorch.
+For the data types supported by aclTensor, see [data type](data_type.md). Some of these types follow the deduction rules below. The deduction principle is similar to [Type Promotion](https://pytorch.org/docs/stable/tensor_attributes.html#type-promotion-doc) of PyTorch.
 
 The type deduction rules are as follows:
 
 > **NOTE**
 >
-> - For ease of description, the data types used in the table are in **abbreviated form**, with the following meanings: ACL\_FLOAT\(f32\), ACL\_FLOAT16\(f16\), ACL\_DOUBLE\(f64\), ACL\_BF16\(bf16\), ACL\_INT8\(s8\), ACL\_UINT8\(u8\), ACL\_INT16\(s16\), ACL\_UINT16\(u16\), ACL\_INT32\(s32\), ACL\_UINT32\(u32\), ACL\_INT64\(s64\), ACL\_UINT64\(u64\), ACL\_BOOL\(bool\), ACL\_COMPLEX32\(c32\), ACL\_COMPLEX64\(c64\), ACL\_COMPLEX128\(c128\).
-> - The table header and the leftmost column represent the two input data types to be deduced, and the corresponding cell in the table indicates the deduced data type.
-> - A cross (×) in the table indicates that the two types cannot be used for deduction computation.
+>- For ease of description, the data types used in the table are in **abbreviated form**, with the following meanings: ACL\_FLOAT\(f32\), ACL\_FLOAT16\(f16\), ACL\_DOUBLE\(f64\), ACL\_BF16\(bf16\), ACL\_INT8\(s8\), ACL\_UINT8\(u8\), ACL\_INT16\(s16\), ACL\_UINT16\(u16\), ACL\_INT32\(s32\), ACL\_UINT32\(u32\), ACL\_INT64\(s64\), ACL\_UINT64\(u64\), ACL\_BOOL\(bool\), ACL\_COMPLEX32\(c32\), ACL\_COMPLEX64\(c64\), ACL\_COMPLEX128\(c128\).
+>- The table header and the leftmost column represent the two input data types to be deduced, and the corresponding cell in the table indicates the deduced data type.
+>- A cross (×) in the table indicates that the two types cannot be used for deduction computation.
 
-**Table 1**  Data type deduction relationship
+**Table 1** Data type deduction relationship
 
-| Data Type  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  | bool | c32  | c64  | c128 |
+| Data type | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  | bool | c32  | c64  | c128 |
 | :------: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | **f32**  | f32  | f32  | f64  | f32  | f32  | f32  | f32  |  ×   | f32  |  ×   | f32  |  ×   | f32  | c64  | c64  | c128 |
 | **f16**  | f32  | f16  | f64  | f32  | f16  | f16  | f16  |  ×   | f16  |  ×   | f16  |  ×   | f16  | c32  | c64  | c128 |
@@ -44,38 +46,38 @@ The type deduction rules are as follows:
 - When calling the aclnnAdd API, if the input parameters have inconsistent data types — one being float16 and the other float32 — the API internally converts the float16 data type to float32 and then performs the computation.
 - When calling the aclnnAdd API, if the input parameters have inconsistent data types — one being float32 and the other bool — the API internally converts the bool data type to float32 and then performs the computation.
 
-## Deduction Relationship between Tensor and Scalar
+## Tensor-Scalar Deduction Relationship
 
 ### Deduction Rules
 
 When the **input Tensor data type** and the **input Scalar data type** of an API (such as aclnnAdds, aclnnMuls, etc.) are inconsistent, the API internally deduces a data type and converts the input data to that data type for computation.
 
-For the data types supported by aclTensor, see [Data Types](data_type.md). Some of these types follow the deduction rules below. The deduction principle is similar to [Type Promotion](https://pytorch.org/docs/stable/tensor_attributes.html#type-promotion-doc) in PyTorch.
+For the data types supported by aclTensor, see [data type](data_type.md). Some of these types follow the deduction rules below. The deduction principle is similar to [Type Promotion](https://pytorch.org/docs/stable/tensor_attributes.html#type-promotion-doc) of PyTorch.
 
 The type deduction rules are as follows:
 
 > **NOTE**
 >
-> - For ease of description, the data types used in the table are abbreviated. Their meanings are: ACL\_FLOAT\(f32\), ACL\_FLOAT16\(f16\), ACL\_DOUBLE\(f64\), ACL\_BF16\(bf16\), ACL\_INT8\(s8\), ACL\_UINT8\(u8\), ACL\_INT16\(s16\), ACL\_UINT16\(u16\), ACL\_INT32\(s32\), ACL\_UINT32\(u32\), ACL\_INT64\(s64\), ACL\_UINT64\(u64\), ACL\_BOOL\(bool\), ACL\_COMPLEX32\(c32\), ACL\_COMPLEX64\(c64\), ACL\_COMPLEX128\(c128\).
-> - In the table, the header row represents the input Tensor data type to be deduced, the leftmost column represents the input Scalar data type to be deduced, and the corresponding cell in the table indicates the deduced data type.
-> - A cross mark (x) in the table indicates that the two types cannot undergo deduction computation.
+>- For ease of description, the data types used in the table are in abbreviated form, with the following meanings: ACL\_FLOAT\(f32\), ACL\_FLOAT16\(f16\), ACL\_DOUBLE\(f64\), ACL\_BF16\(bf16\), ACL\_INT8\(s8\), ACL\_UINT8\(u8\), ACL\_INT16\(s16\), ACL\_UINT16\(u16\), ACL\_INT32\(s32\), ACL\_UINT32\(u32\), ACL\_INT64\(s64\), ACL\_UINT64\(u64\), ACL\_BOOL\(bool\), ACL\_COMPLEX32\(c32\), ACL\_COMPLEX64\(c64\), ACL\_COMPLEX128\(c128\).
+>- In the table, the header row represents the input Tensor data type to be deduced, the leftmost column represents the input Scalar data type to be deduced, and the corresponding cell in the table indicates the deduced data type.
+>- A cross (×) in the table indicates that the two types cannot be used for deduction computation.
 
-**Table 2**  Data type deduction relationship
+**Table 2** Data type deduction relationship table
 
-| Data Type  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  | bool | c32  | c64  | c128 |
+| Data type | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  | bool | c32  | c64  | c128 |
 | :------: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
-| **f32**  | f32  | f16  | f64  | bf16 | f32  | f32  | f32  |  x   | f32  |  x   | f32  |  x   | f32  | c32  | c64  | c128 |
-| **f16**  | f32  | f16  | f64  | bf16 | f32  | f32  | f32  |  x   | f32  |  x   | f32  |  x   | f32  | c32  | c64  | c128 |
-| **f64**  | f32  | f16  | f64  | bf16 | f32  | f32  | f32  |  x   | f32  |  x   | f32  |  x   | f32  | c128 | c128 | c128 |
-| **bf16** | f32  | f16  | f64  | bf16 | f32  | f32  | f32  |  x   | f32  |  x   | f32  |  x   | f32  | c32  | c64  | c128 |
+| **f32**  | f32  | f16  | f64  | bf16 | f32  | f32  | f32  |  ×   | f32  |  ×   | f32  |  ×   | f32  | c32  | c64  | c128 |
+| **f16**  | f32  | f16  | f64  | bf16 | f32  | f32  | f32  |  ×   | f32  |  ×   | f32  |  ×   | f32  | c32  | c64  | c128 |
+| **f64**  | f32  | f16  | f64  | bf16 | f32  | f32  | f32  |  ×   | f32  |  ×   | f32  |  ×   | f32  | c128 | c128 | c128 |
+| **bf16** | f32  | f16  | f64  | bf16 | f32  | f32  | f32  |  ×   | f32  |  ×   | f32  |  ×   | f32  | c32  | c64  | c128 |
 |  **s8**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  |  s8  | c32  | c64  | c128 |
 |  **u8**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  |  u8  | c32  | c64  | c128 |
 | **s16**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  | s16  | c32  | c64  | c128 |
-| **u16**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  |  x   | c32  | c64  | c128 |
+| **u16**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  |  ×   | c32  | c64  | c128 |
 | **s32**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  | s32  | c32  | c64  | c128 |
-| **u32**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  |  x   | c32  | c64  | c128 |
+| **u32**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  |  ×   | c32  | c64  | c128 |
 | **s64**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  | s64  | c32  | c64  | c128 |
-| **u64**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  |  x   | c32  | c64  | c128 |
+| **u64**  | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  |  ×   | c32  | c64  | c128 |
 | **bool** | f32  | f16  | f64  | bf16 |  s8  |  u8  | s16  | u16  | s32  | u32  | s64  | u64  | bool | c32  | c64  | c128 |
 | **c32**  | c64  | c32  | c128 | c64  | c64  | c64  | c64  | c64  | c64  | c64  | c64  | c64  | c64  | c32  | c64  | c128 |
 | **c64**  | c64  | c32  | c128 | c64  | c64  | c64  | c64  | c64  | c64  | c64  | c64  | c64  | c64  | c32  | c64  | c128 |

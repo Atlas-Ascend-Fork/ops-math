@@ -1,6 +1,6 @@
 # aclnnDiag
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:38:25.553Z pushedAt=2026-11-25T07:56:49.756Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:06:35.847Z pushedAt=2026-12-17T06:38:03.020Z nl=2 -->
 
 ## Applicable Products
 
@@ -98,9 +98,9 @@ aclnnStatus aclnnDiag(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor</td>
+      <td>Output tensor.</td>
       <td>-</td>
-      <td>Same as self</td>
+      <td>Same as self.</td>
       <td>ND</td>
       <td>1, 2</td>
       <td>√</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnDiag(
       <td>-</td>
     </tr>
     <tr>
-      <td>(aclOpExecutor**)</td>
+      <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
       <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
@@ -160,7 +160,7 @@ aclnnStatus aclnnDiag(
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type of self and out is not within the supported range.</td>
+      <td>The data type of self or out is not within the supported range.</td>
     </tr>
     <tr>
       <td>The dimension of self is not within the supported range (1 or 2 dimensions).</td>
@@ -275,11 +275,11 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
   // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = shape.size() - 2; i >= 0; i--) {
+  for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -293,7 +293,7 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API definition.
+  // 2. Construct input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> outShape = {2};
   void* selfDeviceAddr = nullptr;
@@ -304,10 +304,10 @@ int main() {
   std::vector<float> outHostData(2, 0);
   int64_t diagonalVal = 0;
 
-  // Create the self aclTensor.
+  // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 

@@ -1,6 +1,6 @@
 # aclnnAmpUpdateScale
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:18:03.413Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:04:52.743Z pushedAt=2026-12-17T06:38:03.728Z nl=2 -->
 
 ## Applicable Products
 
@@ -29,33 +29,33 @@
 
 - Formula:
 
-    $$
-    \text{updated\_scale} = \begin{cases}
-    \text{current\_scale} \times \text{backoff\_factor} & \text{if found\_inf} \neq 0 \\
-    \text{current\_scale} \times \text{growth\_factor} & \text{if growth\_tracker + 1 = growth\_interval and new\_scale is finite} \\
-    \text{current\_scale} & \text{otherwise}
-    \end{cases}
-    $$
+  $$
+  \text{updated\_scale} = \begin{cases}
+  \text{current\_scale} \times \text{backoff\_factor} & \text{if found\_inf} \neq 0 \\
+  \text{current\_scale} \times \text{growth\_factor} & \text{if growth\_tracker + 1 = growth\_interval and new\_scale is finite} \\
+  \text{current\_scale} & \text{otherwise}
+  \end{cases}
+  $$
 
-    $$
-    \text{updated\_growth\_tracker} = \begin{cases}
-    0 & \text{if found\_inf} \neq 0 \text{ or growth triggered} \\
-    \text{growth\_tracker} + 1 & \text{otherwise}
-    \end{cases}
-    $$
+  $$
+  \text{updated\_growth\_tracker} = \begin{cases}
+  0 & \text{if found\_inf} \neq 0 \text{ or growth triggered} \\
+  \text{growth\_tracker} + 1 & \text{otherwise}
+  \end{cases}
+  $$
 
-    Description:
+  Description:
 
-    - If found_inf is not 0, the scale is multiplied by backoff_factor to decrease, and growth_tracker is reset to 0
-    - If found_inf is 0 and growth_tracker + 1 equals growth_interval, the scale is multiplied by growth_factor to increase
-    - If the increased new_scale overflows (inf/nan), the current scale remains unchanged, and growth_tracker is reset to 0
-    - In other cases, the scale remains unchanged, and growth_tracker increments by 1
+  - If found_inf is not 0, the scale is multiplied by backoff_factor to decrease, and growth_tracker is reset to 0
+  - If found_inf is 0 and growth_tracker + 1 equals growth_interval, the scale is multiplied by growth_factor to increase
+  - If the increased new_scale overflows (inf/nan), the current scale remains unchanged, and growth_tracker is reset to 0
+  - In other cases, the scale remains unchanged, and growth_tracker increments by 1
 
 - Use case: dynamic loss scaling (Dynamic Loss Scaling) in AMP training, to prevent gradient underflow in FP16/BF16 mixed-precision training.
 
-## Function Prototype
+## Prototype
 
-Each operator is designed as a [two-phase API](../../../docs/en/context/two_phase_api.md). First, call "aclnnAmpUpdateScaleGetWorkspaceSize" to obtain the workspace size required for the computation and the executor containing the operator computation process. Then, call "aclnnAmpUpdateScale" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnAmpUpdateScaleGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnAmpUpdateScale" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnAmpUpdateScaleGetWorkspaceSize(
@@ -101,7 +101,7 @@ aclnnStatus aclnnAmpUpdateScale(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions(shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -109,7 +109,7 @@ aclnnStatus aclnnAmpUpdateScale(
       <td>currentScale (aclTensor*)</td>
       <td>Input</td>
       <td>Current loss scale value.</td>
-      <td>The shape is scalar [1].</td>
+      <td>Shape is scalar [1].</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1</td>
@@ -118,8 +118,8 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td>growthTracker (aclTensor*)</td>
       <td>Input</td>
-      <td>Counter of consecutive steps without Inf/NaN.</td>
-      <td>The shape is scalar [1].</td>
+      <td>Step counter for consecutive steps without Inf/NaN.</td>
+      <td>Shape is scalar [1].</td>
       <td>INT32</td>
       <td>ND</td>
       <td>1</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnAmpUpdateScale(
       <td>foundInf (aclTensor*)</td>
       <td>Input</td>
       <td>Flag indicating whether Inf/NaN is detected.</td>
-      <td>The shape is scalar [1]. 0 indicates normal, and non-0 indicates that Inf/NaN is found. The data type must be the same as that of currentScale.</td>
+      <td>Shape is scalar [1]. 0 indicates normal, and non-zero indicates Inf/NaN is found. The data type must be consistent with currentScale.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnAmpUpdateScale(
       <td>growthFactor (double)</td>
       <td>Input</td>
       <td>Scale growth factor.</td>
-      <td>When no Inf/NaN is detected for consecutive growth_interval steps, scale is multiplied by this factor. Usually set to 2.0.</td>
+      <td>When no Inf/NaN is detected for consecutive growth_interval steps, the scale will be multiplied by this factor. It is usually set to 2.0.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -148,8 +148,8 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td>backoffFactor (double)</td>
       <td>Input</td>
-      <td>Scale backoff factor.</td>
-      <td>When Inf/NaN is detected, the scale is multiplied by this factor. Typically set to 0.5.</td>
+      <td>Scale fallback factor.</td>
+      <td>When Inf/NaN is detected, the scale will be multiplied by this factor. It is usually set to 0.5.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -158,8 +158,8 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td>growthInterval (int64_t)</td>
       <td>Input</td>
-      <td>Interval steps for triggering scale growth.</td>
-      <td>That is, scale increases after Inf/NaN is not detected for this number of consecutive steps. Value range: >= 1.</td>
+      <td>Interval step count that triggers scale growth.</td>
+      <td>The number of consecutive steps without Inf/NaN after which the scale is increased. Value range [1, 2147483647].</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -169,7 +169,7 @@ aclnnStatus aclnnAmpUpdateScale(
       <td>updatedScale (aclTensor*)</td>
       <td>Output</td>
       <td>Updated loss scale value.</td>
-      <td>Shape is [1]. The data type must be the same as that of currentScale.</td>
+      <td>Shape is [1]. The data type must be consistent with the data type of currentScale.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>1</td>
@@ -188,7 +188,7 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -198,7 +198,7 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, including the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -228,20 +228,20 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td rowspan="2">ACLNN_ERR_INNER_TILING_ERROR</td>
       <td rowspan="2">561002</td>
-      <td>Shapes of currentScale, growthTracker, and foundInf are not scalar [1].</td>
+      <td>The shape of input currentScale, growthTracker, or foundInf is not scalar [1].</td>
     </tr>
     <tr>
-      <td>growthInterval is out of the range [1, 2147483647].</td>
+      <td>growthInterval is out of the value range [1, 2147483647].</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>currentScale, growthTracker, foundInf, updatedScale, or updatedGrowthTracker is a null pointer.</td>
+      <td>The passed currentScale, growthTracker, foundInf, updatedScale, or updatedGrowthTracker is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of currentScale is not supported.</td>
+      <td>The data type of currentScale is not within the supported range.</td>
     </tr>
     <tr>
       <td>The data type of foundInf is inconsistent with currentScale.</td>
@@ -274,22 +274,22 @@ aclnnStatus aclnnAmpUpdateScale(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnAmpUpdateScaleGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnAmpUpdateScaleGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the computation flow of the operator.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -303,15 +303,15 @@ aclnnStatus aclnnAmpUpdateScale(
 - Deterministic computation:
   - aclnnAmpUpdateScale defaults to a deterministic implementation.
 
-- **Data type constraint**: The data type of current_scale must be the same as that of found_inf; the data type of updated_scale must be the same as that of current_scale.
+- **Data type constraint**: The data type of currentScale and foundInf must be consistent. The data type of updatedScale must be consistent with currentScale.
 - **Shape constraint**: All input and output tensors are scalars, with shape [1].
 - **growthInterval constraint**: The value range of growthInterval is [1, 2147483647].
 - **Inf/NaN priority**: If found_inf is not 0, the fallback logic is executed directly, ignoring the status of growth_tracker.
 - **Overflow protection**: If the new value of scale overflows (inf/nan), the current scale remains unchanged and growth_tracker is reset to 0.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -340,7 +340,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -354,34 +354,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
   // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of contiguous tensors.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct input and output. Custom construction based on the API is required.
+  // 2. Construct inputs and outputs. Customize the construction according to the API.
   std::vector<int64_t> scalarShape = {1};
   void* currentScaleDeviceAddr = nullptr;
   void* growthTrackerDeviceAddr = nullptr;
@@ -409,12 +409,12 @@ int main() {
   ret = CreateAclTensor(foundInfHost, scalarShape, &foundInfDeviceAddr, ACL_FLOAT, &foundInf);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create the output updatedScale.
+  // Create output updatedScale.
   std::vector<float> updatedScaleHost = {0.0f};
   ret = CreateAclTensor(updatedScaleHost, scalarShape, &updatedScaleDeviceAddr, ACL_FLOAT, &updatedScale);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create the output updatedGrowthTracker.
+  // Create output updatedGrowthTracker.
   std::vector<int32_t> updatedGrowthTrackerHost = {0};
   ret = CreateAclTensor(updatedGrowthTrackerHost, scalarShape, &updatedGrowthTrackerDeviceAddr, ACL_INT32,
                         &updatedGrowthTracker);
@@ -431,7 +431,7 @@ int main() {
                                             growthInterval, updatedScale, updatedGrowthTracker, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAmpUpdateScaleGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // 4. Allocate workspace memory based on workspaceSize.
+  // 4. Apply for workspace memory according to workspaceSize.
   void* workspace = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspace, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -442,11 +442,11 @@ int main() {
   ret = aclnnAmpUpdateScale(workspace, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAmpUpdateScale failed. ERROR: %d\n", ret); return ret);
 
-  // 6. Synchronize and wait for the task execution to complete.
+  // 6. Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 7. Copy the output data from the device to the host and print the result.
+  // 7. Copy the output data from device to host and print the result.
   float updatedScaleVal = 0.0f;
   int32_t updatedGrowthTrackerVal = 0;
   ret = aclrtMemcpy(&updatedScaleVal, sizeof(float), updatedScaleDeviceAddr, sizeof(float),
@@ -458,7 +458,7 @@ int main() {
   LOG_PRINT("aclnnAmpUpdateScale result: updatedScale = %f, updatedGrowthTracker = %d\n", updatedScaleVal,
             updatedGrowthTrackerVal);
 
-  // 8. (boilerplate) Release resources.
+  // 8. (Boilerplate) Release resources.
   aclDestroyTensor(currentScale);
   aclDestroyTensor(growthTracker);
   aclDestroyTensor(foundInf);

@@ -1,6 +1,6 @@
 # aclnnCos&aclnnInplaceCos
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:42:39.159Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:12:58.186Z pushedAt=2026-12-17T06:38:03.816Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Performs the cosine operation on each element of the input matrix and outputs the result.
+- Description: Performs the cosine operation on each element of the input tensor and outputs the result.
 
 - Formula:
 
@@ -33,12 +33,12 @@ $$
 out_{i}=cos(input_{i})
 $$
 
-## Function Prototype
+## Prototype
 
 - aclnnCos and aclnnInplaceCos implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnCos: Create a new output tensor object to store the computation result.
   - aclnnInplaceCos: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnCosGetWorkspaceSize" or "aclnnInplaceCosGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor containing the operator computation flow. Then call "aclnnCos" or "aclnnInplaceCos" to execute the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnCosGetWorkspaceSize" or "aclnnInplaceCosGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call "aclnnCos" or "aclnnInplaceCos" to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnCosGetWorkspaceSize(
@@ -101,7 +101,7 @@ aclnnStatus aclnnInplaceCos(
       <td>Input</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td><ul><li>If the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, the data is converted to the float data type for computation, and the result is converted to the data type of out.</li><li>The dimensions of the non-contiguous tensor must not exceed 8, and its shape must be the same as that of out.</li></ul></td>
+      <td><ul><li>When the type is INT8, INT16, INT32, INT64, UINT8, or BOOL, it is converted to the float data type for computation, and the computation result is converted to the data type of out.</li><li>The dimension of a non-contiguous tensor is not greater than 8, and the shape must be consistent with out.</li></ul></td>
       <td>INT8, INT16, INT32, INT64, UINT8, BOOL, FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -111,7 +111,7 @@ aclnnStatus aclnnInplaceCos(
       <td>out</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>The non-contiguous tensor has at most 8 dimensions, and its shape must be the same as that of input.</td>
+      <td>The dimension of a non-contiguous tensor is not greater than 8, and the shape must be consistent with input.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -120,7 +120,7 @@ aclnnStatus aclnnInplaceCos(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -130,7 +130,7 @@ aclnnStatus aclnnInplaceCos(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -146,7 +146,7 @@ aclnnStatus aclnnInplaceCos(
 
 - **Return value**:
 
-  aclnnStatus: return status code. For details, see [aclnn return code](../../../docs/en/context/aclnn_return_code.md)
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -157,7 +157,7 @@ aclnnStatus aclnnInplaceCos(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -165,7 +165,7 @@ aclnnStatus aclnnInplaceCos(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input or out is a null pointer.</td>
+      <td>The passed-in input or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
@@ -200,22 +200,22 @@ aclnnStatus aclnnInplaceCos(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory requested on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace requested on the Device, obtained by the first-phase API aclnnCosGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnCosGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation process.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -254,7 +254,7 @@ aclnnStatus aclnnInplaceCos(
       <td>inputRef</td>
       <td>Input/Output</td>
       <td>Input and output tensor.</td>
-      <td>The dimensions of a non-contiguous tensor cannot exceed 8.</td>
+      <td>The dimension of a non-contiguous tensor is not greater than 8.</td>
       <td>FLOAT, FLOAT16, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -263,7 +263,7 @@ aclnnStatus aclnnInplaceCos(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>The size of the workspace to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -273,7 +273,7 @@ aclnnStatus aclnnInplaceCos(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the computing process of the operator.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -289,7 +289,7 @@ aclnnStatus aclnnInplaceCos(
 
 - **Return value**:
 
-  aclnnStatus: return status code. For details, see [aclnn return codes](../../../docs/en/context/aclnn_return_code.md)
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -300,7 +300,7 @@ aclnnStatus aclnnInplaceCos(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -308,15 +308,15 @@ aclnnStatus aclnnInplaceCos(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>inputRef is a null pointer.</td>
+      <td>The passed-in inputRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type of inputRef is out of the supported range.</td>
+      <td>The data type of inputRef is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of inputRef is greater than 8.</td>
+      <td>The dimension of inputRef is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -340,29 +340,29 @@ aclnnStatus aclnnInplaceCos(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory applied for on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory applied for on the Device side, obtained by the first-phase API aclnnInplaceCosGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceCosGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the computation flow of the operator.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**:
 
-  aclnnStatus: return status code. For details, see [aclnn return code](../../../docs/en/context/aclnn_return_code.md)
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -370,15 +370,15 @@ aclnnStatus aclnnInplaceCos(
   - aclnnCos&aclnnInplaceCos defaults to a deterministic implementation.
 
 <!-- npu="A3,910b,910" id9 -->
-- <term>Atlas training products</term>, <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: When the input data range of FLOAT and BFLOAT16 data types is within [-10^7, 10^7], the precision requirements are met. If the value range is exceeded, precision cannot be guaranteed. Use the CPU for computation. When the input data range of FLOAT16 data type is within [-65504, 65504], the precision requirements are met. If the value range is exceeded, precision cannot be guaranteed. Use the CPU for computation.
+- <term>Atlas training products</term>, <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: For the FLOAT and BFLOAT16 data types, the precision requirements are met when the input data range is [-10^7,10^7]. The precision cannot be guaranteed if the value range is exceeded. Use the CPU to perform computation. For the FLOAT16 data type, the precision requirements are met when the input data range is [-65504,65504]. The precision cannot be guaranteed if the value range is exceeded. Use the CPU to perform computation.
 <!-- end id9 -->
 <!-- npu="310p,310b" id10 -->
-- <term>Atlas inference products</term>, <term>Atlas 200I/500 A2 inference products</term>: When the input data range of FLOAT and FLOAT16 data types is within [-65504, 65504], the precision requirements are met. If the value range is exceeded, precision cannot be guaranteed. Use the CPU for computation.
+- <term>Atlas inference products</term> and <term>Atlas 200I/500 A2 inference products</term>: For input data of the FLOAT and FLOAT16 data types, the precision requirement is met when the input data is within the range [-65504,65504]. Precision cannot be guaranteed if the value exceeds this range. Use the CPU for computation in this case.
 <!-- end id10 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -407,7 +407,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -421,15 +421,15 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
@@ -442,15 +442,15 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as required.
+  // Handle check as needed.
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -469,28 +469,28 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
 
-  // Example of calling the aclnnCos API
+  // aclnnCos API call example.
   LOG_PRINT("test aclnnCos\n");
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
-  // Call the first-phase API of aclnnCos
+  // 3. Call the CANN operator library API. Change to the specific API name.
+  // Call the aclnnCos first-phase API.
   ret = aclnnCosGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCosGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnCos
+  // Call the aclnnCos second-phase API.
   ret = aclnnCos(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCos failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task execution to complete
+  // 4. (Boilerplate) Synchronously wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify it according to the specific API definition.
+  // 5. Obtain the output value. Copy the result from device-side memory to the host side. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -500,27 +500,27 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // Example of calling the aclnnInplaceCos API
+  // aclnnInplaceCos API call example.
   LOG_PRINT("\ntest aclnnInplaceCos\n");
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
-  // Call the first-phase API of aclnnInplaceCos
+  // 3. Call the CANN operator library API. Change to the specific API name.
+  // Call the aclnnInplaceCos first-phase API.
   ret = aclnnInplaceCosGetWorkspaceSize(self, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceCosGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API aclnnInplaceCos
+  // Call the aclnnInplaceCos second-phase API.
   ret = aclnnInplaceCos(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceCos failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task execution to complete
+  // 4. (Boilerplate) Synchronously wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, and copy the result on the device side to the host side. Modify as required by the specific API definition
+  // 5. Obtain the output value. Copy the result from device-side memory to the host side. Modify based on the specific API definition.
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
@@ -528,11 +528,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify as required by the specific API definition
+  // 6. Release the aclTensor. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources
+  // 7. Release device resources.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

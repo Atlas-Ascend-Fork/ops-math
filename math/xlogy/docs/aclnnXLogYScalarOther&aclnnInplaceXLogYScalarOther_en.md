@@ -1,11 +1,11 @@
 # aclnnXLogYScalarOther&aclnnInplaceXLogYScalarOther
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:35:35.030Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:05:19.944Z pushedAt=2026-12-17T06:38:04.382Z nl=2 -->
 
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: Not supported
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - <term>Atlas A3 products</term>: Supported
@@ -25,20 +25,20 @@
 
 ## Function
 
-- Operator function: Computes the result of self * log(other).
+- Description: Computes the result of self * log(other).
 - Formula:
 
 $$out_i = \begin{cases} 0 & \text{if } self_i = 0 \\ self_i \cdot \ln(other_i) & \text{otherwise} \end{cases}$$
 
 When other is NaN, the output propagates NaN.
 
-## Function Prototype
+## Prototype
 
 - aclnnXLogYScalarOther and aclnnInplaceXLogYScalarOther implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnXLogYScalarOther: Creates a new output tensor object to store the computation result.
   - aclnnInplaceXLogYScalarOther: Stores the computation result directly in the memory of the input tensor without creating a new output tensor object.
 
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnXLogYScalarOtherGetWorkspaceSize" or "aclnnInplaceXLogYScalarOtherGetWorkspaceSize" to obtain the input parameters and calculate the required workspace size based on the computation process, and then call "aclnnXLogYScalarOther" or "aclnnInplaceXLogYScalarOther" to execute the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnXLogYScalarOtherGetWorkspaceSize" or "aclnnInplaceXLogYScalarOtherGetWorkspaceSize" to obtain the input parameters and calculate the required workspace size according to the computation flow. Then call "aclnnXLogYScalarOther" or "aclnnInplaceXLogYScalarOther" to execute the computation.
 
 ```cpp
 aclnnStatus aclnnXLogYScalarOtherGetWorkspaceSize(
@@ -95,7 +95,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Shape</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input self in the formula.</td>
-      <td><ul><li>The data type of self and other must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li><li>Empty tensors are supported.</li></ul></td>
+      <td><ul><li>The data type of self and other must satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li><li>Empty tensor is supported.</li></ul></td>
       <td>FLOAT, FLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -113,7 +113,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td><ul><li>The data type of other and that of self must satisfy the data type derivation rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li></ul></td>
+      <td><ul><li>The data type of other and self must satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li></ul></td>
       <td>FLOAT, FLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL, DOUBLE, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -122,8 +122,8 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>out in the formula.</td>
-      <td><ul><li>The shape is the same as that of self.</li><li>The computation result is written to out after data type conversion, where the conversion source is the computed data type deduced from self and other (results deduced as integer, Boolean, or DOUBLE types are computed as FLOAT). Whether data types other than those listed are available depends on the Cast support for that conversion path; an error is returned if the type is not supported. For the supported scope, see <a href="../../cast/docs/aclnnCast_en.md" target="_blank">aclnnCast</a>.</li></ul></td>
+      <td>Output out in the formula.</td>
+      <td><ul><li>The shape is the same as self.</li><li>The computation result is written to out after data type conversion. The conversion source is the computation data type deduced from self and other (when deduced as integer, boolean, or DOUBLE, FLOAT is used for computation). Whether other data types beyond the listed types are available depends on the Cast support of this conversion path. If not supported, the API reports an error. For the specific supported range, see <a href="../../cast/docs/aclnnCast_en.md" target="_blank">aclnnCast</a>.</li></ul></td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -132,7 +132,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -142,7 +142,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -153,7 +153,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
   </table>
 
   <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: The data type BFLOAT16 is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -182,13 +182,13 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data types of self and other are out of the supported range.</td>
+      <td>The data type of self and other is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data type derived from self and other cannot be converted to the type of the specified output out.</td>
+      <td>The data type deduced from self and other cannot be converted to the specified output out type.</td>
     </tr>
     <tr>
-      <td>The shapes of self and out are different.</td>
+      <td>The shape of self and out is different.</td>
     </tr>
     <tr>
       <td>The dimension of self exceeds 8.</td>
@@ -215,22 +215,22 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address applied on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the device, obtained by the first-phase API aclnnXLogYScalarOtherGetWorkspaceSize.</td>
+      <td>Workspace size applied on the Device side, obtained by the first-phase API aclnnXLogYScalarOtherGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream specified for the execution task.</td>
     </tr>
   </tbody>
   </table>
@@ -261,7 +261,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Shape</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -269,7 +269,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
       <td>Input self/out in the formula.</td>
-      <td><ul><li>The data type is a data type to which selfRef and other can be converted after deduction, and must satisfy the data type derivation rule with the data type of other (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li></ul></td>
+      <td><ul><li>The data type is the data type that can be converted after deduction of selfRef and other, and the data type and other must satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -279,7 +279,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>Input other in the formula.</td>
-      <td><ul><li>The data type must satisfy the data type derivation rule with the data type of selfRef (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li></ul></td>
+      <td><ul><li>The data type of other and selfRef must satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>).</li></ul></td>
       <td>FLOAT, FLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL, DOUBLE, BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -288,7 +288,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -298,7 +298,7 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -309,14 +309,14 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
   </table>
 
   <!-- npu="910" id8 -->
-  - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>: The data type BFLOAT16 is not supported.
   <!-- end id8 -->
 
 - **Return value**
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
-  The first-phase API validates input parameters and reports an error in the following use cases:
+  The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
   <table style="table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 294px">
@@ -333,15 +333,15 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input selfRef or other is a null pointer.</td>
+      <td>The passed-in selfRef or other is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data types of selfRef and other are not within the supported range.</td>
+      <td>The data type of selfRef and other is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data type derived from selfRef and other cannot be converted to the type of the specified output selfRef.</td>
+      <td>The data type deduced from selfRef and other cannot be converted to the specified output selfRef type.</td>
     </tr>
     <tr>
       <td>The dimension of selfRef exceeds 8.</td>
@@ -368,22 +368,22 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address allocated on the Device.</td>
+        <td>Workspace memory address applied on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>The size of the workspace allocated on the Device, obtained by the first-phase API aclnnInplaceXLogYScalarOtherGetWorkspaceSize.</td>
+        <td>Workspace size applied on the Device side, obtained by the first-phase API aclnnInplaceXLogYScalarOtherGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>The op executor, which contains the operator computation flow.</td>
+        <td>Op executor, which includes the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream on which the task is executed.</td>
+        <td>Stream specified for the execution task.</td>
       </tr>
     </tbody>
     </table>
@@ -397,11 +397,11 @@ aclnnStatus aclnnInplaceXLogYScalarOther(
 - Deterministic computation:
   - aclnnXLogYScalarOther & aclnnInplaceXLogYScalarOther default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -428,7 +428,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -442,34 +442,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of a contiguous tensor.
+  // Calculate the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -480,54 +480,54 @@ int main() {
   std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   float otherValue = 2.0f;
   std::vector<float> outHostData(8, 0);
-  // Create the self aclTensor.
+  // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the other aclScalar.
+  // Create other aclScalar.
   other = aclCreateScalar(&otherValue, aclDataType::ACL_FLOAT);
   CHECK_RET(other != nullptr, LOG_PRINT("aclCreateScalar failed.\n"); return ACL_ERROR_FAILURE);
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
-  // Example of calling the aclnnXLogYScalarOther API
+  // 3. Call the CANN operator library API. Modify to the specific API name.
+  // aclnnXLogYScalarOther API call example.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnXLogYScalarOther.
+  // Call the aclnnXLogYScalarOther first-phase API.
   ret = aclnnXLogYScalarOtherGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnXLogYScalarOtherGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory according to the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnXLogYScalarOther.
+  // Call the aclnnXLogYScalarOther second-phase API.
   ret = aclnnXLogYScalarOther(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnXLogYScalarOther failed. ERROR: %d\n", ret); return ret);
 
-  // Example of calling the aclnnInplaceXLogYScalarOther API
+  // aclnnInplaceXLogYScalarOther API call example.
   uint64_t inplaceWorkspaceSize = 0;
   aclOpExecutor* inplaceExecutor;
-  // Call the first-phase API of aclnnInplaceXLogYScalarOther.
+  // Call the aclnnInplaceXLogYScalarOther first-phase API.
   ret = aclnnInplaceXLogYScalarOtherGetWorkspaceSize(self, other, &inplaceWorkspaceSize, &inplaceExecutor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceXLogYScalarOtherGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Apply for device memory according to the workspaceSize calculated by the first-phase API.
   void* inplaceWorkspaceAddr = nullptr;
   if (inplaceWorkspaceSize > 0) {
     ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnInplaceXLogYScalarOther.
+  // Call the aclnnInplaceXLogYScalarOther second-phase API.
   ret = aclnnInplaceXLogYScalarOther(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceXLogYScalarOther failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate code) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Wait synchronously for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value. Copy the result on device-side memory to the host side. Modify according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
@@ -544,12 +544,12 @@ int main() {
     LOG_PRINT("aclnnInplaceXLogYScalarOther result[%ld] is: %f\n", i, inplaceResultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(other);
   aclDestroyTensor(out);
 
-  // 7.Release device resources, which needs to be modified according to the specific API definition.
+  // 7. Release device resources. Modify according to the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

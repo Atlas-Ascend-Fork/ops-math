@@ -1,6 +1,6 @@
 # aclnnExpSegsum
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:47:28.417Z pushedAt=2026-11-25T07:56:49.865Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:53:57.615Z pushedAt=2026-12-17T06:38:04.261Z nl=2 -->
 
 ## Applicable Products
 
@@ -39,14 +39,17 @@
       \\0, \quad A_i==True
       \end{cases}
       $$
-
+<!-- markdownlint-disable MD029 -->
   5. Perform cumsum accumulation along the second-to-last dimension of self. For an element from the dimensional perspective (with other dimension indices unchanged and the current dimension index increasing sequentially), $selfTemp_{i}$ is the element at the corresponding position in the output tensor.
 
       $$
       selfTemp_{i} = self_{1} + self_{2} + self_{3} + ...... + self_{i}
       $$
-
+<!-- markdownlint-disable MD029 -->
+<!-- markdownlint-disable MD029 -->
   6. Generate a triangular matrix B of shape (N4, N4) with bool type, where the upper triangle is True, the lower triangle is False, and the diagonal is False.
+<!-- markdownlint-disable MD029 -->
+<!-- markdownlint-disable MD029 -->
   7. Fill the elements in selfTemp that correspond to positions where the value in matrix B is True with -inf.
 
      $$
@@ -55,13 +58,14 @@
      \\-inf, \quad B_i==True
      \end{cases}
      $$
-
+<!-- markdownlint-disable MD029 -->
+<!-- markdownlint-disable MD029 -->
   8. Calculate the exponential of each element in selfTemp.
 
      $$
      out_i=e^{selfTemp_i}
      $$
-
+<!-- markdownlint-disable MD029 -->
 ## Prototype
 
 Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). The "aclnnExpSegsumGetWorkspaceSize" API must be called first to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then the "aclnnExpSegsum" API is called to execute the computation.
@@ -111,8 +115,8 @@ aclnnStatus aclnnExpSegsum(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input for segmentation and computation, corresponding to `self` in the formula.</td>
-      <td><ul><li>Supports empty tensors.</li><li>When the last axis is too large, the output occupies too much space. For example, when the input last axis is N, the output memory usage is N times the input memory usage.</li></ul></td>
+      <td>Input for segmentation and compute, corresponding to `self` in the formula.</td>
+      <td><ul><li>Supports empty tensor.</li><li>When the last axis is too large, the output occupies too much space. For example, when the input last axis is N, the output memory is N times the input memory.</li></ul></td>
       <td>FLOAT16, FLOAT32, BFLOAT16</td>
       <td>ND</td>
       <td>3-4</td>
@@ -121,8 +125,8 @@ aclnnStatus aclnnExpSegsum(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output after segmentation and computation, corresponding to `out` in the formula.</td>
-      <td><ul><li>Supports empty tensors.</li><li>The data type is consistent with the data type of the input `self`.</li><li>The output dimension must be 1 greater than the input dimension.<ul><li>When the input `self` is 3D, the first 3 dimensions of the output are consistent with `self`, and the last dimension is consistent with the 3rd dimension.</li><li>When the input `self` is 4D, the first 4 dimensions of the output are consistent with `self`, and the last dimension is consistent with the 4th dimension.</li></ul></li></ul></td>
+      <td>Output after segmentation and compute, corresponding to `out` in the formula.</td>
+      <td><ul><li>Supports empty tensor.</li><li>The data type is consistent with the data type of the input `self`.</li><li>The output dimension must be 1 greater than the input dimension.<ul><li>When the input `self` is 3D, the first 3 dimensions of the output are consistent with `self`, and the last dimension is consistent with the 3rd dimension.</li><li>When the input `self` is 4D, the first 4 dimensions of the output are consistent with `self`, and the last dimension is consistent with the 4th dimension.</li></ul></li></ul></td>
       <td>FLOAT16, FLOAT32, BFLOAT16</td>
       <td>ND</td>
       <td>4-5</td>
@@ -131,7 +135,7 @@ aclnnStatus aclnnExpSegsum(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -141,7 +145,7 @@ aclnnStatus aclnnExpSegsum(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator compute flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -164,7 +168,7 @@ aclnnStatus aclnnExpSegsum(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr>
@@ -207,17 +211,17 @@ aclnnStatus aclnnExpSegsum(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnExpSegsumGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnExpSegsumGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator compute flow.</td>
     </tr>
     <tr>
       <td>stream</td>
@@ -242,6 +246,8 @@ The sample code is as follows, for reference only. For the specific compilation 
 
 ```Cpp
 #include <iostream>
+#include <memory>
+#include <type_traits>
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_segsum.h"
@@ -267,32 +273,40 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
     return shape_size;
 }
 
-int Init(int32_t deviceId, aclrtStream* stream)
+using StreamPtr = std::unique_ptr<std::remove_pointer<aclrtStream>::type, decltype(&aclrtDestroyStream)>;
+using DeviceMemPtr = std::unique_ptr<void, decltype(&aclrtFree)>;
+using TensorPtr = std::unique_ptr<aclTensor, decltype(&aclDestroyTensor)>;
+
+int Init(int32_t deviceId, StreamPtr& stream, bool& initialized, bool& deviceSet)
 {
-    // Boilerplate: initialize resources. On failure of any step, roll back the successful steps.
+    // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    initialized = true;
     ret = aclrtSetDevice(deviceId);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); aclFinalize(); return ret);
-    ret = aclrtCreateStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); aclrtResetDevice(deviceId);
-              aclFinalize(); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
+    deviceSet = true;
+    aclrtStream rawStream = nullptr;
+    ret = aclrtCreateStream(&rawStream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    stream.reset(rawStream);
     return 0;
 }
 
 template <typename T>
-int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
-                    aclDataType dataType, aclTensor** tensor)
+int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
+                    DeviceMemPtr& deviceAddr, TensorPtr& tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device-side memory.
-    auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    // Call aclrtMalloc to apply for device-side memory.
+    void* rawDeviceAddr = nullptr;
+    auto ret = aclrtMalloc(&rawDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
+    deviceAddr.reset(rawDeviceAddr);
 
-    // Call aclrtMemcpy to copy host-side data to device-side memory. On failure, release the allocated device memory.
-    ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); aclrtFree(*deviceAddr);
-              *deviceAddr = nullptr; return ret);
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
+    ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
     // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
@@ -300,91 +314,80 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call aclCreateTensor to create aclTensor.
-    *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
-                              shape.data(), shape.size(), *deviceAddr);
+    // Call the aclCreateTensor API to create aclTensor.
+    aclTensor* rawTensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
+                                           aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), deviceAddr.get());
+    CHECK_RET(rawTensor != nullptr, LOG_PRINT("aclCreateTensor failed.\n"); return ACL_ERROR_FAILURE);
+    tensor.reset(rawTensor);
     return 0;
 }
 
 int main()
 {
     // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-    // Fill in deviceId based on the actual device.
+    // Fill in deviceId according to the actual device.
     int32_t deviceId = 0;
-    aclrtStream stream;
-    auto ret = Init(deviceId, &stream);
-    // Handle check based on your own needs.
-    CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+    bool initialized = false;
+    bool deviceSet = false;
+    std::shared_ptr<void> aclGuard(nullptr, [&](void*) {
+        if (deviceSet) {
+            aclrtResetDevice(deviceId);
+        }
+        if (initialized) {
+            aclFinalize();
+        }
+    });
+    StreamPtr stream(nullptr, &aclrtDestroyStream);
+    auto ret = Init(deviceId, stream, initialized, deviceSet);
+    // check: handle it according to your needs.
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output. Custom construction is needed based on the API.
+    // 2. Construct the input and output. Customize the construction according to the API.
     std::vector<int64_t> selfShape = {1, 1, 1, 4};
     std::vector<int64_t> outShape = {1, 1, 1, 4, 4};
-    void* selfDeviceAddr = nullptr;
-    void* outDeviceAddr = nullptr;
-    aclTensor* self = nullptr;
-    aclTensor* out = nullptr;
-    uint64_t workspaceSize = 0;
-    void* workspaceAddr = nullptr;
-    aclOpExecutor* executor = nullptr;
+    DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
+    DeviceMemPtr outDeviceAddr(nullptr, &aclrtFree);
+    TensorPtr self(nullptr, &aclDestroyTensor);
+    TensorPtr out(nullptr, &aclDestroyTensor);
     std::vector<float> selfHostData = {0, 1, 2, 3};
     std::vector<float> outHostData(16, 0);
 
     // Create the self aclTensor.
-    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor(self) failed. ERROR: %d\n", ret); goto cleanup);
+    ret = CreateAclTensor(selfHostData, selfShape, aclDataType::ACL_FLOAT, selfDeviceAddr, self);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor(self) failed. ERROR: %d\n", ret); return ret);
     // Create the out aclTensor.
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor(out) failed. ERROR: %d\n", ret); goto cleanup);
+    ret = CreateAclTensor(outHostData, outShape, aclDataType::ACL_FLOAT, outDeviceAddr, out);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 3. Call the CANN operator library API. Modify it to the specific API.
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor = nullptr;
     // Call the first-phase API of aclnnExpSegsum.
-    ret = aclnnExpSegsumGetWorkspaceSize(self, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnExpSegsumGetWorkspaceSize failed. ERROR: %d\n", ret); goto cleanup);
-    // Allocate device memory based on the workspaceSize computed by the first-phase API.
-    if (workspaceSize > 0) {
-        ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); goto cleanup);
+    ret = aclnnExpSegsumGetWorkspaceSize(self.get(), out.get(), &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnExpSegsumGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    // Apply for device memory according to the workspaceSize computed by the first-phase API.
+    DeviceMemPtr workspaceAddr(nullptr, &aclrtFree);
+    if (workspaceSize > static_cast<uint64_t>(0)) {
+        void* rawWorkspaceAddr = nullptr;
+        ret = aclrtMalloc(&rawWorkspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+        workspaceAddr.reset(rawWorkspaceAddr);
     }
     // Call the second-phase API of aclnnExpSegsum.
-    ret = aclnnExpSegsum(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnExpSegsum failed. ERROR: %d\n", ret); goto cleanup);
-    // 4. (Boilerplate) Synchronously wait for the task execution to complete.
-    ret = aclrtSynchronizeStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); goto cleanup);
-    // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
-    {
-        auto size = GetShapeSize(outShape);
-        std::vector<float> resultData(size, 0);
-        ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
-                          size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret);
-                  goto cleanup);
-        for (int64_t i = 0; i < size; i++) {
-            LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
-        }
+    ret = aclnnExpSegsum(workspaceAddr.get(), workspaceSize, executor, stream.get());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnExpSegsum failed. ERROR: %d\n", ret); return ret);
+    // 4. (Boilerplate) Synchronously wait for the task to complete.
+    ret = aclrtSynchronizeStream(stream.get());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+    // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it according to the API definition of the specific API.
+    auto size = GetShapeSize(outShape);
+    std::vector<float> resultData(size, 0);
+    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr.get(),
+                      size * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
+    for (int64_t i = 0; i < size; i++) {
+        LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-cleanup:
-    // 6. Release aclTensor. Modify it based on the specific API definition.
-    if (self != nullptr) {
-        aclDestroyTensor(self);
-    }
-    if (out != nullptr) {
-        aclDestroyTensor(out);
-    }
-
-    // 7. Release device resources. Modify it based on the specific API definition.
-    if (selfDeviceAddr != nullptr) {
-        aclrtFree(selfDeviceAddr);
-    }
-    if (outDeviceAddr != nullptr) {
-        aclrtFree(outDeviceAddr);
-    }
-    if (workspaceAddr != nullptr) {
-        aclrtFree(workspaceAddr);
-    }
-    aclrtDestroyStream(stream);
-    aclrtResetDevice(deviceId);
-    aclFinalize();
-    return ret;
+    return 0;
 }
 ```

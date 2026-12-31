@@ -1,7 +1,7 @@
 # aclnnWeightQuantPreprocess
 
 <!-- codespell:ignore outWeight -->
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:42:50.449Z pushedAt=2026-11-25T07:56:49.798Z nl=1 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:18:57.231Z pushedAt=2026-12-17T06:38:03.174Z nl=1 -->
 
 ## Applicable Products
 
@@ -9,24 +9,24 @@
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: Not supported
+- <term>Atlas A3 products</term>: Not support
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: Not supported
+- <term>Atlas A2 products</term>: Not support
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
 - <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: Not supported
+- <term>Atlas inference products</term>: Not support
 <!-- end id5 -->
 <!-- npu="910" id6 -->
-- <term>Atlas training products</term>: Not supported
+- <term>Atlas training products</term>: Not support
 <!-- end id6 -->
 
 ## Function
 
-Completes parameter preprocessing for pseudo-quantization Matmul (including QuantBatchMatmulV5, GroupedMatmul-pseudo-quantization, and WeightQuantBatchMatmulV2). The supported data flows are as follows:
+Completes parameter preprocessing for pseudo-quantization Matmul (including QuantBatchMatmulV4, GroupedMatmul-pseudo-quantization, and WeightQuantBatchMatmulV2). The supported data flows are as follows:
 
 - MM_MX_A8W4 data flow: the MX quantization scenario of the QuantBatchMatmulV4 operator (x is FLOAT8_E4M3FN, weight is FLOAT4_E2M1 packed 4-bit). weight is converted from ND to FRACTAL_NZ format, and weightScale is converted from ND to FRACTAL_NZ_C0_2 format (ScaleNZ).
 - GMM_MX_A8W4 data flow: the MX quantization scenario of the GroupedMatmul operator (x is FLOAT8_E4M3FN, weight is FLOAT4_E2M1 packed 4-bit). weight is converted from ND to FRACTAL_NZ format.
@@ -102,41 +102,41 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>weight(aclTensor *)</td>
       <td>Input</td>
       <td>Weight matrix of Matmul.</td>
-      <td>Does not support empty tensor.</td>
+      <td>Empty tensor not supported.</td>
       <td>float4_e2m1/int4/int8/float8_e4m3fn/hifloat8</td>
       <td>ND</td>
       <td>2-3</td>
-      <td>Supported only in transpose scenarios.</td>
+      <td>Supported only in transpose scenario.</td>
     </tr>
     <tr>
       <td>weightScale(aclTensor *)</td>
       <td>Input</td>
-      <td>Dequantization scale parameter of the weight.</td>
-      <td>Does not support empty tensor.</td>
+      <td>Dequantization scale parameter of weights.</td>
+      <td>Empty tensor not supported.</td>
       <td>float8_e8m0/float16/bfloat16</td>
       <td>ND/NCL/NCHW</td>
       <td>1-4</td>
-      <td>Supported only in transpose scenarios.</td>
+      <td>Supported only in transpose scenario.</td>
     </tr>
     <tr>
       <td>weightOffsetOptional(aclTensor *)</td>
-      <td>Optional input</td>
-      <td>Dequantization offset parameter of the weight.</td>
-      <td>The MM_A16S4/MM_A16INT8 data flows support pass-through (the requirement is consistent with weightScale in viewShape and data type). The MM_A8F4_TCG data flow supports pass-through (the offset semantic constraints are imposed by the downstream QuantBatchMatmulV4; the downstream T-CG scenario currently does not support a non-empty offset, so nullptr is recommended). The remaining data flows do not support it and it must be nullptr.</td>
+      <td>Optional Input</td>
+      <td>Dequantization offset parameter of weights.</td>
+      <td>MM_A16S4/MM_A16INT8 data flows support pass-through (same viewShape and same data type as weightScale required). MM_A8F4_TCG data flow supports pass-through (offset semantic constraints determined by downstream QuantBatchMatmulV4 verification; the downstream T-CG scenario currently does not support non-empty offset, nullptr recommended). Remaining data flows do not support it and must be nullptr.</td>
       <td>float16/bfloat16</td>
       <td>ND</td>
       <td>1-2</td>
-      <td>Supported only in transpose scenarios.</td>
+      <td>Supported only in transpose scenario.</td>
     </tr>
     <tr>
       <td>biasOptional(aclTensor *)</td>
-      <td>Optional input</td>
+      <td>Optional Input</td>
       <td>Bias matrix of Matmul.</td>
-      <td>Does not support empty tensor and must be contiguous.</td>
+      <td>Empty tensor not supported, must be contiguous.</td>
       <td>float16/bfloat16</td>
       <td>ND</td>
       <td>1-2</td>
-      <td>Not support</td>
+      <td>Not supported.</td>
     </tr>
     <tr>
       <td>xDtype(aclDataType)</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
     <tr>
       <td>xScaleDtype(aclDataType)</td>
       <td>Input</td>
-      <td>Data type of the activation quantization scale parameter</td>
+      <td>Data type of the quantization scale parameter of the activation.</td>
       <td>-</td>
       <td>aclDataType</td>
       <td>-</td>
@@ -161,7 +161,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
     <tr>
       <td>kGroupSize(int64_t)</td>
       <td>Input</td>
-      <td>Size of the K-dimension group when the weight uses pergroup quantization</td>
+      <td>Size of the group in the K dimension when the weight uses pergroup quantization.</td>
       <td>-</td>
       <td>int64</td>
       <td>-</td>
@@ -171,42 +171,42 @@ aclnnStatus aclnnWeightQuantPreprocess(
     <tr>
       <td>outWeight(aclTensor *)</td>
       <td>Output</td>
-      <td>Preprocessed weight</td>
+      <td>Preprocessed weight.</td>
       <td>-</td>
       <td>int8/int4/fp8_e4m3/hifloat8/fp4_e2m1</td>
       <td>ND/NZ</td>
       <td>2-5</td>
-      <td>Supported only in transpose scenarios</td>
+      <td>Supported only in transpose scenario.</td>
     </tr>
     <tr>
       <td>outWeightScale(aclTensor *)</td>
       <td>Output</td>
-      <td>Preprocessed weightScale</td>
+      <td>Preprocessed weightScale.</td>
       <td>-</td>
       <td>float16/bfloat16/fp8_e8m0</td>
       <td>ND/NCL/NCHW, FRACTAL_NZ_C0_2</td>
       <td>1-4</td>
-      <td>Supported only in transpose scenarios</td>
+      <td>Supported only in transpose scenario.</td>
     </tr>
     <tr>
       <td>outWeightOffsetOptional(aclTensor *)</td>
       <td>Output</td>
-      <td>Preprocessed weightOffset</td>
-      <td>When weightOffsetOptional is non-empty, it must not be nullptr and must have the same viewShape, storageShape, and data type as weightOffsetOptional. In other scenarios, it must be nullptr.</td>
+      <td>Preprocessed weightOffset.</td>
+      <td>When weightOffsetOptional is non-empty, it must not be nullptr and must have the same view shape, storage shape, and data type as weightOffsetOptional. In remaining scenarios, it must be nullptr.</td>
       <td>float16/bfloat16</td>
       <td>ND</td>
       <td>1-2</td>
-      <td>Supported only in transpose scenarios</td>
+      <td>Supported only in transpose scenario.</td>
     </tr>
     <tr>
       <td>outBiasOptional(aclTensor *)</td>
       <td>Output</td>
-      <td>Preprocessed bias</td>
+      <td>Preprocessed bias.</td>
       <td>Must be contiguous.</td>
       <td>float16/bfloat16</td>
       <td>ND</td>
       <td>1-2</td>
-      <td>Not supported.</td>
+      <td>Not supported</td>
     </tr>
     <tr>
       <td>workspaceSize(uint64_t *)</td>
@@ -243,8 +243,8 @@ aclnnStatus aclnnWeightQuantPreprocess(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Value</th>
-      <th>Error Code</th>
+      <th>Return value</th>
+      <th>Error code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
@@ -256,7 +256,7 @@ aclnnStatus aclnnWeightQuantPreprocess(
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The input data type combination is not supported and does not match any supported data flow (MM_MX_A8W4/GMM_MX_A8W4/MM_A16S4/MM_A16F4/MM_A16MXF4/MM_A16INT8/MM_A16FP8HIF8/MM_A8F4_TCG).</td>
+      <td>The input data type combination is not supported and cannot match any currently supported data flow (MM_MX_A8W4/GMM_MX_A8W4/MM_A16S4/MM_A16F4/MM_A16MXF4/MM_A16INT8/MM_A16FP8HIF8/MM_A8F4_TCG).</td>
     </tr>
     <tr>
       <td>weight, weightScale, outWeight, or outWeightScale is an empty tensor; or biasOptional/outBiasOptional is an empty tensor when provided.</td>
@@ -265,13 +265,13 @@ aclnnStatus aclnnWeightQuantPreprocess(
       <td>The data type and data format of weight, weightScale, biasOptional, outWeight, outWeightScale, or outBiasOptional are not in the supported range.</td>
     </tr>
     <tr>
-      <td>The shape or storage shape of weight, weightScale, biasOptional, outWeight, outWeightScale, or outBiasOptional does not satisfy the verification condition.</td>
+      <td>The shape or storage shape of weight, weightScale, biasOptional, outWeight, outWeightScale, or outBiasOptional does not satisfy the verification conditions.</td>
     </tr>
     <tr>
       <td>The stride of weight or weightScale does not satisfy the transpose requirement, or biasOptional/outBiasOptional is not contiguous when provided.</td>
     </tr>
     <tr>
-      <td>weightOffsetOptional or outWeightOffsetOptional is non-empty (for the MM_MX_A8W4/GMM_MX_A8W4/MM_A16F4/MM_A16MXF4 data flows; for the MM_A16FP8HIF8 data flow, offset is not passed through, and weightOffsetOptional and outWeightOffsetOptional must be both empty or both non-empty, otherwise an error is reported), or kGroupSize is not equal to 32 (for the MM_MX_A8W4/GMM_MX_A8W4/MM_A16MXF4 data flows). For the MM_A16S4/MM_A16F4/MM_A16INT8/MM_A16FP8HIF8 data flows, the matching constraint of kGroupSize and weightScale quantization granularity is not intercepted by this operator and is validated by the downstream WeightQuantBatchMatmulV2. For the MM_A8F4_TCG data flow, the kGroupSize value (must be 32) and the matching constraint with weightScale quantization granularity are validated by the downstream QuantBatchMatmulV4, and this operator does not intercept them.</td>
+      <td>weightOffsetOptional or outWeightOffsetOptional is non-empty (for the MM_MX_A8W4/GMM_MX_A8W4/MM_A16F4/MM_A16MXF4 data flows; for the MM_A16FP8HIF8 data flow, offset is not passed through, and weightOffsetOptional and outWeightOffsetOptional must be both empty or both non-empty, otherwise an error is reported), or kGroupSize is not equal to 32 (for the MM_MX_A8W4/GMM_MX_A8W4/MM_A16MXF4 data flows). For the MM_A16S4/MM_A16F4/MM_A16INT8/MM_A16FP8HIF8 data flows, the matching constraint between kGroupSize and the quantization granularity of weightScale is not intercepted by this operator and is verified by the downstream WeightQuantBatchMatmulV2. For the MM_A8F4_TCG data flow, the value of kGroupSize (must be 32) and the matching constraint with the quantization granularity of weightScale are verified by the downstream QuantBatchMatmulV4, and this operator does not intercept them.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_RUNTIME_ERROR</td>
@@ -281,12 +281,12 @@ aclnnStatus aclnnWeightQuantPreprocess(
     <tr>
       <td>ACLNN_ERR_INNER_CREATE_EXECUTOR</td>
       <td>561101</td>
-      <td>Internal error. Failed to create the executor.</td>
+      <td>Internal error. Executor creation failed.</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_INNER_NULLPTR</td>
       <td>561103</td>
-      <td>workspaceSize or executor is a null pointer, or the API internal graph construction interface returns a null pointer.</td>
+      <td>workspaceSize or executor is a null pointer, or the internal API graph construction interface returns a null pointer.</td>
     </tr>
   </tbody>
   </table>
@@ -295,12 +295,12 @@ aclnnStatus aclnnWeightQuantPreprocess(
 
 - **Parameters**
 
-  | Parameter     | Input/Output | Description                                                  |
+  | Parameter     | Input/Output | Description                                                         |
   | ------------- | ------------ | ------------------------------------------------------------ |
-  | workspace     | Input        | Device-side allocated workspace memory address.     |
+  | workspace     | Input        | Device-side allocated workspace memory address.                          |
   | workspaceSize | Input        | Size of the workspace allocated on the Device, obtained by calling the first-phase API aclnnWeightQuantPreprocessGetWorkspaceSize. |
-  | executor      | Input        | Op executor that contains the operator computation flow. |
-  | stream        | Input        | The execution stream where the dump occurs.                   |
+  | executor      | Input        | Op executor that contains the operator computation flow.                               |
+  | stream        | Input        | The execution stream where the dump occurs.                                       |
 
 - **Return Value**
 
@@ -916,8 +916,8 @@ int main()
     CHECK_RET(weightScale != nullptr, std::cout << "Create weightScale tensor failed" << std::endl;
               return ACL_ERROR_FAILURE);
 
-    // Construct outWeight (FRACTAL_NZ_C0_32) by yourself.
-    // viewShape is the same as the weight viewShape. storageShape is calculated according to the formula.
+    // User-defined construction of outWeight (FRACTAL_NZ_C0_32)
+    // viewShape is the same as weight viewShape; storageShape is calculated by formula
     std::vector<int64_t> outWeightViewShape = {k, n};
     std::vector<int64_t> outWeightStorageShape = {CEIL_DIV(k, C0), CEIL_DIV(n, 16), 16, C0};
     int64_t outWeightStorageSize = GetShapeSize(outWeightStorageShape);
@@ -934,8 +934,8 @@ int main()
     CHECK_RET(outWeight != nullptr, std::cout << "Create outWeight tensor failed" << std::endl;
               return ACL_ERROR_FAILURE);
 
-    // Construct outWeightScale (FRACTAL_NZ_C0_2, ScaleNZ) by yourself.
-    // viewShape is the same as the weightScale viewShape and is contiguous. storageShape is calculated according to the formula.
+    // User-defined construction of outWeightScale (FRACTAL_NZ_C0_2, ScaleNZ)
+    // viewShape is the same as weightScale viewShape and is contiguous; storageShape is calculated by formula
     std::vector<int64_t> outScaleStorageShape = {CEIL_DIV(n, 16), k / 64, 16, 2};
     int64_t outScaleBytes = GetShapeSize(outScaleStorageShape); // FP8: 1 byte per element
 
@@ -954,7 +954,7 @@ int main()
     aclDataType xScaleDtype = ACL_FLOAT8_E8M0;
     int64_t kGroupSize = 32;
 
-    // 1. Obtain the workspace and executor.
+    // 1. Obtain the workspace and executor
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
     ret = aclnnWeightQuantPreprocessGetWorkspaceSize(
@@ -970,14 +970,14 @@ int main()
         workspaceAddrPtr.reset(workspaceAddr);
     }
 
-    // 2. Perform computation.
+    // 2. Perform computation
     ret = aclnnWeightQuantPreprocess(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, std::cout << "Preprocess failed" << std::endl; return ret);
 
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, std::cout << "Synchronize failed" << std::endl; return ret);
 
-    // 3. Release resources.
+    // 3. Release resources
     workspaceAddrPtr.reset();
     outWeightScalePtr.reset();
     outWeightPtr.reset();
@@ -1065,10 +1065,10 @@ private:
     bool deviceSet_ = false;
 };
 
-// Device-side Tensor holder: tensor and device memory are automatically released in reverse order of creation during destruction.
+// Device-side Tensor holder: tensor and device memory are automatically released in reverse order of creation during destruction
 class DeviceTensor {
 public:
-    // bytesPerElem=0.5 indicates packed 4-bit (INT4/FP4, two values per byte). Memory is allocated by numel/2 bytes.
+    // bytesPerElem=0.5 indicates 4-bit compact packing (INT4/FP4, 2 values per byte); memory is applied for by numel/2 bytes
     DeviceTensor(const std::vector<int64_t>& viewShape, const std::vector<int64_t>& storageShape,
                  const std::vector<int64_t>& strides, aclDataType dtype, aclFormat format, double bytesPerElem)
     {
@@ -1111,10 +1111,10 @@ int RunPreprocess(aclTensor* weight, aclTensor* weightScale, aclTensor* weightOf
                   int64_t kGroupSize, aclTensor* outWeight, aclTensor* outWeightScale, aclTensor* outWeightOffset,
                   aclrtStream stream)
 {
-    // The A16W4 data flow has no xScale semantics. Fixedly pass ACL_DT_UNDEFINED for xScaleDtype.
+    // A16W4 data flow without xScale semantics; xScaleDtype is fixed to ACL_DT_UNDEFINED
     aclDataType xScaleDtype = ACL_DT_UNDEFINED;
 
-    // 1. Obtain the workspace and the executor.
+    // 1. Obtain the workspace and executor
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
     auto ret = aclnnWeightQuantPreprocessGetWorkspaceSize(weight, weightScale, weightOffset, nullptr, // biasOptional
@@ -1131,7 +1131,7 @@ int RunPreprocess(aclTensor* weight, aclTensor* weightScale, aclTensor* weightOf
         workspaceAddrPtr.reset(workspaceAddr);
     }
 
-    // 2. Perform computation.
+    // 2. Perform computation
     ret = aclnnWeightQuantPreprocess(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, std::cout << "Preprocess failed, ret=" << ret << std::endl; return ret);
 
@@ -1140,31 +1140,31 @@ int RunPreprocess(aclTensor* weight, aclTensor* weightScale, aclTensor* weightOf
     return ACL_SUCCESS;
 }
 
-// Scenario 1: MM_A16S4_PERCHANNEL (INT4 perchannel, non-transposed weight -> FRACTAL_NZ_C0_16 output, offset direct copy pass-through)
+// Scenario 1: MM_A16S4_PERCHANNEL (INT4 perchannel, non-transpose weight -> FRACTAL_NZ_C0_16 output, offset direct copy pass-through)
 int TestA16S4PerChannelNz(aclrtStream stream)
 {
     int64_t k = 256;
     int64_t n = 256;
 
-    // weight: INT4, non-transpose contiguous [K, N]. The compact 4-bit packing dimension (N) must be an even number.
+    // weight: INT4, non-transpose contiguous [K, N]; the compact 4-bit packing dimension (N) must be an even number
     DeviceTensor weight({k, n}, {k, n}, {n, 1}, ACL_INT4, ACL_FORMAT_ND, 0.5);
     CHECK_RET(weight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightScale: perchannel {N}, FP16. In the perchannel scenario, kGroupSize must be 0.
+    // weightScale: perchannel {N}, FP16; in the perchannel scenario, kGroupSize must be 0
     DeviceTensor weightScale({n}, {n}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightOffsetOptional: each A16S4 data flow supports pass-through. The requirement is consistent with weightScale in shape and dtype.
+    // weightOffsetOptional: A16S4 data flows support pass-through, requiring the same shape and same dtype as weightScale
     DeviceTensor weightOffset({n}, {n}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightOffset.IsValid(), return ACL_ERROR_FAILURE);
 
-    // outWeight: constructed by the user. viewShape is the same as weight. The storageShape of NZ_C0_16 is
-    // {ceildiv(N, 16), ceildiv(K, 16), 16, 16} (N block first, different from the K block first of A8W4 NZ_C0_32).
+    // outWeight: user-defined construction, viewShape is the same as weight; the storageShape of NZ_C0_16 is
+    // {ceildiv(N, 16), ceildiv(K, 16), 16, 16} (N block first, different from the K block first of A8W4 NZ_C0_32)
     std::vector<int64_t> outStorageShape = {CEIL_DIV(n, 16), CEIL_DIV(k, 16), 16, 16};
     DeviceTensor outWeight({k, n}, outStorageShape, {}, ACL_INT4, ACL_FORMAT_FRACTAL_NZ_C0_16, 0.5);
     CHECK_RET(outWeight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // outWeightScale/outWeightOffset: viewShape, storageShape, and dtype are all the same as the input (direct copy).
+    // outWeightScale/outWeightOffset: viewShape, storageShape, and dtype are all same as input (direct copy)
     DeviceTensor outWeightScale({n}, {n}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(outWeightScale.IsValid(), return ACL_ERROR_FAILURE);
     DeviceTensor outWeightOffset({n}, {n}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
@@ -1183,17 +1183,17 @@ int TestA16S4PerTensorNd(aclrtStream stream)
     int64_t k = 256;
     int64_t n = 256;
 
-    // weight: INT4, contiguous [K, N] (pertensor performs byte-by-byte direct copy for both transposed and non-transposed).
+    // weight: INT4, contiguous [K, N] (pertensor performs byte-by-byte direct copy for both transpose and non-transpose)
     DeviceTensor weight({k, n}, {k, n}, {n, 1}, ACL_INT4, ACL_FORMAT_ND, 0.5);
     CHECK_RET(weight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightScale: pertensor single element {1}, FP16. kGroupSize must be 0.
+    // weightScale: pertensor single element {1}, FP16; kGroupSize must be 0
     DeviceTensor weightScale({1}, {1}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
     DeviceTensor weightOffset({1}, {1}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightOffset.IsValid(), return ACL_ERROR_FAILURE);
 
-    // outWeight: ND direct copy, format is ND, storageShape is the same as viewShape.
+    // outWeight: ND direct copy, format is ND, storageShape is the same as viewShape
     DeviceTensor outWeight({k, n}, {k, n}, {}, ACL_INT4, ACL_FORMAT_ND, 0.5);
     CHECK_RET(outWeight.IsValid(), return ACL_ERROR_FAILURE);
 
@@ -1312,11 +1312,11 @@ private:
     bool deviceSet_ = false;
 };
 
-// Device-side Tensor holder: the tensor and device memory are automatically released in reverse order of creation during destruction.
+// Device-side Tensor holder: tensor and device memory are automatically released in reverse order of creation during destruction
 class DeviceTensor {
 public:
-    // bytesPerElem=0.5 indicates compact 4-bit packing (INT4/FP4, two values per byte). Memory is allocated by numel/2 bytes.
-    // When hostData is non-empty, the device memory is initialized with its actual content. Otherwise it is zero-padded.
+    // bytesPerElem=0.5 indicates 4-bit compact packing (INT4/FP4, 2 values per byte); memory is applied for by numel/2 bytes;
+    // when hostData is non-empty, device memory is initialized with its actual content; otherwise zero-padded
     DeviceTensor(const std::vector<int64_t>& viewShape, const std::vector<int64_t>& storageShape,
                  const std::vector<int64_t>& strides, aclDataType dtype, aclFormat format, double bytesPerElem,
                  const void* hostData = nullptr)
@@ -1356,7 +1356,7 @@ public:
     bool IsValid() const { return tensor_ != nullptr && deviceAddr_ != nullptr; }
     int64_t Bytes() const { return bytes_; }
 
-    // Copy the device memory back to the host buffer (for golden comparison).
+    // Copy device memory back to the host buffer (for golden comparison)
     int CopyToHost(void* dst, int64_t bytes) const
     {
         auto ret = aclrtMemcpy(dst, bytes, deviceAddr_, bytes, ACL_MEMCPY_DEVICE_TO_HOST);
@@ -1373,11 +1373,11 @@ private:
 int RunPreprocess(aclTensor* weight, aclTensor* weightScale, aclDataType xDtype, int64_t kGroupSize,
                   aclTensor* outWeight, aclTensor* outWeightScale, aclrtStream stream)
 {
-    // The A16W4 data flow has no xScale semantics. Fixedly pass ACL_DT_UNDEFINED for xScaleDtype.
-    // A16F4/A16MXF4 does not support offset. weightOffsetOptional/outWeightOffsetOptional must pass nullptr.
+    // A16W4 data flow without xScale semantics; xScaleDtype is fixed to ACL_DT_UNDEFINED;
+    // A16F4/A16MXF4 do not support offset; weightOffsetOptional/outWeightOffsetOptional must pass nullptr
     aclDataType xScaleDtype = ACL_DT_UNDEFINED;
 
-    // 1. Obtain the workspace and the executor.
+    // 1. Obtain the workspace and executor
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
     auto ret = aclnnWeightQuantPreprocessGetWorkspaceSize(weight, weightScale, nullptr, // weightOffsetOptional
@@ -1396,7 +1396,7 @@ int RunPreprocess(aclTensor* weight, aclTensor* weightScale, aclDataType xDtype,
         workspaceAddrPtr.reset(workspaceAddr);
     }
 
-    // 2. Perform computation.
+    // 2. Perform computation
     ret = aclnnWeightQuantPreprocess(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, std::cout << "Preprocess failed, ret=" << ret << std::endl; return ret);
 
@@ -1405,7 +1405,7 @@ int RunPreprocess(aclTensor* weight, aclTensor* weightScale, aclDataType xDtype,
     return ACL_SUCCESS;
 }
 
-// Byte-by-byte comparison with the input (scale/ND direct copy weight is physical passthrough, requiring bit-wise identity).
+// Byte-by-byte comparison with input (scale/ND direct copy weight is physical pass-through, requiring bit-wise consistency)
 bool VerifyBitWise(const char* tag, const DeviceTensor& out, const void* expected, int64_t bytes)
 {
     std::vector<uint8_t> actual(bytes);
@@ -1420,7 +1420,7 @@ bool VerifyBitWise(const char* tag, const DeviceTensor& out, const void* expecte
 }
 
 // NZ_C0_16 compact 4-bit physical layout validation: storage is {ceildiv(N,16), ceildiv(K,16), 16, 16} (N block first),
-// nibble linear index p = ((n1 * kBlocks + k1) * 16 + k0) * 16 + n0, the low nibble is even p.
+// nibble linear index p = ((n1 * kBlocks + k1) * 16 + k0) * 16 + n0, low nibble is even p
 bool VerifyNzC016(const char* tag, const DeviceTensor& out, const std::vector<uint8_t>& weightNibbles, int64_t k,
                   int64_t n)
 {
@@ -1443,7 +1443,7 @@ bool VerifyNzC016(const char* tag, const DeviceTensor& out, const std::vector<ui
     return VerifyBitWise(tag, out, expected.data(), k * n / 2);
 }
 
-// Common input: logical weight {K,N} nibbles, non-transposed physical packing (along N, low nibble = even n).
+// Common input: logic weight {K,N} nibbles, non-transposed physical packing (along N, low nibble = even n)
 void MakeWeight(int64_t k, int64_t n, std::vector<uint8_t>& weightNibbles, std::vector<uint8_t>& weightPacked)
 {
     weightNibbles.resize(k * n);
@@ -1458,21 +1458,21 @@ void MakeWeight(int64_t k, int64_t n, std::vector<uint8_t>& weightNibbles, std::
     }
 }
 
-// Scenario 1: MM_A16F4_PERGROUP (FP4 pergroup, non-transposed weight -> FRACTAL_NZ_C0_16 output, scale direct copy pass-through)
+// Scenario 1: MM_A16F4_PERGROUP (FP4 pergroup, non-transpose weight -> FRACTAL_NZ_C0_16 output, scale direct copy pass-through)
 int TestA16F4PerGroupNz(aclrtStream stream)
 {
     int64_t k = 256;
     int64_t n = 128;
-    int64_t kGroupSize = 64; // pergroup: must be greater than 0, and dimension 0 of weightScale equals ceildiv(K, kGroupSize).
+    int64_t kGroupSize = 64; // pergroup: must be greater than 0, and dimension 0 of weightScale is equal to ceildiv(K, kGroupSize)
     int64_t g = CEIL_DIV(k, kGroupSize);
 
-    // weight: FLOAT4_E2M1, non-transpose contiguous [K, N]. The compact 4-bit packing dimension (N) must be an even number.
+    // weight: FLOAT4_E2M1, non-transpose contiguous [K, N]; the compact 4-bit packing dimension (N) must be an even number
     std::vector<uint8_t> weightNibbles, weightPacked;
     MakeWeight(k, n, weightNibbles, weightPacked);
     DeviceTensor weight({k, n}, {k, n}, {n, 1}, ACL_FLOAT4_E2M1, ACL_FORMAT_ND, 0.5, weightPacked.data());
     CHECK_RET(weight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightScale: pergroup 2-D {ceildiv(K, kGroupSize), N} (number of groups greater than 1), FP16.
+    // weightScale: pergroup 2-D {ceildiv(K, kGroupSize), N} (number of groups greater than 1), FP16
     std::vector<uint16_t> scale(g * n);
     for (int64_t i = 0; i < g * n; i++) {
         scale[i] = FloatToFp16(0.5f + 0.5f * static_cast<float>(i % 4));
@@ -1480,13 +1480,13 @@ int TestA16F4PerGroupNz(aclrtStream stream)
     DeviceTensor weightScale({g, n}, {g, n}, {n, 1}, ACL_FLOAT16, ACL_FORMAT_ND, 2, scale.data());
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
 
-    // outWeight: constructed by the user. viewShape is the same as weight. The storageShape of NZ_C0_16 is
-    // {ceildiv(N, 16), ceildiv(K, 16), 16, 16} (N block first, different from the K block first of A8W4 NZ_C0_32).
+    // outWeight: user-defined construction, viewShape is the same as weight; the storageShape of NZ_C0_16 is
+    // {ceildiv(N, 16), ceildiv(K, 16), 16, 16} (N block first, different from the K block first of A8W4 NZ_C0_32)
     std::vector<int64_t> outStorageShape = {CEIL_DIV(n, 16), CEIL_DIV(k, 16), 16, 16};
     DeviceTensor outWeight({k, n}, outStorageShape, {}, ACL_FLOAT4_E2M1, ACL_FORMAT_FRACTAL_NZ_C0_16, 0.5);
     CHECK_RET(outWeight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // outWeightScale: viewShape, storageShape, and dtype are all the same as the input (direct copy).
+    // outWeightScale: viewShape, storageShape, and dtype are all same as input (direct copy)
     DeviceTensor outWeightScale({g, n}, {g, n}, {n, 1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(outWeightScale.IsValid(), return ACL_ERROR_FAILURE);
 
@@ -1494,7 +1494,7 @@ int TestA16F4PerGroupNz(aclrtStream stream)
                              outWeightScale.Get(), stream);
     CHECK_RET(ret == ACL_SUCCESS, std::cout << "TestA16F4PerGroupNz failed" << std::endl; return ret);
 
-    // Golden comparison: the NZ_C0_16 conversion result is byte-by-byte identical to the expected host-side layout. Scale is direct copy pass-through.
+    // Golden comparison: the NZ_C0_16 conversion result is byte-by-byte identical to the expected host-side layout; scale direct copy pass-through
     bool ok = VerifyNzC016("  outWeight(NZ_C0_16)", outWeight, weightNibbles, k, n);
     ok = VerifyBitWise("  outWeightScale", outWeightScale, scale.data(), g * n * 2) && ok;
     CHECK_RET(ok, std::cout << "TestA16F4PerGroupNz verify failed" << std::endl; return ACL_ERROR_FAILURE);
@@ -1502,12 +1502,12 @@ int TestA16F4PerGroupNz(aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-// Scenario 2: MM_A16MXF4 non-transpose (FP4 + E8M0 MX scale, non-transposed weight -> FRACTAL_NZ_C0_16 output)
+// Scenario 2: MM_A16MXF4 non-transpose (FP4 + E8M0 MX scale, non-transpose weight -> FRACTAL_NZ_C0_16 output)
 int TestA16MXF4NonTransNz(aclrtStream stream)
 {
     int64_t k = 256;
     int64_t n = 128;
-    int64_t kGroupSize = 32; // In the MX scenario, kGroupSize is fixed to 32.
+    int64_t kGroupSize = 32; // In the MX scenario, kGroupSize is fixed to 32
     int64_t g = CEIL_DIV(k, kGroupSize);
 
     std::vector<uint8_t> weightNibbles, weightPacked;
@@ -1515,7 +1515,7 @@ int TestA16MXF4NonTransNz(aclrtStream stream)
     DeviceTensor weight({k, n}, {k, n}, {n, 1}, ACL_FLOAT4_E2M1, ACL_FORMAT_ND, 0.5, weightPacked.data());
     CHECK_RET(weight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightScale: MX 2-D {ceildiv(K, 32), N}, FLOAT8_E8M0 (1 byte per element).
+    // weightScale: MX 2-D {ceildiv(K, 32), N}, FLOAT8_E8M0 (1 byte per element)
     std::vector<uint8_t> scale(g * n);
     for (int64_t i = 0; i < g * n; i++) {
         scale[i] = static_cast<uint8_t>(0x7E + (i % 4)); // 0.5 / 1 / 2 / 4
@@ -1541,7 +1541,7 @@ int TestA16MXF4NonTransNz(aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-// Scenario 3: MM_A16MXF4 transpose (strict transpose of the last two dimensions, stride [1, K] -> ND direct copy pass-through, out has the same view shape/strides as the input)
+// Scenario 3: MM_A16MXF4 transpose (strict transpose of the last two dimensions stride [1, K] -> ND direct copy pass-through, out same shape and same view shape/strides as input)
 int TestA16MXF4TransNd(aclrtStream stream)
 {
     int64_t k = 256;
@@ -1552,7 +1552,7 @@ int TestA16MXF4TransNd(aclrtStream stream)
     std::vector<uint8_t> weightNibbles, weightPackedNonTrans;
     MakeWeight(k, n, weightNibbles, weightPackedNonTrans);
 
-    // Transposed weight: view {K, N} strides {1, K}, physical {N, K/2} packed along K (low nibble = even k), K must be an even number.
+    // Transposed weight: view {K, N} strides {1, K}, physical {N, K/2} packed along K (low nibble = even k), K must be an even number
     std::vector<uint8_t> weightPacked(k * n / 2, 0);
     for (int64_t nn = 0; nn < n; nn++) {
         for (int64_t kk = 0; kk + 1 < k; kk += 2) {
@@ -1562,7 +1562,7 @@ int TestA16MXF4TransNd(aclrtStream stream)
     DeviceTensor weight({k, n}, {k, n}, {1, k}, ACL_FLOAT4_E2M1, ACL_FORMAT_ND, 0.5, weightPacked.data());
     CHECK_RET(weight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightScale transpose view: view {G, N} strides {1, G}, physical {N, G}.
+    // weightScale transpose view: view {G, N} strides {1, G}, physical {N, G}
     std::vector<uint8_t> scale(g * n);
     for (int64_t i = 0; i < g * n; i++) {
         scale[i] = static_cast<uint8_t>(0x7E + (i % 4));
@@ -1576,7 +1576,7 @@ int TestA16MXF4TransNd(aclrtStream stream)
     DeviceTensor weightScale({g, n}, {g, n}, {1, g}, ACL_FLOAT8_E8M0, ACL_FORMAT_ND, 1, scalePhys.data());
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
 
-    // outWeight: ND direct copy, format is ND, view shape/strides are the same as the input weight (is pure pass-through).
+    // outWeight: ND direct copy, format is ND, view shape/strides same as input weight (is pure pass-through)
     DeviceTensor outWeight({k, n}, {k, n}, {1, k}, ACL_FLOAT4_E2M1, ACL_FORMAT_ND, 0.5);
     CHECK_RET(outWeight.IsValid(), return ACL_ERROR_FAILURE);
 
@@ -1587,7 +1587,7 @@ int TestA16MXF4TransNd(aclrtStream stream)
                              outWeightScale.Get(), stream);
     CHECK_RET(ret == ACL_SUCCESS, std::cout << "TestA16MXF4TransNd failed" << std::endl; return ret);
 
-    // ND direct copy is physical passthrough: outWeight/outWeightScale are byte-by-byte identical to the input buffer.
+    // ND direct copy as physical pass-through: outWeight/outWeightScale byte-by-byte identical with input buffer
     bool ok = VerifyBitWise("  outWeight(ND direct copy)", outWeight, weightPacked.data(), k * n / 2);
     ok = VerifyBitWise("  outWeightScale", outWeightScale, scalePhys.data(), g * n) && ok;
     CHECK_RET(ok, std::cout << "TestA16MXF4TransNd verify failed" << std::endl; return ACL_ERROR_FAILURE);
@@ -1693,8 +1693,8 @@ private:
     bool deviceSet_ = false;
 };
 
-// Device-side Tensor holder: the tensor and device memory are automatically released in reverse order of creation during destruction.
-// A16W8 weight are all 1-byte elements (INT8/FP8), bytesPerElem is fixed to 1.
+// Device-side Tensor holder: tensor and device memory automatically released in reverse order of creation during destruction
+// A16W8 weight are all 1-byte elements (INT8/FP8), bytesPerElem fixed to 1
 class DeviceTensor {
 public:
     DeviceTensor(const std::vector<int64_t>& viewShape, const std::vector<int64_t>& storageShape,
@@ -1739,7 +1739,7 @@ int RunPreprocess(aclTensor* weight, aclTensor* weightScale, aclTensor* weightOf
                   int64_t kGroupSize, aclTensor* outWeight, aclTensor* outWeightScale, aclTensor* outWeightOffset,
                   aclTensor* bias, aclTensor* outBias, aclrtStream stream)
 {
-    // A16W8 data flow has no xScale semantics. xScaleDtype is fixedly passed as ACL_DT_UNDEFINED
+    // A16W8 data flow without xScale semantics, xScaleDtype fixed pass ACL_DT_UNDEFINED
     aclDataType xScaleDtype = ACL_DT_UNDEFINED;
 
     uint64_t workspaceSize = 0;
@@ -1771,15 +1771,15 @@ int TestA16INT8PerTensorNd(aclrtStream stream)
     int64_t k = 256;
     int64_t n = 256;
 
-    // weight: INT8, non-transpose contiguous [K, N]; 1-byte element with no packing constraint
+    // weight: INT8, non-transpose contiguous [K, N]; 1-byte element without packing constraint
     DeviceTensor weight({k, n}, {k, n}, {n, 1}, ACL_INT8, ACL_FORMAT_ND, 1);
     CHECK_RET(weight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightScale: pertensor single element {1}, FP16; in the pertensor scenario kGroupSize must be 0
+    // weightScale: pertensor single element {1}, FP16; pertensor scenario kGroupSize must be 0
     DeviceTensor weightScale({1}, {1}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightOffsetOptional: the A16INT8 data flow supports pass-through. The requirement is consistent with weightScale, same shape and same dtype
+    // weightOffsetOptional: A16INT8 data flow supports pass-through, requirement and weightScale same shape and same dtype
     DeviceTensor weightOffset({1}, {1}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightOffset.IsValid(), return ACL_ERROR_FAILURE);
 
@@ -1814,15 +1814,15 @@ int TestA16INT8PerChannelNd(aclrtStream stream)
     DeviceTensor weight({k, n}, {k, n}, {n, 1}, ACL_INT8, ACL_FORMAT_ND, 1);
     CHECK_RET(weight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightScale: perchannel {N}, FP16; in the perchannel scenario kGroupSize must be 0
+    // weightScale: perchannel {N}, FP16; perchannel scenario kGroupSize must be 0
     DeviceTensor weightScale({n}, {n}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightOffsetOptional: pass-through with the same shape and dtype as weightScale
+    // weightOffsetOptional: same shape and same dtype pass-through with weightScale
     DeviceTensor weightOffset({n}, {n}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightOffset.IsValid(), return ACL_ERROR_FAILURE);
 
-    // outWeight: ND direct copy, keep the same viewShape/strides as weight
+    // outWeight: ND direct copy, keep the same viewShape/strides with weight
     DeviceTensor outWeight({k, n}, {k, n}, {n, 1}, ACL_INT8, ACL_FORMAT_ND, 1);
     CHECK_RET(outWeight.IsValid(), return ACL_ERROR_FAILURE);
 
@@ -1876,7 +1876,7 @@ int TestA16FP8HIF8PerChannelE4M3Nd(aclrtStream stream)
     DeviceTensor weight({k, n}, {k, n}, {n, 1}, ACL_FLOAT8_E4M3FN, ACL_FORMAT_ND, 1);
     CHECK_RET(weight.IsValid(), return ACL_ERROR_FAILURE);
 
-    // weightScale: perchannel {N}, FP16; in the FP8 scenario kGroupSize must be 0 and offset must be nullptr
+    // weightScale: perchannel {N}, FP16; FP8 scenario kGroupSize must be 0, offset must be nullptr
     DeviceTensor weightScale({n}, {n}, {1}, ACL_FLOAT16, ACL_FORMAT_ND, 2);
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
 
@@ -1928,8 +1928,8 @@ int TestA16FP8HIF8PerChannelHif8Nd(aclrtStream stream)
 
 // WeightQuantPreprocess A16W8 currently supports Ascend 950 only.
 // For the complete 10-scenario example, see examples/arch35/test_aclnn_weight_quant_preprocess_a16w8.cpp
-// (also includes Scenarios 2/4/6: INT8 pertensor/perchannel/pergroup transpose ND direct copy;
-//   Scenarios 8/10: FP8 E4M3FN/HIF8 perchannel transpose ND direct copy)
+// (Also includes Scenario 2/4/6: INT8 pertensor/perchannel/pergroup transpose ND direct copy;
+//   Scenario 8/10: FP8 E4M3FN/HIF8 perchannel transpose ND direct copy)
 int main()
 {
     int32_t deviceId = 0;
@@ -2041,11 +2041,11 @@ private:
     bool deviceSet_ = false;
 };
 
-// Device-side tensor holder: tensor and device memory are automatically released in reverse order of creation during destruction
+// Device-side Tensor holder: tensor and device memory automatically released in reverse order of creation during destruction
 class DeviceTensor {
 public:
-    // bytesPerElem=0.5 indicates 4-bit compact packing (FP4, two values per byte), memory is allocated by numel/2 bytes;
-    // when hostData is non-empty, device memory is initialized with its actual content, otherwise zero-padded
+    // bytesPerElem=0.5 indicates 4-bit compact packing (FP4, 2 values per byte), memory by numel/2 byte allocation;
+    // hostData initialized with actual content when non-empty, otherwise zero-padded
     DeviceTensor(const std::vector<int64_t>& viewShape, const std::vector<int64_t>& storageShape,
                  const std::vector<int64_t>& strides, aclDataType dtype, aclFormat format, double bytesPerElem,
                  const void* hostData = nullptr)
@@ -2100,11 +2100,11 @@ private:
 int RunPreprocess(aclTensor* weight, aclTensor* weightScale, int64_t kGroupSize, aclTensor* outWeight,
                   aclTensor* outWeightScale, aclrtStream stream)
 {
-    // A8F4 T-CG: x is fixed to FP8_E4M3FN; preprocess has no xScale semantics, xScaleDtype is fixedly passed as ACL_DT_UNDEFINED
+    // A8F4 T-CG: x fixed FP8_E4M3FN; preprocess without xScale semantics, xScaleDtype fixed pass ACL_DT_UNDEFINED
     aclDataType xDtype = ACL_FLOAT8_E4M3FN;
     aclDataType xScaleDtype = ACL_DT_UNDEFINED;
 
-    // 1. Obtain the workspace and executor
+    // 1. Obtain workspace and executor
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
     auto ret = aclnnWeightQuantPreprocessGetWorkspaceSize(weight, weightScale, nullptr, // weightOffsetOptional
@@ -2132,7 +2132,7 @@ int RunPreprocess(aclTensor* weight, aclTensor* weightScale, int64_t kGroupSize,
     return ACL_SUCCESS;
 }
 
-// Byte-by-byte comparison with the expected buffer (ND direct copy weight / scale is physical passthrough, requiring bit-wise identity)
+// Byte-by-byte comparison with expected buffer (ND direct copy weight / scale as physical pass-through, requires bit-wise identical)
 bool VerifyBitWise(const char* tag, const DeviceTensor& out, const void* expected, int64_t bytes)
 {
     std::vector<uint8_t> actual(bytes);
@@ -2146,7 +2146,7 @@ bool VerifyBitWise(const char* tag, const DeviceTensor& out, const void* expecte
     return true;
 }
 
-// NZ_C0_32 packed 4-bit physical layout validation (non-transpose N block first): storage is {ceildiv(N,32), ceildiv(K,16), 16, 32},
+// NZ_C0_32 compact 4-bit physical layout validation (non-transpose N block first): storage is {ceildiv(N,32), ceildiv(K,16), 16, 32},
 // nibble linear index p = ((n1 * kBlocks + k1) * 16 + k0) * 32 + n0, low nibble is even p
 bool VerifyNzC032(const char* tag, const DeviceTensor& out, const std::vector<uint8_t>& weightNibbles, int64_t k,
                   int64_t n)
@@ -2170,7 +2170,7 @@ bool VerifyNzC032(const char* tag, const DeviceTensor& out, const std::vector<ui
     return VerifyBitWise(tag, out, expected.data(), kBlocks * 16 * nBlocks * 32 / 2);
 }
 
-// Common input: logical weight {K,N} nibbles, non-transposed physical packing (along N, low nibble = even n)
+// Common input: logic weight {K,N} nibbles, non-transposed physical packing (along N, low nibble = even n)
 void MakeWeight(int64_t k, int64_t n, std::vector<uint8_t>& weightNibbles, std::vector<uint8_t>& weightPacked)
 {
     weightNibbles.resize(k * n);
@@ -2194,18 +2194,18 @@ void MakeScaleFp16(int64_t g, int64_t n, std::vector<uint16_t>& scale)
     }
 }
 
-// Scenario 1: MM_A8F4_TCG transpose (strict transpose of the last two dimensions stride [1, K] -> ND direct copy pass-through, out same as the input view shape/strides)
+// Scenario 1: MM_A8F4_TCG transpose (strict transpose of the last two dimensions stride [1, K] -> ND direct copy pass-through, out same shape and same view shape/strides as input)
 int TestA8F4TcgTransNd(aclrtStream stream)
 {
     int64_t k = 64;
     int64_t n = 128;
-    int64_t kGroupSize = 32; // In the T-CG scenario kGroupSize is fixed to 32
+    int64_t kGroupSize = 32; // T-CG scenario kGroupSize fixed to 32
     int64_t g = CEIL_DIV(k, kGroupSize);
 
     std::vector<uint8_t> weightNibbles, weightPackedNonTrans;
     MakeWeight(k, n, weightNibbles, weightPackedNonTrans);
 
-    // transposed weight: view {K, N} strides {1, K}, physical {N, K/2} packed along K (low nibble = even k), K must be an even number
+    // Transposed weight: view {K, N} strides {1, K}, physical {N, K/2} packed along K (low nibble = even k), K must be an even number
     std::vector<uint8_t> weightPacked(k * n / 2, 0);
     for (int64_t nn = 0; nn < n; nn++) {
         for (int64_t kk = 0; kk + 1 < k; kk += 2) {
@@ -2221,7 +2221,7 @@ int TestA8F4TcgTransNd(aclrtStream stream)
     DeviceTensor weightScale({g, n}, {g, n}, {n, 1}, ACL_FLOAT16, ACL_FORMAT_ND, 2, scale.data());
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
 
-    // outWeight: ND direct copy, view shape/strides/storageShape completely identical to the input weight (pure pass-through)
+    // outWeight: ND direct copy, view shape/strides/storageShape completely consistent with input weight (pure pass-through)
     DeviceTensor outWeight({k, n}, {n, k}, {1, k}, ACL_FLOAT4_E2M1, ACL_FORMAT_ND, 0.5);
     CHECK_RET(outWeight.IsValid(), return ACL_ERROR_FAILURE);
 
@@ -2232,7 +2232,7 @@ int TestA8F4TcgTransNd(aclrtStream stream)
                              stream);
     CHECK_RET(ret == ACL_SUCCESS, std::cout << "TestA8F4TcgTransNd failed" << std::endl; return ret);
 
-    // ND direct copy is physical passthrough: outWeight/outWeightScale are byte-by-byte identical with the input buffer
+    // ND direct copy as physical pass-through: outWeight/outWeightScale byte-by-byte identical with input buffer
     bool ok = VerifyBitWise("  outWeight(ND direct copy)", outWeight, weightPacked.data(), k * n / 2);
     ok = VerifyBitWise("  outWeightScale", outWeightScale, scale.data(), g * n * 2) && ok;
     CHECK_RET(ok, std::cout << "TestA8F4TcgTransNd verify failed" << std::endl; return ACL_ERROR_FAILURE);
@@ -2248,7 +2248,7 @@ int TestA8F4TcgNonTransNz(aclrtStream stream)
     int64_t kGroupSize = 32;
     int64_t g = CEIL_DIV(k, kGroupSize);
 
-    // weight: FLOAT4_E2M1, non-transpose contiguous [K, N]; the packed 4-bit packing dimension (N) must be an even number
+    // weight: FLOAT4_E2M1, non-transpose contiguous [K, N]; compact 4-bit packing dimension (N) must be an even number
     std::vector<uint8_t> weightNibbles, weightPacked;
     MakeWeight(k, n, weightNibbles, weightPacked);
     DeviceTensor weight({k, n}, {k, n}, {n, 1}, ACL_FLOAT4_E2M1, ACL_FORMAT_ND, 0.5, weightPacked.data());
@@ -2260,7 +2260,7 @@ int TestA8F4TcgNonTransNz(aclrtStream stream)
     CHECK_RET(weightScale.IsValid(), return ACL_ERROR_FAILURE);
 
     // outWeight: viewShape same as weight; NZ_C0_32 non-transpose is N block first
-    // {ceildiv(N, 32), ceildiv(K, 16), 16, 32} (different from the K block first of MX A8W4 transpose)
+    // {ceildiv(N, 32), ceildiv(K, 16), 16, 32} (different from MX A8W4 transpose K block first)
     std::vector<int64_t> outStorageShape = {CEIL_DIV(n, 32), CEIL_DIV(k, 16), 16, 32};
     DeviceTensor outWeight({k, n}, outStorageShape, {}, ACL_FLOAT4_E2M1, ACL_FORMAT_FRACTAL_NZ_C0_32, 0.5);
     CHECK_RET(outWeight.IsValid(), return ACL_ERROR_FAILURE);

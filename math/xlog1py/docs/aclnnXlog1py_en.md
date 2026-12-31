@@ -1,6 +1,6 @@
 # aclnnXlog1py
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:31:41.299Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:04:41.762Z pushedAt=2026-12-17T06:38:04.378Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,7 +25,7 @@
 
 ## Function
 
-- Description: Computes x * log(1 + y). If y is NaN, the result is NaN; otherwise, the result is 0 when x == 0.
+- API function: computes x * log(1 + y). When y is NaN, the output is NaN; otherwise, when x == 0, the result is 0.
 
 - Formula:
 
@@ -38,12 +38,12 @@ x_i \cdot \log(1 + y_i),          & x_i \neq 0 \text{ and } \neg\operatorname{is
 \end{cases}
 $$
 
-- x and y support broadcasting, and the output shape is the maximum shape after broadcasting.
-- If y is NaN, the output is the original value of y. This rule takes precedence over the x == 0 rule, so x == 0 and y is NaN produces NaN.
+- x and y support broadcast. The output shape is the shape after broadcast.
+- When y is NaN, the original value of y is output. This rule takes priority over the rule of outputting 0 when x == 0 (that is, when x is 0 and y is NaN, NaN is output).
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase APIs](../../../docs/en/context/two_phase_api.md). Call "aclnnXlog1pyGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call "aclnnXlog1py" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnXlog1pyGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that includes the operator computation flow, and then call the "aclnnXlog1py" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnXlog1pyGetWorkspaceSize(
@@ -84,15 +84,15 @@ aclnnStatus aclnnXlog1py(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>x</td>
       <td>Input</td>
-      <td>Multiplier factor, corresponding to x in the formula.</td>
-      <td><ul><li>Supports empty tensors.</li><li>The data type must be the same as that of y and z.</li><li>The shape must satisfy the broadcast relationship with y.</li></ul></td>
+      <td>Indicates the multiplier factor, corresponding to x in the formula.</td>
+      <td><ul><li>Supports empty tensor.</li><li>The data type must be consistent with y and z.</li><li>The shape must satisfy the broadcast relationship with y.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -101,9 +101,9 @@ aclnnStatus aclnnXlog1py(
     <tr>
       <td>y</td>
       <td>Input</td>
-      <td>Independent variable of log1p, corresponding to y in the formula.</td>
-      <td><ul><li>Empty tensors are supported.</li><li>The data type must be the same as that of x.</li><li>The shape must satisfy the broadcast relationship with x.</li></ul></td>
-      <td>The data type must be the same as that of x.</td>
+      <td>Indicates the argument of log1p, corresponding to y in the formula.</td>
+      <td><ul><li>Supports empty tensor.</li><li>The data type must be consistent with x.</li><li>The shape must satisfy the broadcast relationship with x.</li></ul></td>
+      <td>The data type is consistent with x.</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -111,9 +111,9 @@ aclnnStatus aclnnXlog1py(
     <tr>
       <td>z</td>
       <td>Output</td>
-      <td>Represents the calculation result, corresponding to z in the formula.</td>
-      <td>The shape must be the broadcast shape of x and y. const applies to the aclTensor descriptor and does not prevent writes to its Device data buffer.</td>
-      <td>The data type must be the same as that of x.</td>
+      <td>Indicates the computation result, corresponding to z in the formula.</td>
+      <td>The shape must be the shape after broadcasting x and y. The const modifier on the aclTensor descriptor does not restrict writing to the device data memory it points to.</td>
+      <td>The data type is consistent with x.</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnXlog1py(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be applied for on the Device.</td>
+      <td>Returns the workspace size to be requested on the device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnXlog1py(
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the operator executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -154,8 +154,8 @@ aclnnStatus aclnnXlog1py(
   </colgroup>
   <thead>
     <tr>
+      <th>Return Code</th>
       <th>Error Code</th>
-      <th>Error code</th>
       <th>Description</th>
     </tr>
   </thead>
@@ -168,13 +168,13 @@ aclnnStatus aclnnXlog1py(
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type or data format of x, y, or z is out of the supported range.</td>
+      <td>The data type or data format of x, y, or z is not within the supported range.</td>
     </tr>
     <tr>
       <td>The data types of x, y, and z do not match.</td>
     </tr>
     <tr>
-      <td>The shape dimension of x, y, or z is not within the supported range (a maximum of 8 dimensions).</td>
+      <td>The shape dimension of x, y, or z is not within the supported range (maximum 8 dimensions).</td>
     </tr>
     <tr>
       <td>x, y, or z uses a private format.</td>
@@ -199,22 +199,22 @@ aclnnStatus aclnnXlog1py(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>The workspace memory address requested on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by calling the first-phase API aclnnXlog1pyGetWorkspaceSize.</td>
+      <td>The workspace size requested on the device side, obtained by the first-phase API aclnnXlog1pyGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor containing the operator computation flow.</td>
+      <td>The operator executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -232,14 +232,14 @@ aclnnStatus aclnnXlog1py(
 - Private format is not supported; only ND format is supported.
 - The data types of inputs x and y and output z must be the same.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
-// Demonstrates the two-phase API with FLOAT inputs: equal shapes, broadcasting, and x == 0 (including y is NaN).
-// Output: z = x * log1p(y); y is NaN takes precedence, otherwise x == 0 produces 0.
-// Success: relative error (absolute error near zero) <= 0.001 and matching NaNs; expected PASS=3  FAIL=0.
+// Example purpose: demonstrate the two-phase API call for FLOAT input, covering the same-shape, broadcast, and x == 0 (including y == NaN) use cases.
+// Input and output: z = x * log1p(y); when y is NaN, NaN is output with priority; otherwise, when x is 0, 0 is output.
+// Success criterion: the relative error of finite values (absolute error when golden is close to 0) does not exceed 0.001, and NaN must match; expected PASS=3 FAIL=0.
 #include <algorithm>
 #include <cstdio>
 #include <limits>
@@ -267,7 +267,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
     return size;
 }
 
-// Map output flat index flat in outShape to the corresponding flat index in broadcast input inShape.
+// Map the flat index in the output to inShape according to the outShape broadcast rule, and return the flat index of the input.
 static int64_t BroadcastIdx(int64_t flat, const std::vector<int64_t>& inShape,
                              const std::vector<int64_t>& outShape)
 {
@@ -289,7 +289,7 @@ static int64_t BroadcastIdx(int64_t flat, const std::vector<int64_t>& inShape,
     return outIdx;
 }
 
-// Return CPU reference values for x/shapeX and y/shapeY broadcast to outShape; y is NaN takes precedence.
+// Input x, y, their shapes, and the broadcast outShape, and return the CPU-side reference result; the rule for y == NaN takes priority.
 std::vector<float> ComputeGolden(
     const std::vector<float>& x, const std::vector<int64_t>& shapeX,
     const std::vector<float>& y, const std::vector<int64_t>& shapeY,
@@ -323,8 +323,8 @@ int Init(int32_t deviceId, aclrtStream* stream)
     return 0;
 }
 
-// Copy hostData with shape to the Device and create a contiguous tensor of dataType.
-// Return resources through deviceAddr/tensor for the caller to release; return 0 on success or -1 on failure.
+// Copy hostData to the device according to shape and create a contiguous tensor of dataType.
+// deviceAddr and tensor return the requested resources, which are released by the caller; return 0 on success and -1 on failure.
 template<typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape,
                     void** deviceAddr, aclDataType dataType, aclTensor** tensor)

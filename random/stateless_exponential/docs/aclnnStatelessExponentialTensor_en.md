@@ -1,6 +1,6 @@
 # aclnnStatelessExponentialTensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:48:47.661Z pushedAt=2026-11-25T07:56:49.881Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:11:32.649Z pushedAt=2026-12-17T06:38:04.463Z nl=2 -->
 
 ## Applicable Products
 
@@ -8,19 +8,19 @@
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: Not supported
+- <term>Atlas A3 products</term>: Not support
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: Not supported
+- <term>Atlas A2 products</term>: Not support
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
 - <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: Not supported
+- <term>Atlas inference products</term>: Not support
 <!-- end id5 -->
 <!-- npu="910" id6 -->
-- <term>Atlas training products</term>: Not supported
+- <term>Atlas training products</term>: Not support
 <!-- end id6 -->
 
 ## Function
@@ -89,7 +89,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>self</td>
       <td>Input/Output</td>
-      <td>Input tensor, which is also the output tensor. The operator writes the generated exponential distribution random numbers into this tensor.</td>
+      <td>Input tensor, which is also the output tensor. The operator writes the generated exponentially distributed random numbers into this tensor.</td>
       <td>The shape supports 0 to 8 dimensions.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
@@ -99,8 +99,8 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>seedTensor</td>
       <td>Input</td>
-      <td>Seed of the random number generator, passed in the form of a Tensor. It affects the generated random number sequence.</td>
-      <td>The dimension is 1, and the number of elements is 1.</td>
+      <td>Seed of the random number generator, passed in the form of a tensor, which affects the generated random number sequence.</td>
+      <td>The dimension is 1 and the number of elements is 1.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -109,8 +109,8 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>offsetTensor</td>
       <td>Input</td>
-      <td>Offset of the random number generator, passed in the form of a Tensor. It affects the position of the generated random number sequence.</td>
-      <td>The dimension is 1, and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, offsetTensor can contain 0, 4, 8, and so on. If the constraint is not satisfied, the generated random number sequence may not match that of the reference implementation.</td>
+      <td>Offset of the random number generator, passed in the form of a tensor, which affects the position of the generated random number sequence.</td>
+      <td>The dimension is 1 and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, the value in offsetTensor can be 0, 4, 8, and so on. If the constraint is not satisfied, the generated random number sequence cannot be aligned with that of competitors.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -119,8 +119,8 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>offset</td>
       <td>Input</td>
-      <td>Accumulation amount for offsetTensor.</td>
-      <td>After accumulation with offsetTensor, (offset + offsetTensor) % 4 == 0 must be satisfied.</td>
+      <td>Accumulated amount of offsetTensor.</td>
+      <td>After being accumulated with offsetTensor, it must satisfy (offset + offsetTensor) % 4 == 0.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -130,7 +130,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>lambd</td>
       <td>Input</td>
       <td>Rate parameter of the exponential distribution.</td>
-      <td>The value range is a real number greater than 0. lambd participates in the computation with FP32 precision inside the operator. A minimum value may underflow to 0 after double-to-FP32 conversion, which is equivalent to being less than or equal to 0 and will be rejected.</td>
+      <td>The value range is a real number greater than 0. lambd participates in the computation with FP32 precision inside the operator. A minimum value may underflow to 0 after being converted from double to FP32, which is equivalent to being less than or equal to 0 and will be rejected.</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -172,7 +172,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -183,21 +183,21 @@ aclnnStatus aclnnStatelessExponentialTensor(
       <td>The passed-in self, seedTensor, and offsetTensor are null pointers.</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>The data type of self is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data type of seedTensor or offsetTensor is not INT64.</td>
+      <td>The data type of seedTensor and offsetTensor is not INT64.</td>
     </tr>
     <tr>
-      <td>The value of lambd is less than or equal to 0, or it is a minimum value that FP32 cannot represent (underflows to 0 after double-to-FP32 conversion).</td>
+      <td>The value of lambd is less than or equal to 0, or is a minimum value that cannot be represented by FP32 (underflows to 0 after being converted from double to FP32).</td>
     </tr>
     <tr>
-      <td>The dimension of seedTensor or offsetTensor is not 1.</td>
+      <td>The dimension of seedTensor and offsetTensor is not 1.</td>
     </tr>
     <tr>
-      <td>The dimension of self exceeds 8.</td>
+      <td>The dimension of self exceeds 8 dimensions.</td>
     </tr>
   </tbody>
   </table>
@@ -236,7 +236,7 @@ aclnnStatus aclnnStatelessExponentialTensor(
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream that specifies the task to execute.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -295,7 +295,7 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
   // Call aclrtMemcpy to copy host-side data to the device-side memory.
@@ -308,21 +308,21 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize the device/stream. See the acl API manual.
-  // Fill in deviceId according to your actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize the construction according to the API.
+  // 2. Construct the input and output. Custom construction is needed based on the API definition.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> seedShape = {1};
   std::vector<int64_t> offsetShape = {1};
@@ -347,7 +347,7 @@ int main() {
   ret = CreateAclTensor(offsetHostData, offsetShape, &offsetDeviceAddr, aclDataType::ACL_INT64, &offsetTensor);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Change it to the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnStatelessExponentialTensor.
@@ -355,7 +355,7 @@ int main() {
                                                         &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStatelessExponentialTensorGetWorkspaceSize failed. ERROR: %d\n", ret);
             return ret);
-  // Allocate device memory according to the workspaceSize computed by the first-phase API.
+  // Apply for device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -369,7 +369,7 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it according to the specific API definition.
+  // 5. Obtain the output value. Copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   // self is the in-place output. The result is written directly to the device memory of self.
   auto size = GetShapeSize(selfShape);
   std::vector<float> resultData(size, 0);
@@ -380,12 +380,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify it according to the specific API definition.
+  // 6. Release aclTensor. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(seedTensor);
   aclDestroyTensor(offsetTensor);
 
-  // 7. Release device resources. Modify it according to the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(seedDeviceAddr);
   aclrtFree(offsetDeviceAddr);

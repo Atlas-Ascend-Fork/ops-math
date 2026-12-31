@@ -1,6 +1,6 @@
 # aclnnSelectTopK
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:48:37.666Z pushedAt=2026-11-25T07:56:49.877Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:56:21.659Z pushedAt=2026-12-17T06:38:04.289Z nl=2 -->
 
 ## Applicable Products
 
@@ -38,6 +38,7 @@
   Here, $b_r$ and $e_r$ are the start and end positions specified by beginOptional and endOptional, defaulting to 0 and N respectively, and truncated to [0, N]. Each row selects elements from the left-closed right-open range $[b_r, e_r)$, writes the results into the first $valid_r$ entries, and fills the remaining positions with valueFill and indexFill.
 
   A valid index is the original sort axis coordinate plus indicesOffset. Fill indices use indexFill directly without adding the offset. The output shape is the shape of self with dimension d replaced with k.
+
 - Example:
 
   Input `self = [9, 2, 7, 1, 5]`, `begin=1`, `end=4`, `k=4`, `largest=true`, `order=ACLNN_SELECT_TOP_K_ORDER_VALUE`, `indicesOffset=10`, `valueFill=-99`, `indexFill=-1`:
@@ -79,7 +80,7 @@ aclnnStatus aclnnSelectTopK(
 
 ### Enumerations
 
-| Enumeration                          | Value | Meaning                                              |
+| Enumeration                                  | Value | Meaning                                              |
 | ------------------------------------- | -- | ------------------------------------------------- |
 | `ACLNN_SELECT_TOP_K_ORDER_NONE`     | 0  | No sorting. The order of valid results is not guaranteed.                        |
 | `ACLNN_SELECT_TOP_K_ORDER_VALUE`    | 1  | Valid results sorted by value: descending when `largest=true`, ascending otherwise. |
@@ -105,18 +106,18 @@ aclnnStatus aclnnSelectTopK(
   <thead>
     <tr>
       <th>Parameter</th><th>Input/Output</th><th>Description</th><th>Instruction</th>
-      <th>Data Type</th><th>Data Format</th><th>Dimension (shape)</th><th>Non-contiguous Tensor</th>
+      <th>Data Type</th><th>Data Format</th><th>Shape</th><th>Non-contiguous Tensor</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>self (const aclTensor*)</td><td>Input</td><td>Input tensor.</td>
-      <td><ul><li>Must not be nullptr. Empty tensors are supported.</li><li>The sort axis length N must not exceed INT32_MAX.</li></ul></td>
+      <td><ul><li>Cannot be nullptr. Empty tensors are supported.</li><li>The sort axis length N must not exceed INT32_MAX.</li></ul></td>
       <td>FLOAT, FLOAT16, BFLOAT16</td><td>ND and other public formats</td><td>1-8</td><td>√</td>
     </tr>
     <tr>
       <td>k (int64_t)</td><td>Input</td><td>Number of elements output per row.</td>
-      <td>Range is [0, INT32_MAX]. It may be greater than N or the range length, with the insufficient part filled. When k=0, the output is empty.</td>
+      <td>Range is [0, INT32_MAX]. It may be greater than N or the range length. The insufficient part is filled. When k=0, the output is empty.</td>
       <td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
@@ -125,52 +126,52 @@ aclnnStatus aclnnSelectTopK(
       <td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
-      <td>largest (bool)</td><td>Input</td><td>true takes the maximum values, false takes the minimum values.</td>
+      <td>largest (bool)</td><td>Input</td><td>true takes the maximum, false takes the minimum.</td>
       <td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
       <td>indicesType (aclDataType)</td><td>Input</td><td>Data type of the output indices.</td>
-      <td>Only ACL_INT32 or ACL_INT64 is accepted. A valid type must also be passed when outputting values only.</td>
+      <td>Only ACL_INT32 or ACL_INT64 is accepted. A valid type must also be passed in when outputting values only.</td>
       <td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
       <td>order (int64_t)</td><td>Input</td><td>Arrangement of valid results.</td>
-      <td>Supports ACLNN_SELECT_TOP_K_ORDER_VALUE and ACLNN_SELECT_TOP_K_ORDER_NONE. See the enumeration description. When order=0, the output is not guaranteed to be ordered or unordered.</td>
+      <td>Supports ACLNN_SELECT_TOP_K_ORDER_VALUE and ACLNN_SELECT_TOP_K_ORDER_NONE. See enumeration description. When order=0, the output is not guaranteed to be ordered or unordered.</td>
       <td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
       <td>indicesOffset (int64_t)</td><td>Input</td><td>Scalar offset of the valid original axis index.</td>
-      <td>The complete original axis index range after the offset must be representable by indicesType. It is not added to indexFill.</td>
+      <td>The complete original axis index range after the offset must be representable by indicesType. It is not cumulative with indexFill.</td>
       <td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
-      <td>outputMode (int64_t)</td><td>Input</td><td>Selects outputting values, indices, or both.</td>
-      <td>See the enumeration description for values. The output pointer of a disabled output must be nullptr.</td>
+      <td>outputMode (int64_t)</td><td>Input</td><td>Selects output values, indices, or both.</td>
+      <td>See enumeration description for values. The disabled output pointer must be nullptr.</td>
       <td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
-      <td>beginOptional (const aclTensor*)</td><td>Input</td><td>Start of each row range, including this position.</td>
-      <td><ul><li>Can be nullptr, indicating it starts from 0.</li><li>The number of elements is rows or 1. A single element is broadcast to all rows.</li><li>Endpoints are truncated to [0, N].</li></ul></td>
+      <td>beginOptional (const aclTensor*)</td><td>Input</td><td>Start of each row range, containing that position.</td>
+      <td><ul><li>Can be nullptr, indicating start from 0.</li><li>The number of elements is rows or 1. A single element is broadcast to all rows.</li><li>Endpoints are truncated to [0, N].</li></ul></td>
       <td>INT32</td><td>ND and other public formats</td><td>Number of elements is rows or 1</td><td>√</td>
     </tr>
     <tr>
-      <td>endOptional (const aclTensor*)</td><td>Input</td><td>End of each row range, excluding this position.</td>
-      <td><ul><li>Can be nullptr, indicating it ends at N.</li><li>Other requirements are the same as beginOptional.</li><li>After truncation, end≤begin indicates an empty range.</li></ul></td>
+      <td>endOptional (const aclTensor*)</td><td>Input</td><td>End of each row range, not containing that position.</td>
+      <td><ul><li>Can be nullptr, indicating end at N.</li><li>Other requirements are the same as beginOptional.</li><li>After truncation, end≤begin indicates an empty range.</li></ul></td>
       <td>INT32</td><td>ND and other public formats</td><td>Number of elements is rows or 1</td><td>√</td>
     </tr>
     <tr>
-      <td>valueFill (const aclScalar*)</td><td>Input</td><td>Scalar for filling tail values.</td>
-      <td>nullptr indicates filling with 0. When non-null, it must be convertible to ACL_FLOAT. It is first converted to float, then to the self type.</td>
+      <td>valueFill (const aclScalar*)</td><td>Input</td><td>Scalar for filling the tail values.</td>
+      <td>nullptr indicates filling with 0. When non-empty, it must be convertible to ACL_FLOAT. It is first converted to float, then to the self type.</td>
       <td>Scalar type convertible to FLOAT</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
-      <td>indexFill (int64_t)</td><td>Input</td><td>Fill value for tail indices.</td>
-      <td>Must be representable by indicesType. It is written as-is without adding indicesOffset.</td>
+      <td>indexFill (int64_t)</td><td>Input</td><td>Fill value for the tail indices.</td>
+      <td>Must be representable by indicesType. It is written as-is, not cumulative with indicesOffset.</td>
       <td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
       <td>valuesOutOptional (aclTensor*)</td><td>Output</td><td>TopK values.</td>
-      <td><ul><li>Pre-allocated by the caller. The shape is the shape of self with dimension dim replaced with k.</li><li>Must not be nullptr when outputting values. Must be nullptr when outputting indices only.</li></ul></td>
+      <td><ul><li>Pre-allocated by the caller. The shape is the self shape with the dim dimension replaced with k.</li><li>Must not be nullptr when outputting values. Must be nullptr when outputting indices only.</li></ul></td>
       <td>Consistent with self</td><td>ND and other public formats</td><td>Consistent dimensions with self</td><td>√</td>
     </tr>
     <tr>
@@ -179,12 +180,12 @@ aclnnStatus aclnnSelectTopK(
       <td>Specified by indicesType</td><td>ND and other public formats</td><td>Consistent dimensions with self</td><td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize (uint64_t*)</td><td>Output</td><td>Returns the workspace size required on the Device side. The unit is byte.</td>
-      <td>Must not be nullptr.</td><td>-</td><td>-</td><td>-</td><td>-</td>
+      <td>workspaceSize (uint64_t*)</td><td>Output</td><td>Returns the required workspace size on the Device side, in bytes.</td>
+      <td>Cannot be nullptr.</td><td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
     <tr>
-      <td>executor (aclOpExecutor**)</td><td>Output</td><td>Returns the executor containing the complete computation flow.</td>
-      <td>Must not be nullptr. Used for the second-phase API.</td><td>-</td><td>-</td><td>-</td><td>-</td>
+      <td>executor (aclOpExecutor**)</td><td>Output</td><td>Returns the executor containing the complete computation process.</td>
+      <td>Cannot be nullptr. Used for the second-phase API.</td><td>-</td><td>-</td><td>-</td><td>-</td>
     </tr>
   </tbody></table>
 
@@ -219,9 +220,9 @@ aclnnStatus aclnnSelectTopK(
   </thead>
   <tbody>
     <tr><td>workspace (void*)</td><td>Input</td><td>Device-side memory allocated according to the query result of the first-phase API. When the size is 0, it can be nullptr. It must remain valid until the stream execution completes.</td></tr>
-    <tr><td>workspaceSize (uint64_t)</td><td>Input</td><td>Workspace size returned by the first-phase API. The unit is byte.</td></tr>
-    <tr><td>executor (aclOpExecutor*)</td><td>Input</td><td>Executor returned by the first-phase API, containing the current input, output, and computation flow.</td></tr>
-    <tr><td>stream (aclrtStream)</td><td>Input</td><td>Stream for performing the computation. Wait for the stream execution to complete before reading the output or releasing related memory.</td></tr>
+    <tr><td>workspaceSize (uint64_t)</td><td>Input</td><td>Workspace size returned by the first-phase API, in bytes.</td></tr>
+    <tr><td>executor (aclOpExecutor*)</td><td>Input</td><td>Executor returned by the first-phase API, containing the current input, output, and computation process.</td></tr>
+    <tr><td>stream (aclrtStream)</td><td>Input</td><td>Stream for performing computation. Wait for the stream execution to complete before reading the output or releasing related memory.</td></tr>
   </tbody></table>
 - **Return Value**
 
@@ -240,19 +241,19 @@ aclnnStatus aclnnSelectTopK(
 
 ## RadixTopK Call Path
 
-Within the currently supported axis length range `N≤INT32_MAX`, full-axis (both begin/end null), values-and-indices output, `indicesOffset=0`, and `0<k≤N` FP16/BF16 requests adopt the following gating:
+Within the currently supported axis length range `N≤INT32_MAX`, requests with the full axis (both begin/end empty), outputting both values and indices, `indicesOffset=0`, `0<k≤N`, and FP16/BF16 adopt the following gating:
 
 - `8≤k`
-- When `12000000≤N<100000000`, `N>100*k` is required; when `N≥100000000`, `N>50*k` is required.
+- When `12000000≤N<100000000`, `N>100*k` is required. When `N≥100000000`, `N>50*k` is required.
 
-Here `k` is the API parameter value, and `100*k` means 100 multiplied by `k`: for example, when N=12000000 and k=200000, `100*k` is 20000000, which is greater than N, so the gating is not satisfied. The gating affects only the implementation path and performance, and does not change the selection of valid values and indices; however, when this branch is hit, NaN output is normalized to 0x7fff, so the bit pattern may differ from that of the SelectTopK path. Range, offset, single-output, fill-required, and gating-unsatisfied requests continue through SelectTopK.
+In the formula, `k` is the API parameter value, and `100*k` means 100 multiplied by `k`. For example, when N=12000000 and k=200000, `100*k` is 20000000, which is greater than N and does not satisfy the gating. The gating only affects the implementation path and performance, and does not change the selection result of valid values and indices. However, when this branch is hit, NaN output is normalized to 0x7fff, and the bit pattern may differ from the SelectTopK path that does not hit it. Requests with ranges, offsets, single output, required filling, or that do not satisfy the gating continue to use SelectTopK.
 
 ### After Gating: RadixTopK and SortWithIndex
 
 ```mermaid
 flowchart LR
-    X[Input] --> P[Contiguous / non-last axis swap sort axis with last axis]
-    P --> T[l0op::Topk:sorted corresponding order]
+    X[Input] --> P[Contiguous / non-last axis swaps sort axis with last axis]
+    P --> T[l0op::Topk:sorted corresponding to order]
     T --> R[supporting math gating selects RadixTopK]
     R --> D{order=1?}
     D -->|Yes| S[SortWithIndex: sort values and original axis indices simultaneously]
@@ -260,13 +261,21 @@ flowchart LR
     D -->|No: use values and indices directly| U
 ```
 
-This branch maintains the original number of dimensions of the input. It does not perform additional Reshape, nor does it read values back from the original input. When sorting by value, it calls `SortWithIndex(values, indices, lastDim, largest, true)`, rearranging both values and original axis indices. Only order=1 performs this sorting. order=0 uses the Radix values and original axis indices directly, without guaranteeing output order. The index selection for equal values is not guaranteed to be stable. INT64 intermediate indices are passed through directly. Within the current API axis length limit, INT32 intermediate indices are actually used.
+This branch maintains the original number of dimensions of the input. It does not perform additional Reshape, nor does it read values back from the original input. When sorting by value, it calls
+`SortWithIndex(values, indices, lastDim, largest, true)`, rearranging both values and original axis indices.
+Only order=1 performs this sorting.
+order=0 uses the Radix values and original axis indices directly, without guaranteeing output order. The index selection for equal values is not guaranteed to be stable.
+INT64 intermediate indices are passed through directly. Within the current API axis length limit, INT32 intermediate indices are actually used.
 
-This path requires the supporting Topk/RadixTopK implementation to support the above K≥8 gating. The ordered branch also requires SortWithIndex to support synchronous sorting of FP16/BF16 values and original axis indices on A2/A3. NaN output follows the normalized behavior of aclnnTopk (0x7fff for FP16/BF16), without preserving its original payload and sign. Non-NaN values and the SelectTopK path that does not hit this branch maintain the original value bit pattern. All preparation, selection, SortWithIndex, Cast, and output restoration are counted in the complete L2 cost.
+This path requires the supporting Topk/RadixTopK implementation to support the above K≥8 gating. The ordered branch also requires
+SortWithIndex to support synchronous sorting of FP16/BF16 values and original axis indices on A2/A3.
+NaN output follows the normalized behavior of aclnnTopk (0x7fff for FP16/BF16), without preserving its original payload and sign.
+Non-NaN values and the SelectTopK path that does not hit this branch maintain the original value bit pattern.
+All preparation, selection, SortWithIndex, Cast, and output restoration are counted in the complete L2 cost.
 
 ## Examples
 
-The following sample code is for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <cstdio>
@@ -302,7 +311,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // Fixed code for resource initialization
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -312,13 +321,13 @@ int Init(int32_t deviceId, aclrtStream* stream)
     return 0;
 }
 
-// Device memory and tensors are managed by smart pointers, so any error return releases them automatically.
+// Device-side memory and tensors are managed by smart pointers. They are automatically released upon return on any error branch, avoiding leaks on error paths.
 template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, aclDataType dataType,
                     DeviceMemPtr& deviceAddr, TensorPtr& tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Allocate device memory and copy host data to the device
+    // Allocate device-side memory and copy host-side data.
     void* address = nullptr;
     auto ret = aclrtMalloc(&address, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
@@ -326,7 +335,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     ret = aclrtMemcpy(deviceAddr.get(), size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of a contiguous tensor
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
@@ -340,14 +349,13 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main()
 {
-    // 1. (Fixed code) Initialize the device and stream. For details, see the ACL API reference
+    // 1. (Boilerplate) Initialize device/stream. See the ACL API manual.
     int32_t deviceId = 0;
     aclrtStream rawStream = nullptr;
     auto ret = Init(deviceId, &rawStream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // The stream and the ACL runtime are guarded: on return, the stream is destroyed, the device is reset,
-    // and aclFinalize is called in reverse order
+    // The stream and ACL runtime are managed by resource guards. Upon return from main, the stream is destroyed, the device is reset, and aclFinalize is executed automatically in reverse order.
     std::shared_ptr<void> aclGuard(nullptr, [&](void*) {
         aclrtResetDevice(deviceId);
         aclFinalize();
@@ -355,14 +363,14 @@ int main()
     std::unique_ptr<std::remove_pointer<aclrtStream>::type, decltype(&aclrtDestroyStream)> stream(rawStream,
                                                                                                  &aclrtDestroyStream);
 
-    // 2. Construct inputs and outputs
+    // 2. Construct input and output.
     std::vector<int64_t> selfShape = {2, 5};
     std::vector<int64_t> outShape = {2, 3};
     std::vector<float> selfHostData = {4, 1, 7, 2, 5, 0, 8, 3, 6, 9};
     std::vector<float> valuesHostData(6, 0.0f);
     std::vector<int64_t> indicesHostData(6, 0);
 
-    // Device memory is declared before the tensors so that tensors are destroyed before their memory is freed
+    // Device memory is declared before tensors to ensure that tensors are destroyed before their memory is released during destruction.
     DeviceMemPtr selfDeviceAddr(nullptr, &aclrtFree);
     DeviceMemPtr valuesDeviceAddr(nullptr, &aclrtFree);
     DeviceMemPtr indicesDeviceAddr(nullptr, &aclrtFree);
@@ -376,7 +384,7 @@ int main()
     ret = CreateAclTensor(indicesHostData, outShape, aclDataType::ACL_INT64, indicesDeviceAddr, indices);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Two-phase call: k=3, take the largest values along the last axis, and output both values and indices
+    // 3. Two-phase call: k=3, take the maximum along the last axis, output both values and indices.
     constexpr int64_t K = 3;
     constexpr int64_t DIM = -1;
     constexpr int64_t INDICES_OFFSET = 0;
@@ -400,11 +408,11 @@ int main()
     ret = aclnnSelectTopK(workspaceAddr.get(), workspaceSize, executor, stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSelectTopK failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (Fixed code) Synchronize and wait for the task to complete
+    // 4. (Boilerplate) Synchronously wait for the task execution to end.
     ret = aclrtSynchronizeStream(stream.get());
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output and copy the device results to the host
+    // 5. Obtain the output and copy the device-side result to the host side.
     auto size = GetShapeSize(outShape);
     std::vector<float> valuesResult(size, 0.0f);
     std::vector<int64_t> indicesResult(size, 0);
@@ -418,8 +426,7 @@ int main()
         LOG_PRINT("values[%ld] is: %f, indices[%ld] is: %ld\n", i, valuesResult[i], i, indicesResult[i]);
     }
 
-    // 6. No explicit release is needed: the workspace, aclTensor objects, device memory, stream, and the ACL
-    // runtime are released automatically in reverse order by smart pointers on return
+    // 6. No explicit release is needed: workspace, aclTensor, device memory, stream, and ACL runtime are automatically released in reverse order by smart pointers upon return.
     return 0;
 }
 ```

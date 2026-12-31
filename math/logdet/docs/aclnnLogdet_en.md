@@ -1,6 +1,6 @@
 # aclnnLogdet
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:35:25.825Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:32:42.393Z pushedAt=2026-12-17T06:38:04.040Z nl=2 -->
 
 ## Applicable Products
 
@@ -35,9 +35,9 @@
   - If the result of $det(self)$ is 0, then $out = -inf$.
   - If the result of $det(self)$ is negative, then $out = nan$.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call `aclnnLogdetGetWorkspaceSize` first to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call `aclnnLogdet` to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the `aclnnLogdetGetWorkspaceSize` API to obtain the workspace size required for the computation and the executor that contains the operator computation flow. Then call the `aclnnLogdet` API to perform the computation.
 
 ```Cpp
 aclnnStatus aclnnLogdetGetWorkspaceSize(
@@ -85,8 +85,8 @@ aclnnStatus aclnnLogdet(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>The <code>self</code> in the formula, input matrix.</td>
-      <td>The shape is (*, n, n), where <code>*</code> indicates 0 or more batch dimensions.</td>
+      <td><code>self</code> in the formula, the input matrix.</td>
+      <td>The shape satisfies the (*, n, n) form, where <code>*</code> indicates a batch of zero or more dimensions.</td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>2-8</td>
@@ -95,8 +95,8 @@ aclnnStatus aclnnLogdet(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>The <code>out</code> in the formula, natural logarithm of the determinant.</td>
-      <td>Must satisfy the deduction relationship with self. The shape must be consistent with the batch of self.</td>
+      <td><code>out</code> in the formula, the result of the natural logarithm of the determinant.</td>
+      <td>It must satisfy the deduction relationship with self, and its shape must be consistent with the batch of self.</td>
       <td>FLOAT, DOUBLE, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>Consistent with the batch of self</td>
@@ -105,7 +105,7 @@ aclnnStatus aclnnLogdet(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -113,9 +113,9 @@ aclnnStatus aclnnLogdet(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor(aclOpExecutor**)</td>
+      <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -146,18 +146,18 @@ aclnnStatus aclnnLogdet(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Null pointer in self or out.</td>
+      <td>A null pointer exists in the passed self or out.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type of self or out is unsupported.</td>
+      <td>The data type of self or out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shape of self has fewer than 2 dimensions or more than 8 dimensions, or the sizes of the last two dimensions are inconsistent.</td>
+      <td>The shape of self is less than 2 dimensions, greater than 8 dimensions, or the sizes of the last two dimensions do not match.</td>
     </tr>
     <tr>
-      <td>The shape of out is inconsistent with the batch size of self.</td>
+      <td>The shape of out does not match the batch size of self.</td>
     </tr>
   </tbody></table>
 
@@ -181,22 +181,22 @@ aclnnStatus aclnnLogdet(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>workspace memory address allocated on the Device side.</td>
+      <td>The workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>workspace size obtained by the first-phase API <code>aclnnLogdetGetWorkspaceSize</code>.</td>
+      <td>The workspace size obtained by the first-phase API <code>aclnnLogdetGetWorkspaceSize</code>.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor. Contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>The stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -210,9 +210,9 @@ aclnnStatus aclnnLogdet(
 - Deterministic computation description: `aclnnLogdet` defaults to a deterministic implementation.
 - The input data does not support overflow values `Inf`/`NaN`.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -243,7 +243,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-  // Boilerplate for resource initialization
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -262,7 +262,7 @@ int CreateAclTensor(
   // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -365,7 +365,7 @@ int main()
   ret = ExecOpAPI(self, out, &workspaceAddr, workspaceSize, outDeviceAddr, outShape, stream);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Release the Tensor.
+  // Release the tensor.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 

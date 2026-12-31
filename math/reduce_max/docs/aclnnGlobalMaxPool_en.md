@@ -1,6 +1,6 @@
 # aclnnGlobalMaxPool
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:35:11.140Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:44:27.899Z pushedAt=2026-12-17T06:38:04.164Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Takes the maximum value over the values in the same channel of an input tensor.
+Inputs a tensor and takes the maximum value among the values in the same channel.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnGlobalMaxPoolGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the computation flow, and then call the "aclnnGlobalMaxPool" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnGlobalMaxPoolGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call the "aclnnGlobalMaxPool" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnGlobalMaxPoolGetWorkspaceSize(
@@ -69,7 +69,7 @@ aclnnStatus aclnnGlobalMaxPool(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -77,7 +77,7 @@ aclnnStatus aclnnGlobalMaxPool(
       <td>self (aclTensor*)</td>
       <td>Input</td>
       <td>Input tensor.</td>
-      <td>Empty tensors are supported. When self is an empty tensor, the API returns success and does not write to out.</td>
+      <td>Supports empty tensors. When self is an empty tensor, the API returns success and does not write to out.</td>
       <td>FLOAT, FLOAT16, DOUBLE</td>
       <td>ND, NCHW, NCDHW</td>
       <td>4-8 dimensions</td>
@@ -87,7 +87,7 @@ aclnnStatus aclnnGlobalMaxPool(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor.</td>
-      <td>Must have the same data type as self. The first two dimensions of out are the same as those of self, and the other dimensions are all 1. Empty tensors are supported: when self is an empty tensor, the API returns success and does not write to out.</td>
+      <td>Must have the same data type as self. The first two dimensions of out are the same as self, and all other dimensions are 1. Supports empty tensors: when self is an empty tensor, the API returns success and does not write to out.</td>
       <td>FLOAT, FLOAT16, DOUBLE</td>
       <td>ND, NCHW, NCDHW</td>
       <td>4-8 dimensions</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnGlobalMaxPool(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnGlobalMaxPool(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the computation flow of the operator.</td>
+      <td>Returns the operator executor, which includes the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -128,26 +128,26 @@ aclnnStatus aclnnGlobalMaxPool(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Value</th>
-      <th>Error Code</th>
+      <th>Return Code</th>
+      <th>Code Value</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The self or out is a null pointer.</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data types of self and out are unsupported or inconsistent.</td>
+      <td>The data types of self and out are not in the supported range or are inconsistent.</td>
     </tr>
     <tr>
-      <td>The data formats of self and out do not meet the following conditions:<br>1) self and out have the same data format;<br>2) self and out support ND, NCHW, and NCDHW.</td>
+      <td>The data formats of self and out do not meet the following support conditions:<br>1) The data formats of self and out are the same.<br>2) self and out support ND, NCHW, and NCDHW.</td>
     </tr>
     <tr>
-      <td>The shapes of self and out do not meet the following conditions:<br>1) The maximum number of dimensions of self and out is 8;<br>2) The minimum number of dimensions of self and out is 4;<br>3) self and out have the same number of dimensions;<br>4) The first two dimensions of out are the same as those of self, and the other dimensions are 1.</td>
+      <td>The shapes of self and out do not meet the following support conditions:<br>(1) The maximum number of dimensions of self and out is 8.<br>(2) The minimum number of dimensions of self and out is 4.<br>(3) self and out have the same number of dimensions.<br>(4) The first two dimensions of out are the same as self, and all other dimensions are 1.</td>
     </tr>
   </tbody>
   </table>
@@ -171,22 +171,22 @@ aclnnStatus aclnnGlobalMaxPool(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnGlobalMaxPoolGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnGlobalMaxPoolGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor that contains the operator computation flow.</td>
+      <td>Operator executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -200,9 +200,9 @@ aclnnStatus aclnnGlobalMaxPool(
 - Deterministic computation:
   - aclnnGlobalMaxPool defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following is sample code for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -233,7 +233,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-    // Boilerplate code for resource initialization.
+    // Boilerplate: initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -249,20 +249,20 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device memory.
+    // Call aclrtMalloc to apply for device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-    // Call aclrtMemcpy to copy host data to device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create an aclTensor.
     *tensor = aclCreateTensor(
         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
         *deviceAddr);
@@ -271,7 +271,7 @@ int CreateAclTensor(
 
 int main()
 {
-    // Initialize the device/stream. For details, see the acl API reference.
+    // Initialize device/stream. See the acl API reference.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
@@ -301,7 +301,7 @@ int main()
     // Call the first-phase API of aclnnGlobalMaxPool.
     ret = aclnnGlobalMaxPoolGetWorkspaceSize(self, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGlobalMaxPoolGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize computed by the first-phase API.
+    // Apply for device memory based on the workspaceSize computed by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -311,11 +311,11 @@ int main()
     ret = aclnnGlobalMaxPool(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGlobalMaxPool failed. ERROR: %d\n", ret); return ret);
 
-    // Synchronously wait for the task execution to complete.
+    // Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // Obtain the output value and copy the result from the device memory to the host side.
+    // Obtain the output value and copy the result from the device-side memory to the host side.
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(

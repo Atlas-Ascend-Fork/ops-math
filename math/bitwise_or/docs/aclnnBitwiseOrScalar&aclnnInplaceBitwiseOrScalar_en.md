@@ -1,6 +1,6 @@
 # aclnnBitwiseOrScalar&aclnnInplaceBitwiseOrScalar
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:36:15.767Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:10:17.650Z pushedAt=2026-12-17T06:38:03.784Z nl=2 -->
 
 ## Applicable Products
 
@@ -34,14 +34,14 @@
   \text{self}_i \, | \, \text{other}
   $$
 
-## Function Prototype
+## Prototype
 
 aclnnBitwiseOrScalar and aclnnInplaceBitwiseOrScalar implement the same functionality. The differences are as follows. Choose the appropriate operator based on your actual scenario.
 
 - aclnnBitwiseOrScalar: Requires creating a new output tensor object to store the computation result.
 - aclnnInplaceBitwiseOrScalar: Does not require creating a new output tensor object. The computation result is stored directly in the memory of the input tensor.
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must call "aclnnBitwiseOrScalarGetWorkspaceSize" or "aclnnInplaceBitwiseOrScalarGetWorkspaceSize" first to obtain the workspace size required for computation and the executor containing the operator computation process, and then call "aclnnBitwiseOrScalar" or "aclnnInplaceBitwiseOrScalar" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnBitwiseOrScalarGetWorkspaceSize" or "aclnnInplaceBitwiseOrScalarGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process, and then call the "aclnnBitwiseOrScalar" or "aclnnInplaceBitwiseOrScalar" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnBitwiseOrScalarGetWorkspaceSize(
@@ -105,18 +105,18 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor that performs a bitwise OR operation with other.</td>
-      <td>The shape must be the same as that of out.</td>
+      <td>Input tensor that performs bitwise OR operation with other.</td>
+      <td>The shape must be consistent with out.</td>
       <td>BOOL, INT8, INT16, UINT16, INT32, INT64, UINT8, UINT32, UINT64</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Does not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>other (aclScalar*)</td>
       <td>Input</td>
-      <td>Input scalar that performs a bitwise OR operation with self.</td>
-      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">tensor-tensor deduction relationship</a> with self.</td>
+      <td>Input scalar that performs bitwise OR operation with self.</td>
+      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship between tensors</a> with self.</td>
       <td>BOOL, INT8, INT16, UINT16, INT32, INT64, UINT8, UINT32, UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -126,7 +126,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor that stores the computation result.</td>
-      <td>The shape must be the same as that of self. When out is BOOL, both self and other must be BOOL.</td>
+      <td>The shape must be consistent with self. When out is BOOL, both self and other must be BOOL.</td>
       <td>BOOL, INT8, INT16, UINT16, INT32, INT64, UINT8, FLOAT, FLOAT16, DOUBLE, BFLOAT16, UINT32, UINT64, COMPLEX64, COMPLEX128</td>
       <td>ND</td>
       <td>-</td>
@@ -135,7 +135,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size that needs to be allocated on the Device.</td>
+      <td>Returns the workspace size that needs to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -155,22 +155,22 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
   </tbody></table>
 
   <!-- npu="950" id7 -->
-  - <term>Ascend 950PR&950DT products</term>: The data types of self and other must satisfy [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
+  - <term>Ascend 950PR&950DT products</term>: The data types of self and other must satisfy the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - x1 is INT8, x2 is INT8, x1Scale is FLOAT32, and x2Scale is FLOAT32.
-    - The data types of self and other do not support UINT32, UINT64;
+  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>:
+    - The data types of self and other do not support UINT32, UINT64.
     - The data type of out does not support UINT32, UINT64, COMPLEX64, COMPLEX128.
   <!-- end id8 -->
   <!-- npu="910,310p" id9 -->
   - <term>Atlas inference products</term>, <term>Atlas training products</term>:
-    - The data types of self and other do not support UINT32, UINT64;
+    - The data types of self and other do not support UINT32, UINT64.
     - The data type of out does not support BFLOAT16, UINT32, UINT64, COMPLEX64, COMPLEX128.
   <!-- end id9 -->
 
 - **Return value**
 
-  aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -189,7 +189,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input self, other, or out is a null pointer.</td>
+      <td>The passed-in self, other, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
@@ -197,7 +197,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <td>The data type of self or other is not within the supported range.</td>
     </tr>
     <tr>
-      <td>self and other do not comply with the data type deduction rules.</td>
+      <td>self and other do not satisfy the data type deduction rules.</td>
     </tr>
     <tr>
       <td>The data type deduced from self and other cannot be converted to the data type of out.</td>
@@ -206,7 +206,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <td>The shapes of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of self or out is greater than 8.</td>
+      <td>The dimension of self or out is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -230,29 +230,29 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The size of the workspace memory allocated on the device, obtained by the first-phase API aclnnBitwiseOrScalarGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnBitwiseOrScalarGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the computation flow of the operator.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: Return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## aclnnInplaceBitwiseOrScalarGetWorkspaceSize
 
@@ -276,25 +276,25 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>Input/output tensor that performs a bitwise OR operation with other. The computation result is stored in selfRef.</td>
+      <td>Input and output tensor that performs bitwise OR operation with other. The computation result is stored in selfRef.</td>
       <td>When selfRef is BOOL, other must be BOOL.</td>
       <td>BOOL, INT8, INT16, UINT16, INT32, INT64, UINT8, UINT32, UINT64</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Does not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>other (aclScalar*)</td>
       <td>Input</td>
-      <td>Input scalar that performs a bitwise OR operation with selfRef.</td>
-      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">tensor-tensor deduction relationship</a> with selfRef.</td>
+      <td>Input scalar that performs bitwise OR operation with selfRef.</td>
+      <td>The data type must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship between tensors</a> with selfRef.</td>
       <td>BOOL, INT8, INT16, UINT16, INT32, INT64, UINT8, UINT32, UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -303,7 +303,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the Device.</td>
+      <td>Returns the workspace size that needs to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -313,7 +313,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the computation flow of the operator.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -323,10 +323,10 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
   </tbody></table>
 
   <!-- npu="950" id10 -->
-  - <term>Ascend 950PR&950DT products</term>: The data types of selfRef and other must conform to the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md) and be convertible after the deduction.
+  - <term>Ascend 950PR&950DT products</term>: The data types of selfRef and other must satisfy the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md), and must be data types that can be converted after deduction.
   <!-- end id10 -->
   <!-- npu="A3,910b,910,310p" id11 -->
-  - <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, <term>Atlas training products</term>: The data types of selfRef and other do not support UINT32 or UINT64.
+  - Atlas A3 products, Atlas A2 products, Atlas inference products, and Atlas training products: The data types of selfRef and other do not support UINT32 or UINT64.
   <!-- end id11 -->
 
 - **Return value**
@@ -350,7 +350,7 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef or other is a null pointer.</td>
+      <td>The passed-in selfRef or other is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
@@ -358,13 +358,13 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
       <td>The data type of selfRef or other is not within the supported range.</td>
     </tr>
     <tr>
-      <td>selfRef and other do not conform to the data type deduction rules.</td>
+      <td>selfRef and other do not satisfy the data type deduction rules.</td>
     </tr>
     <tr>
       <td>The data type deduced from selfRef and other cannot be converted to the data type of selfRef.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of selfRef is greater than 8.</td>
+      <td>The dimension of selfRef is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -388,38 +388,38 @@ aclnnStatus aclnnInplaceBitwiseOrScalar(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace requested on the Device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace requested on the Device, obtained by the first-phase API aclnnInplaceBitwiseOrScalarGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnInplaceBitwiseOrScalarGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation process.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream on which the task is executed.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnBitwiseOrScalar&aclnnInplaceBitwiseOrScalar defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about how to compile and run, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -448,7 +448,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate code for resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -465,33 +465,33 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to apply for device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy the host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Fill in deviceId based on the actual device in use.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as needed.
+  // check: handle it based on your needs
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output. Customize the construction based on the API.
+  // 2. Construct input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {2, 2};
   std::vector<int64_t> outShape = {2, 2};
   void* selfDeviceAddr = nullptr;
@@ -502,38 +502,38 @@ int main() {
   std::vector<int64_t> selfHostData = {0, 1, 2, 3};
   std::vector<int64_t> outHostData = {0, 0, 0, 0};
   int64_t otherValue = 1;
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT64, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the other aclScalar.
+  // Create other aclScalar
   other = aclCreateScalar(&otherValue, aclDataType::ACL_INT64);
   CHECK_RET(other != nullptr, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT64, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   // Example of calling the aclnnBitwiseOrScalar API
-  // 3. Call the CANN operator library API.
-  // Call the first-phase API of aclnnBitwiseOrScalar.
+  // 3. Call the CANN operator library API
+  // Call the first-phase API of aclnnBitwiseOrScalar
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   ret = aclnnBitwiseOrScalarGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnBitwiseOrScalarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnBitwiseOrScalar.
+  // Call the second-phase API of aclnnBitwiseOrScalar
   ret = aclnnBitwiseOrScalar(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnBitwiseOrScalar failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to complete
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result in device memory to the host side. Modify the code according to the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -543,12 +543,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. Release the aclTensor and aclScalar. Modify the code according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(other);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify the code according to the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
@@ -590,7 +590,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -607,34 +607,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy the host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Perform custom construction as required by the API.
+  // 2. Construct input and output. Customize the construction based on the API definition.
   std::vector<int64_t> selfShape = {2, 2};
   void* selfDeviceAddr = nullptr;
   aclTensor* self = nullptr;
@@ -642,20 +642,20 @@ int main() {
   std::vector<int64_t> selfHostData = {0, 1, 2, 3};
 
   int64_t otherValue = 1;
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT64, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the other aclScalar.
+  // Create other aclScalar
   other = aclCreateScalar(&otherValue, aclDataType::ACL_INT64);
   CHECK_RET(other != nullptr, return ret);
 
-  // 3. Call the CANN operator library API, and change it to the specific API name
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnInplaceBitwiseOrScalar
   ret = aclnnInplaceBitwiseOrScalarGetWorkspaceSize(self, other, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceBitwiseOrScalarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory using the workspaceSize calculated by the first-phase API
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -665,11 +665,11 @@ int main() {
   ret = aclnnInplaceBitwiseOrScalar(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceBitwiseOrScalar failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task to complete
+  // 4. (Boilerplate) Synchronously wait for the task execution to complete
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value, and copy the result from the device side to the host side. Change it according to the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(selfShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
@@ -679,10 +679,10 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Change them according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(other);
-  // 7. Release device resources. Change them according to the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

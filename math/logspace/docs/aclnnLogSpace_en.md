@@ -1,6 +1,6 @@
 # aclnnLogSpace
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:38:48.289Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:33:38.691Z pushedAt=2026-12-17T06:38:04.053Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,9 +33,9 @@ $$
 \text{result} = \left(\text{base}^\text{start},\ \text{base}^{\left(\text{start} + \frac{\text{end} - \text{start}}{\text{steps} - 1}\right)},\ \ldots,\ \text{base}^{\left(\text{start} + (\text{steps} - 2) * \frac{\text{end} - \text{start}}{\text{steps} - 1}\right)},\ \text{base}^\text{end}\right)
 $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnLogSpaceGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call "aclnnLogSpace" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnLogSpaceGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call the "aclnnLogSpace" API to perform the computation.
 
 ```cpp
 aclnnStatus aclnnLogSpaceGetWorkspaceSize(
@@ -78,14 +78,14 @@ aclnnStatus aclnnLogSpace(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions(shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>start (aclScalar*)</td>
       <td>Input</td>
-      <td>First input of LogSpace, specifying the starting exponent of the log sequence.</td>
+      <td>Indicates the first input of LogSpace, the start exponent of the logarithm sequence.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, BFLOAT16, DOUBLE, UINT64, UINT32, UINT16, UINT8, INT64, INT32, INT16, INT8, BOOL</td>
       <td>ND</td>
@@ -95,7 +95,7 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>end (aclScalar*)</td>
       <td>Input</td>
-      <td>Second input of LogSpace, specifying the ending exponent of the log sequence.</td>
+      <td>Indicates the second input of LogSpace, the end exponent of the logarithm sequence.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, BFLOAT16, DOUBLE, UINT64, UINT32, UINT16, UINT8, INT64, INT32, INT16, INT8, BOOL</td>
       <td>ND</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>result (aclTensor*)</td>
       <td>Output</td>
-      <td>Output of LogSpace, the logarithmically spaced sequence tensor.</td>
+      <td>Indicates the output of LogSpace, the output logarithmically spaced sequence tensor.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
@@ -135,7 +135,7 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnLogSpace(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -207,22 +207,22 @@ aclnnStatus aclnnLogSpace(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The workspace size allocated on the Device, obtained by the first-phase API aclnnLogSpaceGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnLogSpaceGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor that contains the operator computation process.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -237,11 +237,11 @@ aclnnStatus aclnnLogSpace(
 
   - aclnnLogSpace defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include <math.h>
@@ -269,7 +269,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate code for initialization.
+  // Boilerplate, initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -296,56 +296,56 @@ int CreateOutputAclTensor(
     return 0;
 }
 int main() {
-  // 1. (boilerplate) Initialize the device/stream. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API documentation.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Customize them as required by the API.
+  // 2. Construct input and output. Customize the construction based on the API definition.
   void* outDeviceAddr = nullptr;
   aclScalar* start = nullptr;
   aclScalar* end = nullptr;
   aclTensor* out = nullptr;
 
-  float startValue = 0.0f;  //Start exponent
-  float endValue = 2.0f;    //End exponent
-  int64_t steps = 5;    //Number of steps
-  float base = 10.0;    //Base
+  float startValue = 0.0f;  // Start exponent
+  float endValue = 2.0f;    // End exponent
+  int64_t steps = 5;    // Number of steps
+  float base = 10.0;    // Base
 
   std::vector<int64_t> shape = {steps};
 
-  // Create start aclScalar.
+  // Create the start aclScalar
   start = aclCreateScalar(&startValue, aclDataType::ACL_FLOAT);
   CHECK_RET(start != nullptr, LOG_PRINT("create start scalar failed\n"); return -1);
-  // Create end aclScalar.
+  // Create the end aclScalar
   end = aclCreateScalar(&endValue, aclDataType::ACL_FLOAT);
   CHECK_RET(end != nullptr, LOG_PRINT("create end scalar failed\n"); return -1);
-  // Create out aclTensor.
+  // Create the out aclTensor
   ret = CreateOutputAclTensor<float>(shape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("create output tensor failed\n"); return ret);
-  // 3. Call a CANN operator library API
+  // 3. Call the CANN operator library API
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the aclnnLogSpace first-phase API
+  // Call the first-phase API of aclnnLogSpace
   ret = aclnnLogSpaceGetWorkspaceSize(start, end, steps, base, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogSpaceGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API
+  // Request device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > static_cast<uint64_t>(0)) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnLogSpace second-phase API
+  // Call the second-phase API of aclnnLogSpace
   ret = aclnnLogSpace(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogSpace failed. ERROR: %d\n", ret); return ret);
 
-  // 4. Synchronize and wait for the task execution to complete
+  // 4. Synchronize and wait for the task execution to end
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on device memory to the host
+  // 5. Obtain the output value and copy the result from device memory to the host side
   auto size = GetShapeSize(shape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -360,7 +360,7 @@ int main() {
   aclDestroyScalar(end);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify as required by the specific API definition
+  // 7. Release Device resources. Modify based on the specific API definition.
   aclrtFree(outDeviceAddr);
   if (workspaceSize > static_cast<uint64_t>(0)) {
     aclrtFree(workspaceAddr);

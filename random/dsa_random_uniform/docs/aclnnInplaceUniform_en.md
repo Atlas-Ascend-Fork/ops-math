@@ -1,6 +1,6 @@
 # aclnnInplaceUniform
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:46:10.844Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:10:09.677Z pushedAt=2026-12-17T06:38:04.442Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Generates random numbers from a discrete uniform distribution over the interval [from, to) and fills them into the selfRef tensor. (The BOOL type of this API is deprecated. If needed, use the aclnnBernoulli or aclnnInplaceBernoulli API instead.)
+Generates random numbers that take values from a discrete uniform distribution in the [from, to) range and fills them into the selfRef tensor. (The BOOL type of this API is deprecated. To use BOOL, use aclnnBernoulli or aclnnInplaceBernoulli instead.)
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnInplaceUniformGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the computation process of the operator, and then call "aclnnInplaceUniform" to perform the computation.
+Each operator is a [two-phase API](../../../docs/en/context/two_phase_api.md). First call aclnnInplaceUniformGetWorkspaceSize to obtain the workspace size required for computation and the executor that includes the operator computation flow. Then call aclnnInplaceUniform to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
@@ -66,85 +66,85 @@ aclnnStatus aclnnInplaceUniform(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-5agr">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">Data Type</th>
-      <th class="tg-0pky">Data Format</th>
-      <th class="tg-0pky">Shape</th>
-      <th class="tg-0pky">Non-contiguous tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Shape</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">selfRef (aclTensor*)</td>
-      <td class="tg-0pky">Input/Output</td>
-      <td class="tg-0pky">Input and output tensor.</td>
-      <td class="tg-0pky">Supports empty tensors.</td>
-      <td class="tg-0pky">FLOAT32, INT32, INT64, BFLOAT16, FLOAT16, INT16, INT8, UINT8, DOUBLE</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
+      <td>selfRef (aclTensor*)</td>
+      <td>Input/Output</td>
+      <td>Input and output tensor.</td>
+      <td>Supports the empty tensor use case.</td>
+      <td>FLOAT32, INT32, INT64, BFLOAT16, FLOAT16, INT16, INT8, UINT8, DOUBLE</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">from (double)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Left boundary of the discrete uniform distribution.</td>
-      <td class="tg-0pky">The value of from must be within the value range of the data type of selfRef, and from must be less than or equal to to.</td>
-      <td class="tg-0pky">DOUBLE</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>from (double)</td>
+      <td>Input</td>
+      <td>Left boundary of the discrete uniform distribution.</td>
+      <td>The value of from must be within the representation range of the selfRef data type, and must be less than or equal to to.</td>
+      <td>DOUBLE</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">to (double)</td>
-      <td class="tg-0lax">Input</td>
-      <td class="tg-0lax">Right boundary for sampling values in the discrete uniform distribution.</td>
-      <td class="tg-0lax">The value of to must be within the value range of the data type of selfRef.</td>
-      <td class="tg-0lax">DOUBLE</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>to (double)</td>
+      <td>Input</td>
+      <td>Right boundary of the discrete uniform distribution.</td>
+      <td>The value of to must be within the representation range of the selfRef data type.</td>
+      <td>DOUBLE</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">seed (uint64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Seed of the random number generator. It affects the generated random number sequence.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">UINT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>seed (uint64_t)</td>
+      <td>Input</td>
+      <td>Seed of the random number generator. It affects the generated random number sequence.</td>
+      <td>-</td>
+      <td>UINT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">offset (uint64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Offset of the random number generator. It affects the position of the generated random number sequence. After the offset is set, the random number sequence starts from the specified position.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">UINT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>offset (uint64_t)</td>
+      <td>Input</td>
+      <td>Offset of the random number generator. It affects the position of the generated random number sequence. After the offset is set, the generated random number sequence starts from the specified position.</td>
+      <td>-</td>
+      <td>UINT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">workspaceSize (uint64_t*)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the workspace size to be requested on the Device.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">executor (aclOpExecutor**)</td>
-      <td class="tg-0pky">Output</td>
-      <td class="tg-0pky">Returns the op executor, including the operator computation flow.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the op executor, which includes the operator computation flow.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -165,7 +165,7 @@ aclnnStatus aclnnInplaceUniform(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -173,7 +173,7 @@ aclnnStatus aclnnInplaceUniform(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input selfRef is a null pointer.</td>
+      <td>The passed selfRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
@@ -213,17 +213,17 @@ aclnnStatus aclnnInplaceUniform(
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device. The value is obtained by calling the first-phase API aclnnInplaceUniformGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnInplaceUniformGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor. Contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -239,14 +239,14 @@ aclnnStatus aclnnInplaceUniform(
 <!-- npu="950" id8 -->
 - <term>Ascend 950PR&950DT products</term>:
   - When the PyTorch-aligned mode is set through aclnnSetPytorchRandom, offset must be a multiple of 4.
-  - The values of from and to cannot exceed the representable range of the self data type.
-  - The value of to - from cannot exceed the representable range of the self data type.
+  - The values of from and to must not exceed the value range of the self data type.
+  - The value of to - from must not exceed the representation range of the selfRef data type.
 
 <!-- end id8 -->
 
-## Example
+## Examples
 
-The sample code is for reference only. For details about how to compile and run it, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include "acl/acl.h"
@@ -275,7 +275,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate: resource initialization.
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -289,36 +289,36 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to apply for memory on the device.
+    // Call aclrtMalloc to allocate device memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-    // Call aclrtMemcpy to copy data from the host to the device memory.
+    // Call aclrtMemcpy to copy host data to the device memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Compute the strides of the contiguous tensor.
+    // Calculate the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. Boilerplate: device/stream initialization. For details, see the acl API manual.
-    // Set deviceId based on the actual device.
+    // 1. Boilerplate. Initialize device/stream. Refer to the acl API manual.
+    // Fill in deviceId according to the actual device.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Check and handle according to your needs.
+    // Handle check according to your needs.
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the input and output tensors based on the API definition.
+    // 2. Construct input and output. Construct them based on the API definition.
     std::vector<int64_t> selfRefShape = {4, 2};
     void* selfRefDeviceAddr = nullptr;
     aclTensor* selfRef = nullptr;
@@ -330,13 +330,13 @@ int main() {
     double to = 4.4;
     uint64_t seed = 0;
     uint64_t offset = 0;
-    // 3. Call the CANN operator library API and replace it with the specific API.
+    // 3. Call the CANN operator library API. Modify it to the specific API.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the first-phase API of aclnnInplaceUniform.
     ret = aclnnInplaceUniformGetWorkspaceSize(selfRef, from, to, seed, offset, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceUniformGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize computed by the first-phase API.
+    // Allocate device memory based on the workspaceSize calculated by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -345,10 +345,10 @@ int main() {
     // Call the second-phase API of aclnnInplaceUniform.
     ret = aclnnInplaceUniform(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceUniform failed. ERROR: %d\n", ret); return ret);
-    // 4. Boilerplate. Synchronously wait for the task to complete.
+    // 4. Boilerplate. Synchronize and wait for the task to finish.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value and copy the result from device memory to host memory. Modify the code based on the specific API definition.
+    // 5. Obtain the output value. Copy the result from the device memory to the host. Modify it based on the specific API definition.
     auto size = GetShapeSize(selfRefShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfRefDeviceAddr, size * sizeof(float),
@@ -358,10 +358,10 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release the aclTensor and aclScalar. Modify the code based on the specific API definition.
+    // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
     aclDestroyTensor(selfRef);
 
-    // 7. Release device resources. Modify based on the specific API definition.
+    // 7. Release device resources. Modify it based on the specific API definition.
     aclrtFree(selfRefDeviceAddr);
     if (workspaceSize > 0) {
       aclrtFree(workspaceAddr);

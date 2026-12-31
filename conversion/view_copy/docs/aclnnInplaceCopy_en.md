@@ -1,6 +1,6 @@
 # aclnnInplaceCopy
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:41:03.503Z pushedAt=2026-11-25T07:56:49.786Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:18:55.724Z pushedAt=2026-12-17T06:38:03.170Z nl=2 -->
 
 ## Applicable Products
 
@@ -98,7 +98,7 @@ aclnnStatus aclnnInplaceCopy(
       <td>selfRef (aclTensor *)</td>
       <td>Input/Output</td>
       <td>selfRef in the formula.</td>
-      <td>Note that copying between complex numbers is supported only when selfRef is contiguous, and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with src.</td>
+      <td>Note that copying between complex numbers is supported only when selfRef is contiguous. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with src.</td>
       <td>INT8, INT16, INT32, INT64, UINT8, FLOAT16, FLOAT32, BOOL, DOUBLE, COMPLEX64, COMPLEX128, UINT16, UINT32, UINT64, BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceCopy(
       <td>src (aclTensor *)</td>
       <td>Input</td>
       <td>src in the formula.</td>
-      <td>Note that copying between complex numbers is supported only when selfRef is contiguous, and the shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
+      <td>Note that copying between complex numbers is supported only when selfRef is contiguous. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef.</td>
       <td>INT8, INT16, INT32, INT64, UINT8, FLOAT16, FLOAT32, BOOL, DOUBLE, COMPLEX64, COMPLEX128, UINT16, UINT32, UINT64, BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -127,7 +127,7 @@ aclnnStatus aclnnInplaceCopy(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnInplaceCopy(
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>The passed selfRef or src is a null pointer.</td>
+        <td>selfRef or src is a null pointer.</td>
       </tr>
       <tr>
         <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnInplaceCopy(
         <td>The shape of src cannot be broadcast to selfRef.</td>
       </tr>
       <tr>
-        <td>The data type of src is not in the supported range, or cannot be converted to selfRef.</td>
+        <td>The data type of src is not supported, or cannot be converted to selfRef.</td>
       </tr>
     </tbody>
     </table>
@@ -190,22 +190,22 @@ aclnnStatus aclnnInplaceCopy(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceCopyGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceCopyGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>The op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>The stream that executes the task.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -288,7 +288,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: initialize resources.
+  // Boilerplate. Initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -302,35 +302,35 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate memory on the device side.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy data from the host side to the device memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-  // Fill in deviceId according to your actual device.
+  // 1. (Boilerplate) Initialize the device/stream. See the acl API manual.
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle check according to your needs.
+  // Handle check as needed.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct input and output. Customize the construction according to the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfRefShape = {4, 2};
   std::vector<int64_t> srcShape = {4, 2};
   void* selfRefDeviceAddr = nullptr;
@@ -339,10 +339,10 @@ int main() {
   aclTensor* src = nullptr;
   std::vector<float> selfRefHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   std::vector<float> srcHostData = {1, 1, 1, 2, 2, 2, 3, 3};
-  // Create selfRef aclTensor.
+  // Create the selfRef aclTensor.
   ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_FLOAT, &selfRef);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create other aclTensor.
+  // Create the other aclTensor.
   ret = CreateAclTensor(srcHostData, srcShape, &srcDeviceAddr, aclDataType::ACL_FLOAT, &src);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -352,7 +352,7 @@ int main() {
   // Call the first-phase API of aclnnInplaceCopy.
   ret = aclnnInplaceCopyGetWorkspaceSize(selfRef, src, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceCopyGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory according to the workspaceSize calculated by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -361,10 +361,10 @@ int main() {
   // Call the second-phase API of aclnnInplaceCopy.
   ret = aclnnInplaceCopy(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceCopy failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronously wait for the task to finish.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it according to the specific API definition.
+  // 5. Obtain the output value and copy the result from the device memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(selfRefShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfRefDeviceAddr, size * sizeof(float),

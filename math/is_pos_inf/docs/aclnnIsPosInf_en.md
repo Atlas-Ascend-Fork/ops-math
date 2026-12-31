@@ -1,6 +1,6 @@
 # aclnnIsPosInf
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:18:08.464Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:26:56.897Z pushedAt=2026-12-17T06:38:03.980Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,9 +27,9 @@
 
 Determines whether the elements of the input tensor are positive infinity.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnIsPosInfGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor containing the operator computation process. Then call the "aclnnIsPosInf" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnIsPosInfGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call the "aclnnIsPosInf" API to perform the computation.
 
 ```Cpp
 aclnnStatus aclnnIsPosInfGetWorkspaceSize(
@@ -69,14 +69,14 @@ aclnnStatus aclnnIsPosInf(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor, self in the formula.</td>
+      <td>Input tensor, which is self in the formula.</td>
       <td>-</td>
       <td>FLOAT, FLOAT16, BFLOAT16, INT32, INT64, INT16, INT8, UINT8, BOOL</td>
       <td>ND</td>
@@ -86,8 +86,8 @@ aclnnStatus aclnnIsPosInf(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, out in the formula.</td>
-      <td>The data type is BOOL. The shape is the same as that of self.</td>
+      <td>Output tensor, which is out in the formula.</td>
+      <td>The data type is BOOL. The shape is the same as self.</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnIsPosInf(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnIsPosInf(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnIsPosInf(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term> and <term>Atlas inference products</term>: BFLOAT16 is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -132,7 +132,7 @@ aclnnStatus aclnnIsPosInf(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -140,7 +140,7 @@ aclnnStatus aclnnIsPosInf(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self or out is a null pointer.</td>
+      <td>The passed self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
@@ -148,7 +148,7 @@ aclnnStatus aclnnIsPosInf(
       <td>The data type of self or out is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The dimensions of self and out exceed 8.</td>
+      <td>The dimension of self or out exceeds 8.</td>
     </tr>
     <tr>
       <td>The shapes of self and out are inconsistent.</td>
@@ -174,22 +174,22 @@ aclnnStatus aclnnIsPosInf(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory requested on the Device.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory requested on the Device, obtained by the first-phase API aclnnIsPosInfGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnIsPosInfGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Specifies the stream for task execution.</td>
     </tr>
   </tbody></table>
 
@@ -199,12 +199,12 @@ aclnnStatus aclnnIsPosInf(
 
 ## Constraints
 
-- deterministic computation:
+- Deterministic computation:
   - aclnnIsPosInf defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -233,7 +233,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // boilerplate, resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -247,11 +247,11 @@ template<typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for memory on the device.
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -314,7 +314,7 @@ int main() {
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // Release device resources. Modify based on the definition of the specific API.
+  // Release device resources. Modify this based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

@@ -1,6 +1,6 @@
 # aclnnReplicationPad2d
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:25:00.765Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:11:25.227Z pushedAt=2026-12-17T06:38:03.077Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,7 +33,7 @@
                 [3,4,5],
                 [6,7,8]]]])
   padding([2,2,2,2])
-  Output is([[[[0,0,0,1,2,2,2],
+  Output is ([[[[0,0,0,1,2,2,2],
   [0,0,0,1,2,2,2],
   [0,0,0,1,2,2,2],
   [3,3,3,4,5,5,5],
@@ -42,9 +42,9 @@
   [6,6,6,7,8,8,8]]]])
   ```
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnReplicationPad2dGetWorkspaceSize" API first to obtain the workspace size required for the computation and an executor that contains the computation process of the operator, and then call the "aclnnReplicationPad2d" API to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnReplicationPad2dGetWorkspaceSize" API to obtain the workspace size required for computation and the op executor that contains the operator computation flow. Then call the "aclnnReplicationPad2d" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnReplicationPad2dGetWorkspaceSize(
@@ -92,8 +92,8 @@ aclnnStatus aclnnReplicationPad2d(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>The original input data to be padded.</td>
-      <td>-</td>
+      <td>Original input data to be padded.</td>
+      <td>Supports empty tensor (only supports empty tensor whose batch dimension is 0 and other dimensions are not 0).</td>
       <td>BOOL, INT8, UINT8, INT16, UINT16, FLOAT16, BFLOAT16, INT32, UINT32, FLOAT32, INT64, UINT64, DOUBLE, COMPLEX64, COMPLEX128, HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0</td>
       <td>ND</td>
       <td>3-4</td>
@@ -102,8 +102,8 @@ aclnnStatus aclnnReplicationPad2d(
     <tr>
       <td>padding (aclIntArray*)</td>
       <td>Input</td>
-      <td>The padding sizes for the input.</td>
-      <td><ul><li>The data type length is 4. The values represent the padding sizes for left, right, top, and bottom in this order.</li><li>The values of the first two dimensions of padding must be smaller than the value of the last dimension of self, and the values of the last two dimensions must be smaller than the value of the second-to-last dimension of self.</li></ul></td>
+      <td>Size to be padded in the input.</td>
+      <td>Length is 4. The values represent the padding values for left, right, top, and bottom in order.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -113,16 +113,16 @@ aclnnStatus aclnnReplicationPad2d(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output result after padding.</td>
-      <td>Except for the last two dimensions to be padded, the output shape must be consistent with that of self. The value of the second-to-last dimension of out equals the value of the second-to-last dimension of self plus the last two values of padding, and the value of the last dimension of out equals the value of the last dimension of self plus the first two values of padding.</td>
-      <td>Same as self</td>
+      <td>In the output shape, except for the last two dimensions to be padded, it must be consistent with self. The value of the last two dimensions of out is equal to the value of the last two dimensions of self plus the corresponding padding value. Supports empty tensor (only supports empty tensor whose batch dimension is 0 and other dimensions are not 0).</td>
+      <td>Consistent with self</td>
       <td>ND</td>
-      <td>Dimensions are the same as those of self.</td>
+      <td>Dimension consistent with self</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -132,7 +132,7 @@ aclnnStatus aclnnReplicationPad2d(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -157,32 +157,32 @@ aclnnStatus aclnnReplicationPad2d(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
-      <th>Error Codes</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed-in self, padding, or out is a null pointer.</td>
+      <td>The passed self, padding, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data type or data format of self or out is out of the supported range.</td>
+      <td>The data type or data format of self or out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data types of self and out are inconsistent.</td>
+      <td>The data type of self and out is inconsistent.</td>
     </tr>
     <tr>
-      <td>The input shapes of self, padding, and out are out of the supported range.</td>
+      <td>The input shape of self, padding, or out is outside the supported range.</td>
     </tr>
     <tr>
-      <td>self or out is an empty tensor, and the values of the last three dimensions of self contain 0.</td>
+      <td>self or out is an empty tensor, and the value of the last three dimensions of self is 0.</td>
     </tr>
     <tr>
-      <td>The values of the last two dimensions of out are not equal to the values of the last two dimensions of self plus the corresponding padding.</td>
+      <td>The value of the last two dimensions of out is not equal to the value of the last two dimensions of self plus the corresponding padding.</td>
     </tr>
   </tbody>
   </table>
@@ -206,22 +206,22 @@ aclnnStatus aclnnReplicationPad2d(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address allocated on the Device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by calling the first-phase API aclnnReplicationPad2dGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnReplicationPad2dGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -235,15 +235,15 @@ aclnnStatus aclnnReplicationPad2d(
 - Deterministic computation:
   - aclnnReplicationPad2d defaults to a deterministic implementation.
 
-<!-- npu="910b,A3" id8 -->
-- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT16/FLOAT32/BFLOAT16 does not support negative padding. If padding contains a negative value, ACLNN_ERR_PARAM_INVALID is returned.
+<!-- npu="A3,910b" id8 -->
+- <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: FLOAT16/FLOAT32/BFLOAT16 do not support negative padding (returns ACLNN_ERR_PARAM_INVALID).
 <!-- end id8 -->
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution procedure, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include "acl/acl.h"
 #include "aclnnop/aclnn_replication_pad2d.h"
 #include <iostream>
@@ -284,35 +284,35 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device-side memory.
+    // Call aclrtMalloc to allocate device memory
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-    // Call aclrtMemcpy to copy host-side data to the device-side memory.
+    // Call aclrtMemcpy to copy host data to device memory
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = static_cast<int64_t>(shape.size()) - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. Boilerplate: device/stream initialization. For details, see the acl API manual.
-    // Set deviceId based on the actual device.
+    // 1. Boilerplate, device/stream initialization, see the acl API manual
+    // Fill in deviceId based on your own device
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    // Process check as needed.
+    // check, handle based on your own needs
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. Construct the input and output based on the API definition.
+    // 2. Construct input and output, need to be based on the API definition
     std::vector<int64_t> selfShape = {1, 1, 2, 2};
     std::vector<int64_t> outShape = {1, 1, 4, 4};
     void* selfDeviceAddr = nullptr;
@@ -325,23 +325,23 @@ int main() {
     std::vector<int64_t> paddingData = {1, 1, 1, 1};
     std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    // Create the self aclTensor.
+    // Create self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // Create the padding aclIntArray.
+    // Create padding aclIntArray
     padding = aclCreateIntArray(paddingData.data(), 4);
     CHECK_RET(padding != nullptr, return ret);
-    // Create the out aclTensor
+    // Create out aclTensor
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 3. Call the CANN operator library API, and change it to the specific API
+    // 3. Call the CANN operator library API, need to modify to the specific API
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // Call the first-phase API of aclnnReplicationPad2d
     ret = aclnnReplicationPad2dGetWorkspaceSize(self, padding, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReplicationPad2dGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize calculated by the first-phase API
+    // Allocate device memory based on the workspaceSize computed by the first-phase API
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -350,10 +350,10 @@ int main() {
     // Call the second-phase API of aclnnReplicationPad2d
     ret = aclnnReplicationPad2d(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReplicationPad2d failed. ERROR: %d\n", ret); return ret);
-    // 4. Fixed boilerplate: synchronously wait for the task execution to complete
+    // 4. Boilerplate, synchronize and wait for the task to finish
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-    // 5. Obtain the output value and copy the result from device memory to host memory. Modify it based on the API definition
+    // 5. Obtain the output value, copy the result on device memory to host, need to modify based on the specific API definition
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(float),
@@ -364,12 +364,12 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar. Modify it based on the API definition
+    // 6. Release aclTensor and aclScalar, need to modify based on the specific API definition
     aclDestroyTensor(self);
     aclDestroyIntArray(padding);
     aclDestroyTensor(out);
 
-    // 7. Release device resources. Modify it based on the API definition
+    // 7. Release device resources, need to modify based on the specific API definition
     aclrtFree(selfDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > 0) {

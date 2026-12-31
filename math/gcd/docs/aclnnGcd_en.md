@@ -1,6 +1,6 @@
 # aclnnGcd
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:07:23.494Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:22:54.440Z pushedAt=2026-12-17T06:38:03.924Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Computes the element-wise greatest common divisor of the given self and other, where both self and other must be integers.
+Computes the element-wise greatest common divisor of the given self and other. Both self and other must be of an integer type or BOOL, and they cannot both be BOOL. After BOOL is converted to an integer type according to the data type derivation rule, both sides are integers and participate in the computation.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnGcdGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the computation process of the operator. Then call "aclnnGcd" to perform the computation.
+Each operator is a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnGcdGetWorkspaceSize" API to obtain the workspace size required for the computation and the executor that includes the operator computation process. Then call the "aclnnGcd" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnGcdGetWorkspaceSize(
@@ -70,16 +70,16 @@ aclnnStatus aclnnGcd(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Shape</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Target tensor to be converted.</td>
-      <td>The data type must conform to the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rules</a> with other. The shape must comply with the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</td>
-      <td>UINT8, INT8, INT16, INT32, INT64</td>
+      <td>Indicates the target tensor to be converted.</td>
+      <td>The data type and the data type of other must satisfy the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">data type derivation rule</a>. The data types of self and other do not support simultaneously being BOOL. The shape and the shape of other satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</td>
+      <td>UINT8, INT8, INT16, INT32, INT64, BOOL</td>
       <td>ND</td>
       <td>1-8</td>
       <td>√</td>
@@ -87,9 +87,9 @@ aclnnStatus aclnnGcd(
     <tr>
       <td>other (aclTensor*)</td>
       <td>Input</td>
-      <td>Target tensor to be converted.</td>
-      <td>The data type must satisfy the data type derivation rule with the data type of self. The shape must satisfy the broadcast relationship with self.</td>
-      <td>UINT8, INT8, INT16, INT32, INT64</td>
+      <td>Indicates the input tensor for which the greatest common divisor is to be computed.</td>
+      <td>The data type and the data type of self must satisfy the data type derivation rule. The data types of self and other do not support simultaneously being BOOL. The shape needs to satisfy the broadcast relationship with self.</td>
+      <td>UINT8, INT8, INT16, INT32, INT64, BOOL</td>
       <td>ND</td>
       <td>1-8</td>
       <td>√</td>
@@ -97,8 +97,8 @@ aclnnStatus aclnnGcd(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Greatest common divisor of self and other.</td>
-      <td>The data type must be a data type convertible from the derivation result of self and other. The shape must be consistent with the shape after self and other are <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a>.</td>
+      <td>The result of the greatest common divisor of self and other.</td>
+      <td>The data type is the data type that can be converted after the derivation of self and other. The shape needs to be consistent with the shape after the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> of self and other.</td>
       <td>UINT8, INT8, UINT16, INT16, INT32, UINT32, INT64, UINT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnGcd(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be applied for on the Device side.</td>
+      <td>Returns the workspace size to be applied on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -117,7 +117,7 @@ aclnnStatus aclnnGcd(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the computation flow of the operator.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -127,7 +127,7 @@ aclnnStatus aclnnGcd(
   </tbody></table>
 
   <!-- npu="A3" id7 -->
-  - <term>Atlas A3 products</term>: UINT8 and INT8 data types are not supported.
+  - <term>Atlas A3 products</term>: The UINT8 and INT8 data types are not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -151,24 +151,27 @@ aclnnStatus aclnnGcd(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, other, and out are null pointers.</td>
+      <td>The passed self, other, or out is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>The derived data type of self or other is not supported, or the data type of out is not supported.</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>The data type derived from self and other is not within the supported range, or the data type of out is not within the supported range.</td>
     </tr>
     <tr>
       <td>The data types of self and other do not satisfy the data type derivation rule.</td>
     </tr>
     <tr>
-      <td>The data type of self and other after data type conversion cannot be converted to the type of the specified output out.</td>
+      <td>The data type after the data type conversion of self and other cannot be converted to the specified output type of out.</td>
     </tr>
     <tr>
-      <td>The shapes of self and other do not comply with the broadcast rule.</td>
+      <td>The shapes of self and other do not satisfy the broadcast rule.</td>
     </tr>
     <tr>
-      <td>The shape of self and other after <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast</a> is different from that of out.</td>
+      <td>The shape after the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> of self and other is different from out.</td>
+    </tr>
+    <tr>
+      <td>self and other are both of the bool data type.</td>
     </tr>
   </tbody>
   </table>
@@ -192,22 +195,22 @@ aclnnStatus aclnnGcd(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address requested on the device side.</td>
+        <td>The workspace memory address applied on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Size of the workspace requested on the device side, obtained by the first-phase API aclnnGcdGetWorkspaceSize.</td>
+        <td>The workspace size applied on the Device side, obtained by the first-phase API aclnnGcdGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>op executor, which contains the operator computation process.</td>
+        <td>The op executor, which includes the operator computation process.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Specifies the Stream for executing the task.</td>
+        <td>Specifies the stream for executing the task.</td>
       </tr>
     </tbody>
     </table>
@@ -221,9 +224,9 @@ aclnnStatus aclnnGcd(
 - Deterministic computation:
   - aclnnGcd defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -252,7 +255,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate: resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -269,21 +272,21 @@ template<typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -339,7 +342,7 @@ int main() {
     LOG_PRINT("result[%ld] is: %d\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor.
+  // 6. Release the aclTensor.
   aclDestroyTensor(self);
   aclDestroyTensor(other);
   aclDestroyTensor(out);

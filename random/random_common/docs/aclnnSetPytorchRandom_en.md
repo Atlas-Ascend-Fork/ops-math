@@ -1,6 +1,8 @@
 # aclnnSetPytorchRandom
 
-## Product Support
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:10:15.144Z pushedAt=2026-12-17T06:38:04.448Z nl=2 -->
+
+## Applicable Products
 
 <!-- npu="950" id1 -->
 - <term>Ascend 950PR&950DT products</term>: Supported
@@ -21,14 +23,14 @@
 - <term>Atlas training products</term>: Not supported
 <!-- end id6 -->
 
-## Function Description
+## Function
 
-- Interface function: Sets the random number precision alignment mode for upper-layer frameworks such as PyTorch Ascend.
+- Description: Sets the random number precision benchmarking mode for upper-layer frameworks such as PyTorch Ascend to call.
 - Mode description:
-  - 0: Compatibility mode (default).
-  - 1: Aligns with PyTorch (aligned with H20).
+  - 0: compatibility mode (default).
+  - 1: benchmark PyTorch (aligned with H20).
 
-## Function Prototype
+## Prototype
 
 ```cpp
 aclnnStatus aclnnSetPytorchRandom(int32_t pytorchRandom)
@@ -54,7 +56,7 @@ aclnnStatus aclnnSetPytorchRandom(int32_t pytorchRandom)
     <tr>
       <td>pytorchRandom</td>
       <td>Input</td>
-      <td>Precision alignment mode, 0 or 1. 0 indicates compatibility mode, 1 indicates PyTorch alignment mode.</td>
+      <td>Precision benchmarking mode. The value is 0 or 1. 0 indicates compatibility mode, and 1 indicates the PyTorch benchmarking mode.</td>
       <td>INT32</td>
     </tr>
   </tbody>
@@ -64,20 +66,20 @@ aclnnStatus aclnnSetPytorchRandom(int32_t pytorchRandom)
 ## Return Value
 
 - aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
-- Success: Returns `ACLNN_SUCCESS`.
-- Failure: Returns the corresponding error code.
-  - `ACLNN_ERR_PARAM_INVALID`: The platform is not supported or the parameter `pytorchRandom` is not 0 or 1.
+- Success: returns `ACLNN_SUCCESS`.
+- Failure: returns the corresponding error code.
+  - `ACLNN_ERR_PARAM_INVALID`: the platform does not support the API, or the `pytorchRandom` parameter is not 0 or 1.
 
 ## Constraints
 
 - Deterministic computation:
   - aclnnSetPytorchRandom defaults to a deterministic implementation.
-- This is a global configuration interface. Once set, it takes effect for all random number operators within the current process.
-- The default mode is 0 (compatibility mode). To align with PyTorch precision, explicitly call this interface and set it to 1.
+- This API is a global configuration API. After it is set, it takes effect on all random number operators in the current process.
+- The default mode is 0 (compatibility mode). To benchmark PyTorch precision, explicitly call this API to set the mode to 1.
 
-## Usage Example
+## Examples
 
-Sample code is as follows for reference only. For the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include "aclnn/aclnn_base.h"
@@ -85,7 +87,7 @@ Sample code is as follows for reference only. For the compilation and execution 
 #include <iostream>
 
 int main() {
-    // 1. Initialize the device. See the acl API documentation for details.
+    // 1. Initialize the device. For details, see the ACL API manual.
     int32_t deviceId = 0;
     auto ret = aclInit(nullptr);
     if (ret != ACL_SUCCESS) {
@@ -99,7 +101,7 @@ int main() {
         return ret;
     }
 
-    // 2. Call aclnnSetPytorchRandom to set the PyTorch alignment mode
+    // 2. Call aclnnSetPytorchRandom to set the PyTorch benchmarking mode.
     ret = aclnnSetPytorchRandom(1);
     if (ret != ACLNN_SUCCESS) {
         std::cout << "aclnnSetPytorchRandom failed, ret = " << ret << std::endl;
@@ -109,7 +111,7 @@ int main() {
     }
     std::cout << "aclnnSetPytorchRandom succeeded, pytorch random mode set to 1." << std::endl;
 
-    // 3. Release resources
+    // 3. Release resources.
     aclrtResetDevice(deviceId);
     aclFinalize();
     return 0;

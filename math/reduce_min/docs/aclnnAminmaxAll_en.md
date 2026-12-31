@@ -1,6 +1,6 @@
 # aclnnAminmaxAll
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:42:28.699Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:48:02.529Z pushedAt=2026-12-17T06:38:04.195Z nl=2 -->
 
 ## Applicable Products
 
@@ -27,9 +27,9 @@
 
 Returns the minimum and maximum values of the input tensor across all dimensions.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must call the "aclnnAminmaxAllGetWorkspaceSize" API first to obtain the input parameters and calculate the required workspace size, and then call the "aclnnAminmaxAll" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnAminmaxAllGetWorkspaceSize" API to obtain the input parameters and calculate the required workspace size according to the process, then call the "aclnnAminmaxAll" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnAminmaxAllGetWorkspaceSize(
@@ -78,36 +78,36 @@ aclrtStream    stream)
         <td>self</td>
         <td>Input</td>
         <td>Input tensor.</td>
-        <td>Empty tensors are not supported. When self is an empty tensor, the API returns ACLNN_ERR_PARAM_INVALID, and minOut and maxOut are not written.</td>
+        <td>-</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>0-8</td>
+        <td>-</td>
         <td>√</td>
       </tr>
       <tr>
         <td>minOut</td>
         <td>Output</td>
-        <td>Output min value tensor.</td>
-        <td>Data type is the same as self. When self is an empty tensor, the API returns ACLNN_ERR_PARAM_INVALID and minOut is not written.</td>
+        <td>Output tensor of the minimum value.</td>
+        <td>The data type is consistent with self.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>Same shape as the reduction result (0-D) or one element</td>
+        <td>Same shape as the reduction result (0-dimensional) or number of elements is 1</td>
         <td>√</td>
       </tr>
       <tr>
         <td>maxOut</td>
         <td>Output</td>
-        <td>Maximum value tensor in the output.</td>
-        <td>Data type is the same as self. When self is an empty tensor, the API returns ACLNN_ERR_PARAM_INVALID and maxOut is not written.</td>
+        <td>Output tensor of the maximum value.</td>
+        <td>The data type is consistent with self.</td>
         <td>FLOAT, BFLOAT16, FLOAT16, DOUBLE, INT8, INT16, INT32, INT64, UINT8, BOOL</td>
         <td>ND</td>
-        <td>Same shape as the reduction result (0-D) or one element</td>
+        <td>Same shape as the reduction result (0-dimensional) or number of elements is 1</td>
         <td>√</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Output</td>
-        <td>Returns the workspace size to be requested on the Device side.</td>
+        <td>Returns the workspace size to be allocated on the Device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -117,7 +117,7 @@ aclrtStream    stream)
       <tr>
         <td>executor</td>
         <td>Output</td>
-        <td>Returns the op executor, which contains the operator computation flow.</td>
+        <td>Returns the op executor, which includes the operator computation process.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -127,9 +127,9 @@ aclrtStream    stream)
     </tbody>
     </table>
 
-  <!-- npu="910" id7 -->
-  - <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
-  <!-- end id7 -->
+    <!-- npu="910" id7 -->
+    - <term>Atlas training products</term>: BFLOAT16 data type is not supported.
+    <!-- end id7 -->
 
 - **Return value**
 
@@ -152,21 +152,21 @@ aclrtStream    stream)
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>self, minOut, or maxOut is a null pointer.</td>
+        <td>The passed self, minOut, or maxOut is a null pointer.</td>
       </tr>
       <tr>
         <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
         <td rowspan="4">161002</td>
-        <td>The data type of self is not in the supported range.</td>
+        <td>The data type of self is not within the supported range.</td>
       </tr>
       <tr>
-        <td>The data type of minOut or maxOut is inconsistent with that of self.</td>
+        <td>The data type of minOut or maxOut is inconsistent with self.</td>
       </tr>
       <tr>
-        <td>The shape of self, minOut, or maxOut has more than 8 dimensions.</td>
+        <td>The shape of self, minOut, or maxOut exceeds 8 dimensions.</td>
       </tr>
       <tr>
-        <td>The number of elements in minOut or maxOut does not match the reduction result.</td>
+        <td>The number of elements of minOut or maxOut is inconsistent with the reduction result.</td>
       </tr>
     </tbody>
     </table>
@@ -190,22 +190,22 @@ aclrtStream    stream)
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address allocated on the device.</td>
+        <td>Workspace memory address allocated on the Device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Workspace size allocated on the device, obtained by the first-phase API aclnnAminmaxAllGetWorkspaceSize.</td>
+        <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnAminmaxAllGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>op executor, containing the operator computation process.</td>
+        <td>Op executor, which includes the operator computation process.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing the task.</td>
+        <td>Specifies the stream for executing the task.</td>
       </tr>
     </tbody>
     </table>
@@ -219,9 +219,9 @@ aclrtStream    stream)
 - Deterministic computation:
   - aclnnAminmaxAll defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -250,7 +250,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate. Initialize resources.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -264,11 +264,11 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -278,22 +278,22 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle check as required.
+  // Handle check according to your needs.
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. The construction must be customized based on the API.
+  // 2. Construct input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {2, 3, 2};
   std::vector<int64_t> outShape = {1};
   void* selfDeviceAddr = nullptr;
@@ -305,21 +305,21 @@ int main() {
   std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
   std::vector<float> minOutHostData = {0};
   std::vector<float> maxOutHostData = {0};
-  // Create the self aclTensor.
+  // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(minOutHostData, outShape, &minOutDeviceAddr, aclDataType::ACL_FLOAT, &minOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   ret = CreateAclTensor(maxOutHostData, outShape, &maxOutDeviceAddr, aclDataType::ACL_FLOAT, &maxOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 3. Call the CANN operator library API. Replace it with the specific API name.
+  // 3. Call the CANN operator library API. Modify to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnAminmaxAll.
   ret = aclnnAminmaxAllGetWorkspaceSize(self, minOut, maxOut, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAminmaxAllGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Allocate device memory according to the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -329,11 +329,11 @@ int main() {
   ret = aclnnAminmaxAll(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAminmaxAll failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output values. Copy the results from the device to the host. Change it based on the definition of the specific API.
+  // 5. Obtain the output value and copy the result from device-side memory to host side. Modify according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> minResultData(size, 0);
   ret = aclrtMemcpy(minResultData.data(), minResultData.size() * sizeof(minResultData[0]), minOutDeviceAddr,
@@ -350,12 +350,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, maxResultData[i]);
   }
 
-  // 6. Release aclTensor. Change it based on the definition of the specific API.
+  // 6. Release aclTensor. Modify according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(minOut);
   aclDestroyTensor(maxOut);
 
-  // 7. Release device resources. Change it based on the definition of the specific API.
+  // 7. Release device resources. Modify according to the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(minOutDeviceAddr);
   aclrtFree(maxOutDeviceAddr);

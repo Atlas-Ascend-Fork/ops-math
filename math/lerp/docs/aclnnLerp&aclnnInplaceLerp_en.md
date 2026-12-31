@@ -1,6 +1,6 @@
 # aclnnLerp&aclnnInplaceLerp
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:23:35.513Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:28:13.384Z pushedAt=2026-12-17T06:38:03.993Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,12 +33,12 @@ $$
 \text { out }_i=\text { start }_i+\text { weight }_i \times\left(\text { end }_i-\text { start }_i\right)
 $$
 
-## Function Prototype
+## Prototype
 
 - aclnnLerp and aclnnInplaceLerp implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
   - aclnnLerp: Create a new output tensor object to store the computation result.
   - aclnnInplaceLerp: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnLerpGetWorkspaceSize" or "aclnnInplaceLerpGetWorkspaceSize" to obtain the workspace size required for the computation and the executor that contains the computation process. Then call "aclnnLerp" or "aclnnInplaceLerp" to perform the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnLerpGetWorkspaceSize" or "aclnnInplaceLerpGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call "aclnnLerp" or "aclnnInplaceLerp" to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnLerpGetWorkspaceSize(
@@ -104,47 +104,47 @@ aclnnStatus aclnnInplaceLerp(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>The input start in the formula.</td>
-      <td>The data type must be the same as that of end, weight, and out. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with end and weight.</td>
+      <td>Input start in the formula.</td>
+      <td>The data type is consistent with end, weight, and out. The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with end and weight.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>0-8 (non-contiguous path)</td>
       <td>√</td>
     </tr>
     <tr>
       <td>end (aclTensor*)</td>
       <td>Input</td>
-      <td>The input end in the formula.</td>
-      <td>The data type must be the same as self, weight, and out. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self and weight.</td>
+      <td>Input end in the formula.</td>
+      <td>The data type is consistent with self, weight, and out. The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self and weight.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>0-8 (non-contiguous path)</td>
       <td>√</td>
     </tr>
     <tr>
       <td>weight (aclTensor*)</td>
       <td>Input</td>
-      <td>The input weight in the formula.</td>
-      <td>The data type must be the same as self, end, and out. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self and end.</td>
+      <td>Input weight in the formula.</td>
+      <td>The data type is consistent with self, end, and out. The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self and end.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>0-8 (non-contiguous path)</td>
       <td>√</td>
     </tr>
     <tr>
       <td>out (aclTensor*)</td>
-      <td>output</td>
-      <td>The output out in the formula.</td>
-      <td>The data type must be the same as that of self, end, and weight. The shape must be the same as the shape after self, end, and weight are broadcast.</td>
+      <td>Output</td>
+      <td>out in the formula.</td>
+      <td>The data type is consistent with self, end, and weight. The shape needs to be consistent with the shape after broadcasting self, end, and weight.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>0-8 (non-contiguous path)</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -154,7 +154,7 @@ aclnnStatus aclnnInplaceLerp(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -163,10 +163,10 @@ aclnnStatus aclnnInplaceLerp(
     </tr>
   </tbody></table>
 
-  - When any of self, end, weight, and out is a non-contiguous tensor, the number of dimensions of self, end, and weight cannot exceed 8. Otherwise, ACLNN_ERR_PARAM_INVALID (161002) is returned. When all tensors are contiguous, this dimension check allows more than 8 dimensions; a warning is printed when self exceeds 8 dimensions.
+  - When any of self, end, weight, and out is non-contiguous, the dimension of self, end, and weight must not exceed 8. Otherwise, ACLNN_ERR_PARAM_INVALID (161002) is returned. When all are contiguous, this dimension check allows exceeding 8 dimensions. A warning is printed when self exceeds 8 dimensions.
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term>, <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -190,24 +190,24 @@ aclnnStatus aclnnInplaceLerp(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, end, weight, or out is a null pointer.</td>
+      <td>The passed-in self, end, weight, and out are null pointers.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types of self, end, weight, and out are not within the supported range.</td>
+      <td>The data type of self, end, weight, and out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data types of self, end, weight, and out are inconsistent.</td>
+      <td>The data type of self, end, weight, and out is inconsistent.</td>
     </tr>
     <tr>
       <td>self, end, and weight cannot be broadcast.</td>
     </tr>
     <tr>
-      <td>The shape of self, end, and weight after broadcast is inconsistent with the shape of out.</td>
+      <td>The shape after broadcasting self, end, and weight is inconsistent with the shape of out.</td>
     </tr>
     <tr>
-      <td>Any of self, end, weight, and out is a non-contiguous tensor, and any of self, end, and weight exceeds 8 dimensions.</td>
+      <td>Any of self, end, weight, and out is non-contiguous, and any of self, end, and weight exceeds 8 dimensions.</td>
     </tr>
   </tbody>
   </table>
@@ -231,22 +231,22 @@ aclnnStatus aclnnInplaceLerp(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address requested on the Device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace requested on the Device, obtained by the first-phase API aclnnLerpGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnLerpGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -275,46 +275,46 @@ aclnnStatus aclnnInplaceLerp(
       <th>Input/Output</th>
       <th>Description</th>
       <th>Instruction</th>
-      <th>data type</th>
-      <th>data format</th>
-      <th>Dimensions</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRef(aclTensor*)</td>
+      <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>The input start and output out in the formula.</td>
-      <td>The data type is the same as end and weight. The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with end and weight, and the shape after broadcasting must be the same as selfRef.</td>
+      <td>Input start and output out in the formula.</td>
+      <td>The data type is consistent with end and weight. The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with end and weight, and the shape after broadcasting is consistent with selfRef.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>0-8 (non-contiguous path)</td>
       <td>√</td>
     </tr>
     <tr>
       <td>end (aclTensor*)</td>
       <td>Input</td>
-      <td>The input end in the formula.</td>
-      <td>The data type must be the same as selfRef and weight. The shape must meet the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef and weight.</td>
+      <td>Input end in the formula.</td>
+      <td>The data type is consistent with selfRef and weight. The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef and weight.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>0-8 (non-contiguous path)</td>
       <td>√</td>
     </tr>
     <tr>
       <td>weight (aclTensor*)</td>
       <td>Input</td>
-      <td>The weight input in the formula.</td>
-      <td>The data type must be the same as selfRef and end. The shape must meet the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef and end.</td>
+      <td>Input weight in the formula.</td>
+      <td>The data type is consistent with selfRef and end. The shape needs to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with selfRef and end.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>0-8 (non-contiguous path)</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -324,7 +324,7 @@ aclnnStatus aclnnInplaceLerp(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation process.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -333,8 +333,10 @@ aclnnStatus aclnnInplaceLerp(
     </tr>
   </tbody></table>
 
+  - When any of selfRef, end, and weight is non-contiguous, the dimension of all three must not exceed 8. Otherwise, ACLNN_ERR_PARAM_INVALID (161002) is returned. When all are contiguous, this dimension check allows exceeding 8 dimensions. A warning is printed when selfRef exceeds 8 dimensions.
+
   <!-- npu="910,310p" id8 -->
-  - <term>Atlas inference products</term>, <term>Atlas training products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas inference products</term> and <term>Atlas training products</term>: BFLOAT16 is not supported.
   <!-- end id8 -->
 
 - **Return value**
@@ -350,23 +352,23 @@ aclnnStatus aclnnInplaceLerp(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
-      <th>Error Codes</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>selfRef, end, and weight are null pointers.</td>
+      <td>The passed-in selfRef, end, and weight are null pointers.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types of selfRef, end, and weight are out of the supported range.</td>
+      <td>The data type of selfRef, end, and weight is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The data types of selfRef, end, and weight are inconsistent.</td>
+      <td>The data type of selfRef, end, and weight is inconsistent.</td>
     </tr>
     <tr>
       <td>selfRef, end, and weight cannot be broadcast.</td>
@@ -375,7 +377,7 @@ aclnnStatus aclnnInplaceLerp(
       <td>The shape after broadcasting selfRef, end, and weight is inconsistent with the shape of selfRef.</td>
     </tr>
     <tr>
-      <td>Any of selfRef, end, and weight is a non-contiguous tensor, and any of them exceeds 8 dimensions.</td>
+      <td>Any of selfRef, end, and weight is non-contiguous, and any of them exceeds 8 dimensions.</td>
     </tr>
   </tbody>
   </table>
@@ -399,22 +401,22 @@ aclnnStatus aclnnInplaceLerp(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceLerpGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnInplaceLerpGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, containing the operator computation process.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody>
   </table>
@@ -428,9 +430,9 @@ aclnnStatus aclnnInplaceLerp(
 - Deterministic computation:
   - aclnnLerp&aclnnInplaceLerp default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 aclnnLerp
 
@@ -461,7 +463,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate: resource initialization.
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -478,33 +480,33 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate memory on the device.
+    // Call aclrtMalloc to apply for device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-    // Call aclrtMemcpy to copy host data to the device memory.
+    // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of contiguous tensors.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. (Boilerplate) Device/stream initialization. Refer to the acl API documentation.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the inputs and outputs. Customize the construction based on the API.
+    // 2. Construct inputs and outputs. Customize the construction based on the API definition.
     std::vector<int64_t> selfShape = {4, 2};
     std::vector<int64_t> endShape = {4, 2};
     std::vector<int64_t> weightShape = {1};
@@ -541,7 +543,7 @@ int main() {
     // Call the first-phase API of aclnnLerp.
     ret = aclnnLerpGetWorkspaceSize(self, end, weight, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLerpGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize computed by the first-phase API.
+    // Apply for device memory based on the workspaceSize calculated by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -551,11 +553,11 @@ int main() {
     ret = aclnnLerp(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLerp failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (Boilerplate) Synchronize and wait for the task execution to complete.
+    // 4. (Boilerplate) Synchronously wait for task execution to complete.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value and copy the result from the device to the host.
+    // 5. Obtain the output value. Copy the result on the device-side memory to the host side.
     auto size = GetShapeSize(outShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -615,7 +617,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-    // Boilerplate: resource initialization
+    // Boilerplate. Initialize resources.
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSetDevice(deviceId);
@@ -632,33 +634,33 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call aclrtMalloc to allocate device-side memory.
+    // Call aclrtMalloc to apply for device-side memory.
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
     // Call aclrtMemcpy to copy host-side data to the device-side memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-    // Calculate the strides of a contiguous tensor.
+    // Compute the strides of contiguous tensors.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
 
-    // Call aclCreateTensor to create an aclTensor.
+    // Call aclCreateTensor to create aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                               shape.data(), shape.size(), *deviceAddr);
     return 0;
 }
 
 int main() {
-    // 1. (Boilerplate) Initialize the device/stream. For details, see the acl API manual.
+    // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-    // 2. Construct the inputs and outputs as required by the API.
+    // 2. Construct inputs and outputs. Customize the construction based on the API definition.
     std::vector<int64_t> selfShape = {4, 2};
     std::vector<int64_t> endShape = {4, 2};
     std::vector<int64_t> weightShape = {1};
@@ -684,25 +686,25 @@ int main() {
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
 
-    // 3. Call the CANN operator library API
-    // Call the first-phase API of aclnnInplaceLerp
+    // 3. Call the CANN operator library API.
+    // Call the first-phase API of aclnnInplaceLerp.
     ret = aclnnInplaceLerpGetWorkspaceSize(self, end, weight, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceLerpGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-    // Allocate device memory based on the workspaceSize calculated by the first-phase API
+    // Apply for device memory based on the workspaceSize calculated by the first-phase API.
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-    // Call the second-phase API of aclnnInplaceLerp
+    // Call the second-phase API of aclnnInplaceLerp.
     ret = aclnnInplaceLerp(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceLerp failed. ERROR: %d\n", ret); return ret);
 
-    // 4. (boilerplate) Synchronize and wait for the task execution to complete
+    // 4. (Boilerplate) Synchronously wait for task execution to complete.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. Obtain the output value and copy the result from the device memory to the host memory
+    // 5. Obtain the output value. Copy the result on the device-side memory to the host side.
     auto size = GetShapeSize(selfShape);
     std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
@@ -712,12 +714,12 @@ int main() {
         LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
-    // 6. Release aclTensor and aclScalar
+    // 6. Release aclTensor and aclScalar.
     aclDestroyTensor(self);
     aclDestroyTensor(end);
     aclDestroyTensor(weight);
 
-    // 7. Release device resources, which needs to be modified based on the specific API definition
+    // 7. Release device resources. Modify based on the specific API definition.
     aclrtFree(selfDeviceAddr);
     aclrtFree(endDeviceAddr);
     aclrtFree(weightDeviceAddr);

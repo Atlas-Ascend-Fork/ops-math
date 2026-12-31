@@ -1,26 +1,26 @@
 # aclnnIsClose
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:16:56.121Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:26:17.870Z pushedAt=2026-12-17T06:38:03.969Z nl=2 -->
 
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- <term>Ascend 950PR&950DT products</term>: supported
+- <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: supported
+- <term>Atlas A3 products</term>: Supported
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
-- <term>Atlas A2 products</term>: supported
+- <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 <!-- npu="310b" id4 -->
-- <term>Atlas 200I/500 A2 inference products</term>: not supported
+- <term>Atlas 200I/500 A2 inference products</term>: Not supported
 <!-- end id4 -->
 <!-- npu="310p" id5 -->
-- <term>Atlas inference products</term>: supported
+- <term>Atlas inference products</term>: Supported
 <!-- end id5 -->
 <!-- npu="910" id6 -->
-- <term>Atlas training products</term>: supported
+- <term>Atlas training products</term>: Supported
 <!-- end id6 -->
 
 ## Function
@@ -36,9 +36,9 @@
 
   The above formula holds when both self and other are finite values. When both self and other are non-finite, the result is True only if they are equal. When equal_nan is True, NaNs are considered close; when equal_nan is False, NaNs are considered not close.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First, call the "aclnnIsCloseGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process. Then, call the "aclnnIsClose" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnIsCloseGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnIsClose" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnIsCloseGetWorkspaceSize(
@@ -82,17 +82,18 @@ aclnnStatus aclnnIsClose(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor, self in the formula.</td>
-      <td>        <ul>
-          <li>The data type needs to be with the data type of other.</li>
-          <li>The shape needs to be with other to satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
+      <td>Input tensor, which is self in the formula.</td>
+      <td>
+        <ul>
+          <li>The data type must match that of other.</li>
+          <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with other.</li>
         </ul>
       </td>
       <td>FLOAT, INT32, INT64, FLOAT16, INT16, INT8, UINT8, DOUBLE, BOOL, BFLOAT16</td>
@@ -103,10 +104,11 @@ aclnnStatus aclnnIsClose(
     <tr>
       <td>other (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor, other in the formula.</td>
-      <td>        <ul>
-          <li>The data type needs to be with the data type of self.</li>
-          <li>The shape needs to be with self, satisfying the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
+      <td>Input tensor, which is other in the formula.</td>
+      <td>
+        <ul>
+          <li>The data type must match that of self.</li>
+          <li>The shape must satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a> with self.</li>
         </ul>
       </td>
       <td>FLOAT, INT32, INT64, FLOAT16, INT16, INT8, UINT8, DOUBLE, BOOL, BFLOAT16</td>
@@ -117,7 +119,7 @@ aclnnStatus aclnnIsClose(
     <tr>
       <td>rtol (double)</td>
       <td>Input</td>
-      <td>Relative tolerance, rtol in the formula.</td>
+      <td>Relative tolerance, which is rtol in the formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -127,7 +129,7 @@ aclnnStatus aclnnIsClose(
     <tr>
       <td>atol (double)</td>
       <td>Input</td>
-      <td>Absolute tolerance, atol in the formula.</td>
+      <td>Absolute tolerance, which is atol in the formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -137,7 +139,7 @@ aclnnStatus aclnnIsClose(
     <tr>
       <td>equalNan (bool)</td>
       <td>Input</td>
-      <td>Whether two NaNs are considered equal, corresponding to equalNan in the formula.</td>
+      <td>Whether to treat two NaNs as equal, which is equalNan in the formula.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -148,7 +150,7 @@ aclnnStatus aclnnIsClose(
       <td>out (aclTensor*)</td>
       <td>Output</td>
       <td>Output tensor, which is out in the formula.</td>
-      <td>The data type is BOOL. The shape is the broadcast shape of self and other.</td>
+      <td>The data type is BOOL. The shape is the shape after self and other are broadcast.</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -157,7 +159,7 @@ aclnnStatus aclnnIsClose(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the required size of the Device-allocated workspace.</td>
+      <td>Returns the workspace size to be allocated on the device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -167,7 +169,7 @@ aclnnStatus aclnnIsClose(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -177,7 +179,7 @@ aclnnStatus aclnnIsClose(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term> and <term>Atlas inference products</term>: BFLOAT16 is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -193,7 +195,7 @@ aclnnStatus aclnnIsClose(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -201,21 +203,21 @@ aclnnStatus aclnnIsClose(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, other, or out is a null pointer.</td>
+      <td>The passed self, other, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of self, other, or out is not supported.</td>
+      <td>The data type of self, other, or out is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The data types of self and other do not comply with the data type deduction rules.</td>
+      <td>The data types of self and other do not satisfy the data type deduction rule.</td>
     </tr>
     <tr>
       <td>The shapes of self and other cannot be broadcast.</td>
     </tr>
     <tr>
-      <td>The shape of out is not the broadcast shape of self and other.</td>
+      <td>The shape of out is not the shape after self and other are broadcast.</td>
     </tr>
   </tbody></table>
 
@@ -238,22 +240,22 @@ aclnnStatus aclnnIsClose(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace side-applied on the Device.</td>
+      <td>Address of the workspace memory allocated on the device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace side-applied on the Device, obtained by the first-phase API aclnnIsCloseGetWorkspaceSize.</td>
+      <td>Size of the workspace allocated on the device side, obtained by the first-phase API aclnnIsCloseGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, containing the operator computation process.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to execute.</td>
     </tr>
   </tbody></table>
 
@@ -266,9 +268,9 @@ aclnnStatus aclnnIsClose(
 - Deterministic computation:
   - aclnnIsClose defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <cinttypes>
@@ -298,7 +300,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate code, resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -320,27 +322,27 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
   // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   // Handle check as needed.
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct inputs and outputs, which need to be customized based on the API.
+  // 2. Construct inputs and outputs. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> otherShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
@@ -362,17 +364,17 @@ int main() {
   // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_BOOL, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the specific API.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnIsClose.
   ret = aclnnIsCloseGetWorkspaceSize(self, other, rtol, atol, equal_nan, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIsCloseGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -381,10 +383,10 @@ int main() {
   // Call the second-phase API of aclnnIsClose.
   ret = aclnnIsClose(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIsClose failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from device memory to host memory. Modify based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<uint8_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
@@ -394,12 +396,12 @@ int main() {
     LOG_PRINT("result[%" PRId64 "] is: %d\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(other);
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify based on the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(otherDeviceAddr);
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);

@@ -1,6 +1,6 @@
 # aclnnDropoutV3Tensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:48:24.119Z pushedAt=2026-11-25T07:56:49.871Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:07:13.125Z pushedAt=2026-12-17T06:38:04.407Z nl=2 -->
 
 ## Applicable Products
 
@@ -85,7 +85,7 @@ aclnnStatus aclnnDropoutV3Tensor(
     </tr></thead>
   <tbody>
     <tr>
-      <td>input</td>
+      <td>Input</td>
       <td>Input</td>
       <td>The input <code>input</code> in the formula.</td>
       <td>The shape supports 0 to 8 dimensions.</td>
@@ -97,7 +97,7 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>optionalNoiseShape</td>
       <td>Input</td>
-      <td>Reserved parameter. Use a null pointer for this input parameter.</td>
+      <td>Reserved parameter. Pass in a null pointer for this input parameter.</td>
       <td>-</td>
       <td>INT64</td>
       <td>ND</td>
@@ -117,7 +117,7 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>seedTensor</td>
       <td>Input</td>
-      <td>The seed of the random number, passed in as a tensor, which affects the generated random number sequence.</td>
+      <td>The seed of the random number, passed in as a Tensor. It affects the generated random number sequence.</td>
       <td>The dimension is 1, and the number of elements is 1.</td>
       <td>INT64</td>
       <td>ND</td>
@@ -127,8 +127,8 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>offsetTensor</td>
       <td>Input</td>
-      <td>The offset of the random number, passed in as a tensor, which affects the position of the generated random number sequence.</td>
-      <td>The dimension is 1, and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, offsetTensor can contain 0, 4, 8, and so on.</td>
+      <td>The offset of the random number, passed in as a Tensor. It affects the position of the generated random number sequence.</td>
+      <td>The dimension is 1, and the number of elements is 1. The sum of offset and the value in offsetTensor must satisfy (offset + offsetTensor) % 4 == 0. For example, when offset is 0, the value in offsetTensor can be 0, 4, 8, and so on.</td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -137,7 +137,7 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>offset</td>
       <td>Input</td>
-      <td>The accumulated value of offsetTensor.</td>
+      <td>The amount accumulated to offsetTensor.</td>
       <td>After accumulation with offsetTensor, (offset + offsetTensor) % 4 == 0 must be satisfied.</td>
       <td>INT64</td>
       <td>-</td>
@@ -147,8 +147,8 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td><code>out</code> in the formula.</td>
-      <td>The data type must be a data type that input can be converted to, and the shape must be consistent with input.</td>
+      <td>The <code>out</code> in the formula.</td>
+      <td>The data type must be a data type to which input can be converted, and the shape must be consistent with input.</td>
       <td>FLOAT, FLOAT16, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -157,8 +157,8 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>maskOut</td>
       <td>Output</td>
-      <td>Mask data of bit type stored as UINT8 type.</td>
-      <td>The number of elements must be (align(number of elements of input, 128)/8). When p=0 or p=1, no processing is performed on the passed-in maskOut. In other scenarios, the mask is generated with the given p as the zeroing probability.</td>
+      <td>The mask data of bit type stored as UINT8.</td>
+      <td>The number of elements must be (align(number of elements of input, 128) / 8). When p is 0 or 1, the passed-in maskOut is not processed. In other scenarios, the mask is generated with the given p as the zeroing probability.</td>
       <td>UINT8</td>
       <td>ND</td>
       <td>1</td>
@@ -167,7 +167,7 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>UINT64</td>
       <td>-</td>
@@ -200,7 +200,7 @@ aclnnStatus aclnnDropoutV3Tensor(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -222,7 +222,7 @@ aclnnStatus aclnnDropoutV3Tensor(
       <td>The value of p is not between 0 and 1.</td>
     </tr>
     <tr>
-      <td>The input dimension exceeds 8 dimensions.</td>
+      <td>The dimension of input exceeds 8.</td>
     </tr>
     <tr>
       <td>The shapes of input and out are inconsistent.</td>
@@ -252,12 +252,12 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the Device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The workspace size allocated on the Device, obtained by the first-phase API aclnnDropoutV3TensorGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnDropoutV3TensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -267,7 +267,7 @@ aclnnStatus aclnnDropoutV3Tensor(
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>The stream that specifies the task to execute.</td>
+      <td>The Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -283,7 +283,7 @@ aclnnStatus aclnnDropoutV3Tensor(
 
 ## Examples
 
-The sample code is as follows, for reference only. For the specific compilation and running process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The following is sample code for reference only. For the specific compilation and running process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```cpp
 #include <iostream>
@@ -312,7 +312,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate. Initialize resources.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -326,10 +326,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to the device memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -346,14 +346,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-  // Fill in deviceId based on your actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId based on the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct input and output. Customize the construction based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> inputShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   std::vector<int64_t> maskOutShape = {16};
@@ -377,7 +377,7 @@ int main() {
   std::vector<int64_t> offsetHostData = {0};
   double p = 0.5;
   int64_t offset = 0;
-  // Create the input aclTensor.
+  // Create the self aclTensor.
   ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the out aclTensor.
@@ -414,7 +414,7 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device memory to the host. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,

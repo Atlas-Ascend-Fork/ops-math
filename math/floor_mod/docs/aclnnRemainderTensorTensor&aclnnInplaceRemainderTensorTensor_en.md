@@ -1,6 +1,6 @@
 # aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T00:07:57.886Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:22:13.125Z pushedAt=2026-12-17T06:38:03.917Z nl=2 -->
 
 ## Applicable Products
 
@@ -42,23 +42,23 @@
 
   result = remainder(self, other)
 
-  # Value of result
+  # The value of result
   # tensor([[-1., -2.],
   #         [-0., -1.]], dtype=float16)
 
-  # First, other is broadcast to the same shape as self, becoming [[-3, -3], [-3, -3]], and then the computation is performed.
-  # For the element -3 in self, the calculation result is (-3) % (-3) = 0
-  # It can be seen that the absolute value of the final result 0 is less than that of the original -3.
+  # First broadcast other to the same shape as self, becoming [[-3, -3], [-3, -3]], and then perform computation.
+  # For the element -3 in self, the computation result is (-3) % (-3) = 0
+  # As shown, the absolute value of the final result 0 is less than the absolute value of the original -3.
   ```
 
-## Function Prototype
+## Prototype
 
-- aclnnRemainderTensorTensor and aclnnInplaceRemainderTensorTensor implement the same functionality. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
+- aclnnRemainderTensorTensor and aclnnInplaceRemainderTensorTensor implement the same function. The usage differences are as follows. Select an appropriate operator based on the actual use case.
 
-  - aclnnRemainderTensorTensor: Creates a new output tensor object to store the computation result.
-  - aclnnInplaceRemainderTensorTensor: Stores the computation result directly in the memory of the input tensor without creating a new output tensor object.
+  - aclnnRemainderTensorTensor: requires creating a new output tensor object to store the computation result.
+  - aclnnInplaceRemainderTensorTensor: does not require creating a new output tensor object; the computation result is directly stored in the memory of the input tensor.
 
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call "aclnnRemainderTensorTensorGetWorkspaceSize" or "aclnnInplaceRemainderTensorTensorGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call "aclnnRemainderTensorTensor" or "aclnnInplaceRemainderTensorTensor" to execute the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnRemainderTensorTensorGetWorkspaceSize" or "aclnnInplaceRemainderTensorTensorGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation process. Then call "aclnnRemainderTensorTensor" or "aclnnInplaceRemainderTensorTensor" to execute the computation.
 
   - `aclnnStatus aclnnRemainderTensorTensorGetWorkspaceSize(const aclTensor *self, const aclTensor *other, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
   - `aclnnStatus aclnnRemainderTensorTensor(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
@@ -69,35 +69,35 @@
 
 - **Parameters:**
 
-  - self(aclTensor*, calculation input): `self` in the formula. Its data type and the data type of other need to satisfy the [deduction relationship](../../../docs/en/context/deduction_relationship.md), and the data type after mutual derivation must be within the following range. Its shape needs to satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md) with other. Supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md), [data format](../../../docs/en/context/data_format.md) supports ND, and data dimensions of 8 dimensions or more are not supported.
+  - self(aclTensor*, computation input): `self` in the formula. Its data type and other must satisfy the [deduction relationship](../../../docs/en/context/deduction_relationship.md), and the mutually deduced data type must be within the following range. Its shape must satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md) with other. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND. Data dimension of 8 or more dimensions is not supported.
 
     <!-- npu="950,A3,910b" id7 -->
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The data type after mutual derivation is INT32, INT64, FLOAT16, FLOAT, DOUBLE, or BFLOAT16.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The data type after deduction is INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16.
     <!-- end id7 -->
     <!-- npu="910,310p" id8 -->
-    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type after mutual derivation is INT32, INT64, FLOAT16, FLOAT, or DOUBLE.
+    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type after deduction is INT32, INT64, FLOAT16, FLOAT, DOUBLE.
     <!-- end id8 -->
 
-  - other(aclTensor*, calculation input): `other` in the formula. Its data type and the data type of self need to satisfy the [deduction relationship](../../../docs/en/context/deduction_relationship.md), and the data type after mutual derivation must be within the following range. Its shape needs to satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md) with self. Supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md), [data format](../../../docs/en/context/data_format.md) supports ND, and data dimensions of 8 dimensions or more are not supported.
+  - other(aclTensor*, computation input): `other` in the formula. Its data type and self must satisfy the [deduction relationship](../../../docs/en/context/deduction_relationship.md), and the mutually deduced data type must be within the following range. Its shape must satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md) with self. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND. Data dimension of 8 or more dimensions is not supported.
 
     <!-- npu="950,A3,910b" id9 -->
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The data type after mutual derivation is INT32, INT64, FLOAT16, FLOAT, DOUBLE, or BFLOAT16.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The data type after deduction is INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16.
     <!-- end id9 -->
     <!-- npu="910,310p" id10 -->
-    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type after mutual derivation is INT32, INT64, FLOAT16, FLOAT, or DOUBLE.
+    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type after deduction is INT32, INT64, FLOAT16, FLOAT, DOUBLE.
     <!-- end id10 -->
 
-  - out(aclTensor*, calculation output): The output `out` in the formula. Its data type needs to be the data type that can be converted after the derivation of self and other. Its shape needs to be the shape after self and other are broadcast. Supports [non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md), [data format](../../../docs/en/context/data_format.md) supports ND, and data dimensions of 8 dimensions or more are not supported.
+  - out(aclTensor*, computation output): the output `out` in the formula. Its data type must be a data type that can be converted from the deduced data type of self and other. Its shape must be the shape after broadcasting self and other. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND. Data dimension of 8 or more dimensions is not supported.
 
     <!-- npu="950,A3,910b" id11 -->
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The data type supports UINT8, INT8, INT16, INT32, INT64, FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128, and BFLOAT16.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The supported data types are UINT8, INT8, INT16, INT32, INT64, FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128, BFLOAT16.
     <!-- end id11 -->
     <!-- npu="910,310p" id12 -->
-    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type supports UINT8, INT8, INT16, INT32, INT64, FLOAT16, FLOAT, DOUBLE, COMPLEX64, and COMPLEX128.
+    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The supported data types are UINT8, INT8, INT16, INT32, INT64, FLOAT16, FLOAT, DOUBLE, COMPLEX64, COMPLEX128.
     <!-- end id12 -->
 
-  - workspaceSize (uint64_t*, output parameter): Returns the workspace size to be allocated on the Device side.
-  - executor (aclOpExecutor**, output parameter): Returns the op executor, which includes computation.
+  - workspaceSize(uint64_t *, output parameter): Returns the workspace size that needs to be applied by the Device side.
+  - executor(aclOpExecutor **, output parameter): Returns the op executor, which includes the calculation process of the operator.
 
 - **Return value**
 
@@ -120,24 +120,24 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Null pointer passed for self, other, or out.</td>
+      <td>The passed-in self, other, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data types of self and other cannot be derived.</td>
+      <td>Data type deduction cannot be performed on self and other.</td>
     </tr>
     <tr>
-      <td>The data type derived from self and other is not among the supported data types.</td>
+      <td>The data type deduced from self and other is not a supported data type.</td>
     </tr>
     <tr>
-      <td>The data type derived from self and other cannot be converted to the type of the specified output out.</td>
+      <td>The data type deduced from self and other cannot be converted to the specified output out type.</td>
     </tr>
     <tr>
       <td>The shapes of self and other cannot be broadcast.</td>
     </tr>
     <tr>
-      <td>The shape of self and other after broadcast is inconsistent with the shape of out.</td>
+      <td>The shape after broadcasting self and other is inconsistent with the shape of out.</td>
     </tr>
     <tr>
       <td>The number of dimensions of self, other, or out is greater than 8.</td>
@@ -164,22 +164,22 @@
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Memory address of the workspace applied on the Device side.</td>
+      <td>The workspace memory address allocated on the device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace applied on the Device side, obtained by the first-phase API aclnnRemainderTensorTensorGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the device, obtained by the first-phase API aclnnRemainderTensorTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream on which the task is executed.</td>
+      <td>The stream specified for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -192,27 +192,27 @@
 
 - **Parameters:**
 
-  - selfRef(aclTensor*, computation input|computation output): Input/output tensor. The data type of selfRef and the data type of other need to satisfy the data type deduction rules (see also [deduction relationship](../../../docs/en/context/deduction_relationship.md)) and the deduced data type must be convertible to the data type of selfRef. The shape needs to satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md) with other, and the shape after broadcasting needs to be the same as the shape of selfRef. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported, and the [data format](../../../docs/en/context/data_format.md) supports ND. Data dimensions of 8 dimensions or more are not supported.
+  - selfRef(aclTensor*, computation input|computation output): the input/output tensor. The data type of selfRef and the data type of other must satisfy the data type deduction rule (see [deduction relationship](../../../docs/en/context/deduction_relationship.md)), and the deduced data type must be convertible to the data type of selfRef. Its shape must satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md) with other, and the shape after broadcasting must be consistent with the shape of selfRef. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND. Data dimension of 8 or more dimensions is not supported.
 
     <!-- npu="950,A3,910b" id13 -->
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The deduced data type must be INT32, INT64, FLOAT16, FLOAT, DOUBLE, or BFLOAT16.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The data type after deduction is INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16.
     <!-- end id13 -->
     <!-- npu="910,310p" id14 -->
-    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type supports INT32, INT64, FLOAT16, FLOAT, and DOUBLE.
+    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type after deduction is INT32, INT64, FLOAT16, FLOAT, DOUBLE.
     <!-- end id14 -->
 
-  - other(aclTensor*, computation input): Input `other` in the formula. The data type of selfRef and the data type of other need to satisfy the data type deduction rules (see also [deduction relationship](../../../docs/en/context/deduction_relationship.md)). The shape needs to satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md) with selfRef. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported, and the [data format](../../../docs/en/context/data_format.md) supports ND. Data dimensions of 8 dimensions or more are not supported.
+  - other(aclTensor*, computation input): the input `other` in the formula. The data type of selfRef and the data type of other must satisfy the data type deduction rule (see [deduction relationship](../../../docs/en/context/deduction_relationship.md)). Its shape must satisfy the [broadcast relationship](../../../docs/en/context/broadcast_relationship.md) with selfRef. [Non-contiguous tensor](../../../docs/en/context/non_contiguous_tensor.md) is supported. The [data format](../../../docs/en/context/data_format.md) supports ND. Data dimension of 8 or more dimensions is not supported.
 
     <!-- npu="950,A3,910b" id15 -->
-    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The deduced data type must be INT32, INT64, FLOAT16, FLOAT, DOUBLE, or BFLOAT16.
+    - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>, <term>Ascend 950PR&950DT products</term>: The data type after deduction is INT32, INT64, FLOAT16, FLOAT, DOUBLE, BFLOAT16.
     <!-- end id15 -->
     <!-- npu="910,310p" id16 -->
-    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type supports INT32, INT64, FLOAT16, FLOAT, and DOUBLE.
+    - <term>Atlas inference products</term>, <term>Atlas training products</term>: The data type after deduction is INT32, INT64, FLOAT16, FLOAT, DOUBLE.
     <!-- end id16 -->
 
-  - workspaceSize (uint64_t*, output parameter): Returns the workspace size to be allocated on the Device side.
+  - workspaceSize(uint64_t *, output parameter): Returns the workspace size that needs to be applied by the Device side.
 
-  - executor (aclOpExecutor**, output parameter): Returns the op executor, which includes computation.
+  - executor(aclOpExecutor **, output parameter): Returns the op executor, which includes the calculation process of the operator.
 
 - **Return value**
 
@@ -235,27 +235,27 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Null pointer passed for selfRef or other.</td>
+      <td>The passed-in selfRef or other is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>The data types of selfRef and other cannot be deduced.</td>
+      <td>Data type deduction cannot be performed on selfRef and other.</td>
     </tr>
     <tr>
-      <td>The data type derived from selfRef and other is not among the supported data types.</td>
+      <td>The data type deduced from selfRef and other is not a supported data type.</td>
     </tr>
     <tr>
-      <td>The data type derived from selfRef and other cannot be converted to the type of selfRef.</td>
+      <td>The data type deduced from selfRef and other cannot be converted to the type of selfRef.</td>
     </tr>
     <tr>
       <td>The shapes of selfRef and other cannot be broadcast.</td>
     </tr>
     <tr>
-      <td>The shape of selfRef and other after broadcasting is inconsistent with the shape of selfRef.</td>
+      <td>The shape after broadcasting selfRef and other is inconsistent with the shape of selfRef.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of selfRef and other is greater than 8.</td>
+      <td>The number of dimensions of selfRef or other is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -279,50 +279,50 @@
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address applied on the Device side.</td>
+      <td>The workspace memory address allocated on the device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace applied on the Device side, obtained by calling the first-phase API aclnnInplaceRemainderTensorTensorGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the device, obtained by the first-phase API aclnnInplaceRemainderTensorTensorGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor containing the operator computation process.</td>
+      <td>The op executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute the task.</td>
+      <td>The stream specified for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
-  - aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
 - Deterministic computation:
-  - aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor default to a deterministic implementation.
+  - aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor defaults to a deterministic implementation.
 
-- When the data type of self (aclnnRemainderTensorTensor) or selfRef (aclnnInplaceRemainderTensorTensor) is INT32, functionality and precision within the range [-2^24, 2^24] are prioritized.
-- When other is 0 and the data type of self (aclnnRemainderTensorTensor) or selfRef (aclnnInplaceRemainderTensorTensor) is an integer type, the result in out equals self for aclnnRemainderTensorTensor, and the result is written back to selfRef for aclnnInplaceRemainderTensorTensor.
+- When the data type of self (aclnnRemainderTensorTensor) / selfRef (aclnnInplaceRemainderTensorTensor) is INT32, the function and precision within the range [-2^24, 2^24] are guaranteed with priority.
+- When other is 0 and the data type of self (aclnnRemainderTensorTensor) / selfRef (aclnnInplaceRemainderTensorTensor) is an integer type, the out result of aclnnRemainderTensorTensor equals self, and the result of aclnnInplaceRemainderTensorTensor is written back to selfRef.
 
 <!-- npu="A3,910b,910,310p" id17 -->
-- Precision constraints: On <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>, when the data type of self and other is FLOAT32 or FLOAT16, the remainder is approximately calculated by "floating-point division - floor - multiply and subtract" (with FLOAT32 as the intermediate computation type). The low-order bits of the result are limited by the floating-point representation, so the following cases may not satisfy the statement above that the absolute value of the result is less than the absolute value of other:
-  - The rounding error of the quotient is amplified in the remainder, and the relative error is about |self/other| x 2^-24. When |self/other| reaches the order of 2^20, the relative error may exceed 1e-2.
-  - When the absolute value of the remainder is smaller than the floating-point resolution of self (about |self| x 2^-24), the corresponding low-order bits are rounded away by the multiply-and-subtract operation, so out becomes 0 or differs from the exact value by a few floating-point steps, and this occurs more easily as |self/other| grows. For example, with FLOAT32, self=2^25 and other=3, the exact result is 2 but the output is 0; with BFLOAT16, self=1.0e8 and other=7, the exact result is 4 but the output is 0.
-  - When self is close to the maximum value of its data type and other has the opposite sign, the intermediate product floor(self/other)*other may exceed the range of the data type, and out becomes ±INF. For example, with FLOAT32, self=3.4e38 and other=-1.2e38, the exact result is -2.0e37 but the output is -INF.
+- Precision constraint: On <term>Atlas A3 products</term>, <term>Atlas A2 products</term>, <term>Atlas inference products</term>, and <term>Atlas training products</term>, when the data type of self and other is FLOAT32 or FLOAT16, the remainder is approximately computed through "floating-point division - floor - multiply-subtract" (the intermediate computation type is FLOAT32). The low-order precision of the result is limited by the floating-point representation capability, and the condition "the absolute value of the result is less than the absolute value of other" may not be satisfied:
+  - The rounding error of the quotient is amplified onto the remainder, with a relative error of about |self/other|×2^-24. When |self/other| reaches the order of 2^20, the relative error can exceed 1e-2.
+  - When the absolute value of the remainder is less than the floating-point resolution of self (about |self|×2^-24), the corresponding bit segment is discarded during the multiply-subtract process, and out is 0 or differs from the exact value by several floating-point precisions. The larger |self/other| is, the more likely this is triggered. For example, under FLOAT32, when self=2^25 and other=3, the exact result is 2 and the actual output is 0. Under BFLOAT16, when self=1.0e8 and other=7, the exact result is 4 and the actual output is 0.
+  - When self is close to the maximum value of the data type and other has the opposite sign of self, the intermediate product floor(self/other)*other may exceed the representable range of the data type, and out is ±INF. For example, under FLOAT32, when self=3.4e38 and other=-1.2e38, the exact result is -2.0e37 and the actual output is -INF.
 <!-- end id17 -->
-- If an exact remainder is required, convert self and other to DOUBLE (DOUBLE is processed by an exact implementation).
+- If an exact remainder result is required, convert self and other to the DOUBLE data type (DOUBLE is handled by the exact implementation).
 
-## Example
+## Examples
 
-The example code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-**Sample code for aclnnRemainderTensorTensor:**
+**aclnnRemainderTensorTensor example code:**
 
 ```Cpp
 #include <iostream>
@@ -351,7 +351,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -368,34 +368,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for device-side memory.
+  // Call aclrtMalloc to allocate device memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host side to the device-side memory.
+  // Call aclrtMemcpy to copy data from the host to the device memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Fill in deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs. The construction needs to be customized based on the API.
+  // 2. Construct the input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {3, 3};
   std::vector<int64_t> otherShape = {3, 3};
   std::vector<int64_t> outShape = {3, 3};
@@ -409,37 +409,37 @@ int main() {
   std::vector<int64_t> otherHostData = {0, 1, 2, 3, 4, 5, 6, 7, 8};
   std::vector<int64_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT64, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the other aclTensor.
+  // Create other aclTensor
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_INT64, &other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT64, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API name.
+  // 3. Call the CANN operator library API. Change to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnRemainderTensorTensor.
+  // Call the first-phase API of aclnnRemainderTensorTensor
   ret = aclnnRemainderTensorTensorGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRemainderTensorTensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnRemainderTensorTensor.
+  // Call the second-phase API of aclnnRemainderTensorTensor
   ret = aclnnRemainderTensorTensor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRemainderTensorTensor failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to complete
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device-side memory to host-side memory. Modify it according to the API definition.
+  // 5. Obtain the output value. Copy the result from device memory to the host. Modify based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -449,12 +449,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify them according to the API definition.
+  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(other);
   aclDestroyTensor(out);
 
-  // 7. Release device resources.
+  // 7. Release device resources
   aclrtFree(selfDeviceAddr);
   aclrtFree(otherDeviceAddr);
   aclrtFree(outDeviceAddr);
@@ -469,7 +469,7 @@ int main() {
 }
 ```
 
-**aclnnInplaceRemainderTensorTensor sample code:**
+**aclnnInplaceRemainderTensorTensor example code:**
 
 ```Cpp
 #include <iostream>
@@ -498,7 +498,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -515,28 +515,28 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for device-side memory.
+  // Call aclrtMalloc to allocate device memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy data from the host to the device memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/stream. For details, see the acl API reference.
-  // Fill in deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
@@ -552,34 +552,34 @@ int main() {
   std::vector<int64_t> selfRefHostData = {1, 2, 3, 4, 5, 6, 7, 8, 9};
   std::vector<int64_t> otherHostData = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 
-  // Create the selfRef aclTensor.
+  // Create selfRef aclTensor
   ret = CreateAclTensor(selfRefHostData, selfRefShape, &selfRefDeviceAddr, aclDataType::ACL_INT64, &selfRef);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the other aclTensor.
+  // Create other aclTensor
   ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_INT64, &other);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API name.
+  // 3. Call the CANN operator library API. Change to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnInplaceRemainderTensorTensor.
+  // Call the first-phase API of aclnnInplaceRemainderTensorTensor
   ret = aclnnInplaceRemainderTensorTensorGetWorkspaceSize(selfRef, other, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRemainderTensorTensorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize computed by the first-phase API.
+  // Allocate device memory based on the workspaceSize calculated by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the aclnnInplaceRemainderTensorTensor second-phase API.
+  // Call the second-phase API of aclnnInplaceRemainderTensorTensor
   ret = aclnnInplaceRemainderTensorTensor(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceRemainderTensorTensor failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to complete
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the value of the output and copy the result on the device side to the host side. The code needs to be modified according to the specific API definition.
+  // 5. Obtain the output value. Copy the result from device memory to the host. Modify based on the specific API definition.
   auto size = GetShapeSize(selfRefShape);
   std::vector<int64_t> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfRefDeviceAddr,
@@ -589,11 +589,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %ld\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. The code needs to be modified according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify based on the specific API definition.
   aclDestroyTensor(selfRef);
   aclDestroyTensor(other);
 
-  // 7. Release device resources.
+  // 7. Release device resources
   aclrtFree(selfRefDeviceAddr);
   aclrtFree(otherDeviceAddr);
   if (workspaceSize > 0) {

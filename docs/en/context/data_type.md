@@ -1,10 +1,11 @@
-# Data Types
+# Data Type
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:51:17.450Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:19:48.151Z pushedAt=2026-12-17T06:38:03.192Z nl=2 -->
 
-For the full list of data types supported when creating an aclTensor using the **aclCreateTensor** API, see "Data Types and Their Operation APIs > aclDataType" in [*acl API (C)*](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/others/acldevg/aclcppdevg_000006.html). For convenience, the supported data types are abbreviated as follows in the Two-Phase API parameter descriptions.
+For the complete list of data types supported when creating an aclTensor through the **aclCreateTensor** API, see "Data Types and Related APIs > aclDataType" in [*Runtime APIs*](https://hiascend.com/en/document/redirect/CannCommunityRuntimeApi).
+In the Parameters section of a two-phase API, the supported data types are represented by the following abbreviations for ease of description:
 
-**Table 1**  Data Type Abbreviations
+**Table 1** Data type abbreviation table
 
 |   Primitive Data Type    | Abbreviation (Case-Insensitive) |
 | :---------------: | :----------------------: |

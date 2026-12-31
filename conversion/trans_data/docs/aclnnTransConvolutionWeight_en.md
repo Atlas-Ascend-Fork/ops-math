@@ -1,6 +1,6 @@
 # aclnnTransConvolutionWeight
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:42:34.080Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:16:02.525Z pushedAt=2026-12-17T06:38:03.136Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-It must be used together with the [aclnnCalculateConvolutionWeightSize](./aclnnCalculateConvolutionWeightSize.md) API to create a weight tensor that is performance-friendly for the Convolution operator computation.
+It must be used together with the [aclnnCalculateConvolutionWeightSize](./aclnnCalculateConvolutionWeightSize_en.md) API to create a weight tensor that is performance-friendly for the Convolution operator computation.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnTransConvolutionWeightGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the computation process of the operator. Then call "aclnnTransConvolutionWeight" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnTransConvolutionWeightGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnTransConvolutionWeight" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnTransConvolutionWeightGetWorkspaceSize(
@@ -61,14 +61,14 @@ aclnnStatus aclnnTransConvolutionWeight(
   <th style="width:308px">Instruction</th>
   <th style="width:240px">Data Type</th>
   <th style="width:110px">Data Format</th>
-  <th style="width:150px">Dimension (shape)</th>
+  <th style="width:150px">Shape</th>
   <th style="width:145px">Non-contiguous Tensor</th>
   </tr>
   <tr>
   <td>weightIn (uint64_t*)</td>
   <td>Input</td>
-  <td>Weight tensor of a convolution to be processed.</td>
-  <td>Empty tensor input is supported. When weightIn is an empty tensor, weightOut must also be an empty tensor.</td>
+  <td>Indicates the weight tensor of a Convolution to be processed.</td>
+  <td>Supports null tensor input. When weightIn is a null tensor, weightOut must also be a null tensor.</td>
   <td>FLOAT16, FLOAT32</td>
   <td>NCHW</td>
   <td>4</td>
@@ -78,7 +78,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <td>transposed (bool)</td>
   <td>Input</td>
   <td>Indicates whether it is a transposed convolution.</td>
-  <td>Currently, this parameter can only be set to false.</td>
+  <td>Currently only supports setting it to false.</td>
   <td>BOOL</td>
   <td>-</td>
   <td>-</td>
@@ -87,8 +87,8 @@ aclnnStatus aclnnTransConvolutionWeight(
   <tr>
   <td>groups (int64_t)</td>
   <td>Input</td>
-  <td>Indicates the number of blocked connections from input channels to output channels.</td>
-  <td>Value range: [1, 65535]</td>
+  <td>Indicates the number of block connections from input channels to output channels.</td>
+  <td>Value range: [1, 65535].</td>
   <td>INT64</td>
   <td>-</td>
   <td>-</td>
@@ -97,8 +97,8 @@ aclnnStatus aclnnTransConvolutionWeight(
   <tr>
   <td>weightOut (aclTensor*)</td>
   <td>Output</td>
-  <td>Indicates the tensor obtained by converting the input weight to the private format.</td>
-  <td>Empty tensor output is supported; if weightOut is an empty tensor, weightIn must also be an empty tensor.</td>
+  <td>Indicates the tensor after the input weight is converted to a private format.</td>
+  <td>Supports null tensor output. When weightOut is a null tensor, weightIn must also be a null tensor.</td>
   <td>FLOAT16</td>
   <td>NCHW</td>
   <td>4</td>
@@ -107,8 +107,8 @@ aclnnStatus aclnnTransConvolutionWeight(
   <tr>
   <td>workspaceSize (uint64_t*)</td>
   <td>Output</td>
-  <td>Returns the workspace size to be allocated on the Device.</td>
-  <td>Must not be a null pointer; returns 0 for an empty tensor.</td>
+  <td>Returns the workspace size to be allocated on the device.</td>
+  <td>Cannot be a null pointer. Returns 0 in the null tensor scenario.</td>
   <td>-</td>
   <td>-</td>
   <td>-</td>
@@ -117,8 +117,8 @@ aclnnStatus aclnnTransConvolutionWeight(
   <tr>
   <td>executor (aclOpExecutor**)</td>
   <td>Output</td>
-  <td>Returns an op executor that contains the operator computation process.</td>
-  <td>Must not be a null pointer.</td>
+  <td>Returns the op executor, which contains the operator computation flow.</td>
+  <td>Cannot be a null pointer.</td>
   <td>-</td>
   <td>-</td>
   <td>-</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnTransConvolutionWeight(
 
 - **Return value**
 
-  aclnnStatus: return status code. For details, see <a href="../../../docs/en/context/aclnn_return_code.md">aclnn Return Codes</a>.
+  `aclnnStatus`: return status code. For details, see <a href="../../../docs/en/context/aclnn_return_code.md">aclnn return code</a>.
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
   <table style="table-layout: fixed; width: 1150px"><colgroup>
@@ -139,7 +139,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <thead>
     <tr>
       <th>Return Value</th>
-      <th>Error code</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
@@ -151,7 +151,7 @@ aclnnStatus aclnnTransConvolutionWeight(
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>The data types, data formats, or other parameters of the input and output tensors do not meet expectations. For example, the input weightIn is not of the FLOAT16 or FLOAT32 data type or the NCHW data format; or the weightIn/weightOut empty tensor states are inconsistent.</td>
+      <td>The data type, data format, or other parameters of the input/output tensors do not meet expectations. For example, the input weightIn is not of the FLOAT16 or FLOAT32 data type, or is not in the NCHW data format; or the null tensor states of weightIn and weightOut are inconsistent.</td>
     </tr>
   </tbody>
   </table>
@@ -175,42 +175,42 @@ aclnnStatus aclnnTransConvolutionWeight(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the device.</td>
+      <td>Workspace memory address allocated on the device.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>The workspace size allocated on the device, obtained by the first-phase API aclnnTransConvolutionWeightGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnTransConvolutionWeightGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, which contains the computation flow of the operator.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for executing tasks.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: return status code. For details, see <a href="../../../docs/en/context/aclnn_return_code.md">aclnn Return Codes</a>.
+  `aclnnStatus`: return status code. For details, see <a href="../../../docs/en/context/aclnn_return_code.md">aclnn return code</a>.
 
 ## Constraints
 
 - Deterministic computation: aclnnTransConvolutionWeight defaults to a deterministic implementation.
 - Only the forward Conv2D scenario is supported.
 - Transposed convolution is not supported.
-- Does not support cache capability.
+- Caching is not supported.
 - Supports empty tensors: when both weightIn and weightOut are empty tensors, no actual conversion is performed and workspaceSize returns 0.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
-The example calls `aclnnConvolutionGetWorkspaceSize` and `aclnnConvolution` to verify the conversion result after weight conversion. For the parameter constraints and usage of these two APIs, see the `aclnnConvolution` API documentation in the CANN operator library.
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+After the weight conversion is complete, the sample calls `aclnnConvolutionGetWorkspaceSize` and `aclnnConvolution` to verify the conversion result. For the parameter constraints and usage of these two APIs, see the `aclnnConvolution` API document in the CANN operator library.
 
 ```Cpp
 #include <iostream>
@@ -249,7 +249,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for Stream initialization
+  // Boilerplate: initialize the stream.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -266,17 +266,17 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   // Call aclrtMalloc to allocate device memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy data from the host to the device memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_NCHW,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -287,7 +287,7 @@ int CreateWeightAclTensor(const std::vector<T> &hostData, const std::vector<int6
                     aclDataType dataType, aclTensor **tensor, uint64_t &TransWeightSize)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // Call the transweight host API to calculate the actual number of elements.
+    // Call the transweight host API to compute the actual number of elements.
     aclIntArray* weightSize = aclCreateIntArray(shape.data(), shape.size());
     std::unique_ptr<aclIntArray, aclnnStatus (*)(const aclIntArray *)> weightSizePtr(weightSize, aclDestroyIntArray);
     auto ret = aclnnCalculateConvolutionWeightSize(weightSize, false, 1, aclDataType::ACL_FLOAT16, &TransWeightSize);
@@ -295,16 +295,16 @@ int CreateWeightAclTensor(const std::vector<T> &hostData, const std::vector<int6
     ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret);
               return ret);
-    // Call aclrtMemcpy to copy host data to device memory.
+    // Call aclrtMemcpy to copy data from the host to the device memory.
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret);
               return ret);
-    // Calculate the strides of the contiguous tensor.
+    // Compute the strides of the contiguous tensor.
     std::vector<int64_t> strides(shape.size(), 1);
     for (int64_t i = shape.size() - 2; i >= 0; i--) {
         strides[i] = shape[i + 1] * strides[i + 1];
     }
-    // Call the aclCreateTensor API to create an aclTensor.
+    // Call aclCreateTensor to create an aclTensor.
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_NCHW,
                                   shape.data(), shape.size(), *deviceAddr);
 
@@ -322,7 +322,7 @@ int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
   auto ret = Init(deviceId, &stream);
   CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the inputs and outputs, which need to be custom-built based on the API.
+  // 2. Construct the input and output. Custom construction is required based on the API definition.
   std::vector<int64_t> inputShape = {1, 4, 16, 16};
   std::vector<int64_t> weightShape = {2, 4, 8, 8};
   std::vector<int64_t> biasShape = {2};
@@ -366,7 +366,7 @@ int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
   std::unique_ptr<void, aclError (*)(void *)> outDeviceAddrPtr(outDeviceAddr, aclrtFree);
   CHECK_FREE_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create the Transweight aclTensor.
+  // Create the Transweight acltensor.
   void* transWeightDeviceAddr = nullptr;
   uint64_t size = transWeightSize * sizeof(float) / 2;
   ret = aclrtMalloc(&transWeightDeviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -375,7 +375,7 @@ int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
   std::vector<float> transData;
   transData.resize(transWeightSize * 2);
 
-  // Call aclrtMemcpy to copy the host-side data to the device memory transData.data().
+  // Call aclrtMemcpy to copy data from the host to the device memory transData.data().
   ret = aclrtMemcpy(transWeightDeviceAddr, size, transData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret);
             return ret);
@@ -392,7 +392,7 @@ int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
   std::unique_ptr<aclTensor, aclnnStatus (*)(const aclTensor *)> transWeightTensorPtr(transWeight, aclDestroyTensor);
   std::unique_ptr<void, aclError (*)(void *)> transWeightDeviceAddrAddrPtr(transWeightDeviceAddr, aclrtFree);
 
-  // 3. Call aclnnTransConvolutionWeight
+  // 3. Call aclnnTransConvolutionWeight.
   int8_t cubeMathType = 2; // USE_FP16
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
@@ -411,7 +411,7 @@ int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
     CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     workspaceAddrPtr.reset(workspaceAddr);
   }
-  // Call the second-phase API of aclnnTransConvolutionWeight.
+  // Call the second-phase API aclnnTransConvolutionWeight.
   ret = aclnnTransConvolutionWeight(workspaceAddr, workspaceSize, executor, stream);
   CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransConvolutionWeight failed. ERROR: %d\n", ret); return ret);
 
@@ -435,7 +435,7 @@ int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
 
   // 4. Call aclnnConvolution.
   workspaceSize = 0;
-  // Call the first-phase API of aclnnConvolution.
+  // Call the first-phase API aclnnConvolution.
   ret = aclnnConvolutionGetWorkspaceSize(input, transWeight, bias, strides, pads, dilations, false, outPads, groups,
     out, cubeMathType, &workspaceSize, &executor);
   CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnConvolutionGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
@@ -445,15 +445,15 @@ int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnConvolution.
+  // Call the second-phase API aclnnConvolution.
   ret = aclnnConvolution(workspaceAddr, workspaceSize, executor, stream);
   CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnConvolution failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to complete.
   ret = aclrtSynchronizeStream(stream);
   CHECK_FREE_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device side to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from the device memory to the host. Modify this based on the specific API definition.
   size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -467,8 +467,8 @@ int aclnnTransConvolutionWeightTest(int32_t deviceId, aclrtStream& stream) {
 }
 
 int main() {
-  // 1. (boilerplate) Initialize device/stream. For details, see the ACL API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize the device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = aclnnTransConvolutionWeightTest(deviceId, stream);

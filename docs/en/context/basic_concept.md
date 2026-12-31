@@ -1,6 +1,6 @@
 # Basic Concepts
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:47:54.803Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:18:32.673Z pushedAt=2026-12-17T06:38:03.162Z nl=2 -->
 
 - [Two-phase API](./two_phase_api.md)
 - [Data Structures](./data_structure.md)

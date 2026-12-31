@@ -1,6 +1,6 @@
 # aclnnReduceLogSum
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:32:16.311Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:45:05.880Z pushedAt=2026-12-17T06:38:04.171Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,11 +25,11 @@
 
 ## Function
 
-Returns the logarithm of the sum of each row in the input tensor along the given dimension.
+Returns the natural logarithm of the sum of each row of the input tensor along the specified dimensions.
 
-## Function Prototype
+## Prototype
 
-Each operator is divided into [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnReduceLogSumGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the computation process of the operator. Then, call the "aclnnReduceLogSum" API to perform computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnReduceLogSumGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call the "aclnnReduceLogSum" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnReduceLogSumGetWorkspaceSize(
@@ -72,14 +72,14 @@ aclnnStatus aclnnReduceLogSum(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions(shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>data(aclTensor*)</td>
+      <td>data (aclTensor*)</td>
       <td>Input</td>
-      <td>Represents the tensor for computation.</td>
+      <td>Indicates the target tensor involved in the computation.</td>
       <td>Supports empty tensors.</td>
       <td>FLOAT16, FLOAT32, BFLOAT16</td>
       <td>ND</td>
@@ -89,8 +89,8 @@ aclnnStatus aclnnReduceLogSum(
     <tr>
       <td>axes (aclIntArray*)</td>
       <td>Input</td>
-      <td>Specifies the dimensions for computation.</td>
-      <td>Value range: [-data.dim(), data.dim()-1].</td>
+      <td>Specifies the dimensions to compute.</td>
+      <td>The value range is [-data.dim(), data.dim()-1].</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnReduceLogSum(
     <tr>
       <td>keepDims (bool)</td>
       <td>Input</td>
-      <td>Specifies whether to keep the dimensions of the input tensor in the output tensor.</td>
+      <td>Specifies whether to retain the dimensions of the input tensor in the output tensor.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnReduceLogSum(
       <td>noopWithEmptyAxes (bool)</td>
       <td>Input</td>
       <td>Specifies the behavior when axes is empty.</td>
-      <td><ul><li>false: computes over all axes;</li><li>true: no computation is performed, and the output tensor equals the input tensor.</li></ul></td>
+      <td><ul><li>false: computes over all axes;</li><li>true: does not compute, and the output tensor equals the input tensor.</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -119,8 +119,8 @@ aclnnStatus aclnnReduceLogSum(
     <tr>
       <td>reduce (aclTensor*)</td>
       <td>Output</td>
-      <td>Indicates the computed result.</td>
-      <td>Empty tensor is supported.<br>The data type must be the same as that of data.<br>The shape must be the shape of data after computation.</td>
+      <td>Indicates the result after computation.</td>
+      <td>Supports empty tensors.<br>The data type must be the same as that of data.<br>The shape must be the shape of data after computation.</td>
       <td>FLOAT16, FLOAT32, BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnReduceLogSum(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnReduceLogSum(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -149,10 +149,10 @@ aclnnStatus aclnnReduceLogSum(
   </tbody></table>
 
   <!-- npu="A3,910b,310p" id7 -->
-  - <term>Atlas inference products</term>, <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: `data` and `reduce` do not support BFLOAT16.
+  - <term>Atlas inference products</term>, <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: BFLOAT16 is not supported for `data` and `reduce`.
   <!-- end id7 -->
 
-- **Return value**
+- **Return value**:
 
   aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
@@ -173,21 +173,21 @@ aclnnStatus aclnnReduceLogSum(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>Input data, axes, or reduce is a null pointer.</td>
+      <td>The passed data, axes, or reduce is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of data or reduce is not supported.</td>
+      <td>The data type of data or reduce is not within the supported range.</td>
     </tr>
     <tr>
       <td>The reduce shape does not match the actual shape.</td>
     </tr>
     <tr>
-      <td>A dimension in the axes array is out of the dimension range of the input tensor.</td>
+      <td>A dimension in the axes array exceeds the dimension range of the input tensor.</td>
     </tr>
     <tr>
-      <td>Axes in the axes array are duplicated.</td>
+      <td>An axis in the axes array is duplicated.</td>
     </tr>
   </tbody>
   </table>
@@ -211,22 +211,22 @@ aclnnStatus aclnnReduceLogSum(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address on the Device.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size on the Device, obtained by the first-phase API aclnnReduceLogSumGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnReduceLogSumGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>op executor, containing the operator computation flow.</td>
+      <td>The op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream used to execute the task.</td>
+      <td>Specifies the stream for executing the task.</td>
     </tr>
   </tbody>
   </table>
@@ -240,9 +240,9 @@ aclnnStatus aclnnReduceLogSum(
 - Deterministic computation:
   - aclnnReduceLogSum defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about the compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -271,7 +271,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -285,14 +285,14 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // Call aclrtMalloc to allocate memory on the device side.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy data from the host side to the device memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
@@ -305,14 +305,14 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 }
 
 int main() {
-  // 1. (Boilerplate) Initialize device/context/stream. For details, see the acl API reference.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/context/stream. See the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. Custom construction is required based on the API.
+  // 2. Construct the input and output. Customize the construction according to the API definition.
   std::vector<int64_t> dataShape = {4, 2};
   std::vector<int64_t> outShape = {2};
   void* dataDeviceAddr = nullptr;
@@ -334,27 +334,27 @@ int main() {
   // Create the axes aclIntArray.
   axes = aclCreateIntArray(axesData.data(), 1);
   CHECK_RET(axes != nullptr, return ret);
-  // 3. Call the CANN operator library API. Replace the API name with the actual one.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API aclnnReduceLogSum.
+  // Call the first-phase API of aclnnReduceLogSum.
   ret = aclnnReduceLogSumGetWorkspaceSize(data, axes, keepDims, noopWithEmptyAxes, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceLogSumGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API aclnnReduceLogSum.
+  // Call the second-phase API of aclnnReduceLogSum.
   ret = aclnnReduceLogSum(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceLogSum failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronize and wait for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device to the host. Modify it according to the actual API definition.
+  // 5. Obtain the output value and copy the result from the device memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -364,12 +364,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclIntArray. Modify it according to the actual API definition.
+  // 6. Release aclTensor and aclIntArray. Modify it according to the specific API definition.
   aclDestroyTensor(data);
   aclDestroyIntArray(axes);
   aclDestroyTensor(out);
 
-  // 7. Release device resources. Modify it according to the actual API definition.
+  // 7. Release device resources. Modify it according to the specific API definition.
   aclrtFree(dataDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

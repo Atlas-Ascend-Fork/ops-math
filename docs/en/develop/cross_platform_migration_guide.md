@@ -1,6 +1,6 @@
 # Operator Cross-Platform Migration Guide
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:35:05.531Z pushedAt=2026-11-18T07:58:22.360Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:22:55.727Z pushedAt=2026-12-17T06:38:03.225Z nl=2 -->
 
 This guide describes the adaptation points and solutions for migrating operators between platforms. It uses the migration of operators from Atlas A2 to Ascend 950 as an example, compares the hardware architecture differences and the adaptation points involved, and provides related operator adaptation examples.
 
@@ -25,8 +25,8 @@ Products are usually divided into multiple models based on different use cases, 
 <table>
   <tr>
     <th colspan="2" style="width: 25%;">Specification Item</th>
-    <th style="width:37.5%;">Atlas A2 (Ascend910B2 as an example)</th>
-    <th style="width:37.5%;">Ascend 950 (Ascend950PR Server tier as an example)</th>
+    <th style="width:37.5%;">Atlas A2 (using Ascend910B2 as an example)</th>
+    <th style="width:37.5%;">Ascend 950 (using the Ascend950PR Server tier as an example)</th>
   </tr>
   <tr>
     <td rowspan="4">AICore</td>
@@ -45,14 +45,14 @@ Products are usually divided into multiple models based on different use cases, 
     <td>1.65</td>
   </tr>
   <tr>
-    <td>Cube compute capability specification</td>
-    <td>About 353.9 TFLOPS @BF16, FP16</td>
+    <td>Cube compute specification</td>
+    <td>Approximately 353.9 TFLOPS @BF16, FP16</td>
     <td>432T @BF16, FP16; 865T @FP8, HiF8, MXFP8; 1730T @MXFP4</td>
   </tr>
   <tr>
     <td>Vector</td>
-    <td>Vector compute capability specification (FP16)</td>
-    <td>About 22.1 TFLOPS</td>
+    <td>Vector compute specification (FP16)</td>
+    <td>Approximately 22.1 TFLOPS</td>
     <td>54T</td>
   </tr>
   <tr>
@@ -70,10 +70,10 @@ Products are usually divided into multiple models based on different use cases, 
 
 > Note:
 >
-> - Total FP16 compute power = Cube + Vector: Ascend910B2 is about 376.0 TFLOPS (Cube: about 353.9 TFLOPS, Vector: about 22.1 TFLOPS, total: the sum of unrounded values); Ascend950PR Server tier is 486 TFLOPS (432+54). For the 950 specification, see Table 3-1 in the *Ascend 950 NPU Architecture White Paper*. The Ascend910B2 theoretical peak is computed at 1.8 GHz: Cube is `16×16×16×24×1.8×2/1000`, Vector FP16 is `128×48×1.8×2/1000`, both in TFLOPS, with each multiply-accumulate counted as 2 operations.
+> - Total FP16 compute power = Cube + Vector: Ascend910B2 is approximately 376.0 TFLOPS (Cube approximately 353.9 TFLOPS, Vector approximately 22.1 TFLOPS, total computed from unrounded values); Ascend950PR Server tier is 486 TFLOPS (432+54). For 950 specifications, see Table 3-1 in the *Ascend 950 NPU Architecture White Paper*. The Ascend910B2 theoretical peak is calculated at 1.8 GHz: Cube is `16×16×16×24×1.8×2/1000`, Vector FP16 is `128×48×1.8×2/1000`, both in TFLOPS, with each multiply-accumulate counted as 2 operations.
 > - Ascend950PR PCIE tier: Cube 28 cores/Vector 56 cores, Memory 112GB @ 1.4TB/s, Cube BF16 378T, FP8 family 756T, MXFP4 1513T, Vector 47T; Ascend950DT: Cube 36/32/28 cores in three tiers, Memory 144/96GB @ 4TB/s. See Table 3-1 in the white paper for details.
 > - INT8/TF32 compute power is listed separately in Table 3-1 of the white paper and is not expanded here; Cube and Vector compute power are listed separately.
-> - The table above shows typical SKU examples. In operator code, the core count and buffer capacity should be obtained at runtime through the `PlatformAscendC` API (`GetCoreNumAic`/`GetCoreNumAiv`/`GetCoreMemSize`) to avoid hardcoding.
+> - The table above is a typical SKU example; in operator code, the core count and buffer capacity should be obtained at runtime through the `PlatformAscendC` API (`GetCoreNumAic`/`GetCoreNumAiv`/`GetCoreMemSize`) to avoid hardcoding.
 
 ## II. Adaptation Points Introduced by Hardware Capability Changes
 
@@ -85,51 +85,51 @@ Products are usually divided into multiple models based on different use cases, 
   </tr>
   <tr>
     <td rowspan="5">Transfer unit</td>
-    <td>Removes the L1-to-GM data path.</td>
-    <td>Kernels that rely on L1 writing back to GM directly must change to the L1→UB→GM or L0C/FIXPIPE→GM path. Related DataCopy links, event synchronization, and buffer planning must be adjusted.</td>
+    <td>Removed the L1-to-GM data path</td>
+    <td>Kernels that rely on L1 writing directly back to GM must be changed to the L1→UB→GM or L0C/FIXPIPE→GM path; related DataCopy links, event synchronization, and buffer planning must be adjusted</td>
   </tr>
   <tr>
-    <td>Removes the GM-to-L0A and GM-to-L0B data paths.</td>
-    <td>The GM→L0A/L0B direct connection is no longer available. It must be completed through GM→L1→L0A/L0B. The L1 tiling strategy and MTE1/2 pipeline must be reconstructed.</td>
+    <td>Removed the GM-to-L0A and GM-to-L0B data paths</td>
+    <td>GM→L0A/L0B direct connection is no longer available and must be completed through GM→L1→L0A/L0B; the L1 tiling strategy and MTE1/2 pipeline must be restructured</td>
   </tr>
   <tr>
-    <td>ND DMA flexible data movement, supporting in-transit ND->NZ conversion.</td>
-    <td>ND2NZ/DN2NZ can be used to complete format conversion in the MTE2 stage, reducing intermediate buffers and format conversion overhead. Focus on step size, alignment, and NZ shape mapping.</td>
+    <td>ND DMA flexible data transfer, supporting in-path ND->NZ conversion</td>
+    <td>ND2NZ/DN2NZ can be used to complete format conversion in the MTE2 phase, reducing intermediate buffers and format conversion overhead; focus on stride, alignment, and NZ shape mapping</td>
   </tr>
   <tr>
-    <td>Supports efficient Cube->Vector internal data paths: L1&lt;-&gt;UB, L0C-&gt;UB, FIXP-&gt;UB.</td>
-    <td>Intermediate accumulation/activation/fusion (such as split-K accumulation and post-processing) can be performed on the UB side, reducing GM round trips. The corresponding synchronization and pipeline partitioning must be adjusted.</td>
+    <td>Supports efficient Cube->Vector internal data paths: L1&lt;->UB, L0C->UB, FIXP->UB</td>
+    <td>Intermediate accumulation/activation/fusion (such as K-split accumulation and post-processing) can be performed on the UB side, reducing GM round trips; corresponding synchronization and pipeline partitioning must be adjusted</td>
   </tr>
   <tr>
-    <td>Introduces the collective communication accelerator CCU1.0.</td>
-    <td>For communication-computation fused operators, adjust HcclServerType in Eager mode. In Graph mode, switch to the CCU series GE APIs.</td>
+    <td>Introduced the collective communication accelerator CCU1.0</td>
+    <td>Communication-computation fused operators adjust HcclServerType in Eager mode; in Graph mode, switch to the CCU series GE APIs</td>
   </tr>
   <tr>
     <td rowspan="3">Compute unit</td>
-    <td>Vector adds the Regbase paradigm.</td>
-    <td>Memory access patterns, alignment, and register count assumptions that originally relied on Membase must be re-reviewed. Templates/tiling may need to be updated to the Regbase version.</td>
+    <td>Vector adds the Regbase paradigm</td>
+    <td>Memory access patterns, alignment modes, and register count assumptions that originally depended on Membase must be re-examined; templates/tiling may need to be updated to the Regbase version</td>
   </tr>
   <tr>
-    <td>Cube MMAD no longer supports INT4 matrix computation (int4b_t and the packed type int4x2_t remain valid built-in types and can be used for Vector computation and weight storage).</td>
-    <td>Operators that rely on Cube MMAD for INT4 computation must switch to a supported data type (such as int8) and update the quantization computation logic.</td>
+    <td>Cube MMAD no longer supports INT4 matrix computation (int4b_t and the packed type int4x2_t remain valid built-in types and can be used for Vector computation and weight storage)</td>
+    <td>Operators that rely on Cube MMAD for INT4 computation must switch to supported data types (such as int8) and update the quantization resolution logic</td>
   </tr>
   <tr>
-    <td>4:2 sparse matrix computation is not supported.</td>
-    <td>Kernels that originally relied on the 4:2 sparse feature for acceleration must change to dense or other supported sparse strategies and update the performance expectation description.</td>
+    <td>4:2 sparse matrix computation is not supported</td>
+    <td>Kernels that originally relied on the 4:2 sparse feature for acceleration must be changed to dense or other supported sparse strategies, and the performance expectation description must be updated</td>
   </tr>
   <tr>
     <td rowspan="1">Storage unit</td>
-    <td>Local Buffer memory improvement: Cube L0C expands to 256KB (128KB on A2); UB is 256KB physical per AIV with 248KB user-available (192KB on A2).</td>
-    <td>Larger L0C/UB allows increasing the basic block and double buffering capacity, reducing split-K/tiling rounds. Re-evaluate the L1/L0/UB ratio and tile size. For UB and other buffer capacity tiling, always use the return value of <code>GetCoreMemSize</code> as the authority.</td>
+    <td>Local Buffer memory improvement: Cube L0C expanded to 256KB (128KB on A2); UB is 256KB physical per AIV, 248KB user-available (192KB on A2)</td>
+    <td>Larger L0C/UB allows increasing the basic block and double buffering capacity, reducing K-split/tiling rounds; the L1/L0/UB ratio and tile size must be re-evaluated, and all UB and other buffer capacity tiling must be based on the return value of <code>GetCoreMemSize</code></td>
   </tr>
   <tr>
     <td rowspan="2">Other</td>
-    <td>Performance optimization for multiple cores accessing the same Global Memory address simultaneously.</td>
-    <td>Templates of matrix multiplication related operators can be optimized.</td>
+    <td>Performance optimization for multiple cores accessing the same Global Memory address simultaneously</td>
+    <td>Templates of matrix multiplication related operators can be optimized</td>
   </tr>
   <tr>
     <td>SIMT</td>
-    <td>After SIMT is introduced, thread-level parallelism can be used to process branches/irregular computation, but thread partitioning, shared memory, and synchronization semantics must be adapted. Some Vector implementations can be migrated to SIMT versions.</td>
+    <td>After SIMT is introduced, thread-level parallelism can be used to process branches/irregular computation, but thread partitioning, shared memory, and synchronization semantics must be adapted; some Vector implementations can be migrated to SIMT versions</td>
   </tr>
 </table>
 
@@ -146,7 +146,7 @@ Products are usually divided into multiple models based on different use cases, 
 
 #### Global Memory Same-Address Access Conflict Optimization
 
-Ascend 950 hardware adds the same-address request parallel processing feature, so there is no need to avoid same-address access conflicts in various core partitioning scenarios. During migration, the core partitioning strategy designed for "misalignment conflict avoidance" on Atlas A2 can be simplified to a more regular sliding window template (such as row-group window + column-wise round-trip scan), reducing invalid offsets and redundant address conversion. In practice, first retain the original tile size with functional equivalence as the goal, then gradually relax the core partitioning constraints, and observe key indicators such as MAC utilization, MTE2 utilization, and L2 hit rate combined with profiling data to confirm whether the template adjustment brings stable gains.
+Ascend 950 hardware adds the same-address request parallel processing feature, eliminating the need to avoid same-address access conflicts in various core partitioning scenarios. During migration, the core partitioning strategy designed for "misalignment conflict avoidance" on Atlas A2 can be simplified to a more regular sliding window template (such as row-group window + column-wise back-and-forth scan), reducing invalid offsets and redundant address transformations. In practice, it is recommended to first retain the original tile size with functional equivalence as the goal, then gradually relax the core partitioning constraints, and observe key indicators such as MAC utilization, MTE2 utilization, and L2 hit rate in combination with profiling data to confirm whether the template adjustment brings stable benefits.
 
 <div align="center">
   <img src="../figures/swat_sliding_window_template.png" width="900" alt="SWAT sliding window template" />
@@ -164,47 +164,47 @@ The Ascend 950 series adds a SIMT unit. Compared to SIMD, SIMT has a major advan
 
 During migration, prioritize identifying operator sub-processes that are "memory-access-dominated" and have "low vectorization efficiency". If the original SIMD implementation has many mask branches, a high proportion of invalid lanes, or requires complex address assembly, rewrite that part as a SIMT path. This usually reduces control overhead and improves effective memory access throughput.
 
-In practice, focus on the following points. First, thread task partitioning must match data sparsity to avoid extremely unbalanced thread loads. Second, reduce pipeline stalls caused by high-frequency random memory access, and complete index regularization and bucketing upstream as much as possible. Third, decouple boundary processing from the main path to avoid introducing too many branches in hot loops. After migration, compare the "pure SIMD implementation" and the "SIMD+SIMT hybrid implementation", and select the optimal strategy based on data distribution rather than a fixed single path.
+In practice, focus on the following: first, thread task partitioning must match data sparsity to avoid extremely unbalanced thread loads; second, reduce pipeline idle caused by high-frequency random memory access, and complete index regularization and bucketing upstream as much as possible; third, decouple boundary processing from the main path to avoid introducing too many branches in hot loops. After migration, it is recommended to compare the "pure SIMD implementation" and the "SIMD+SIMT hybrid implementation" simultaneously, and select the optimal strategy based on data distribution rather than a fixed single path.
 
 **Example: gather_v2 operator, SIMD vs. SIMT implementation comparison**
 
 The gather_v2 operator performs gather based on the tail axis after axis merging. Therefore, the template selection is based on: when the tail axis is ≤ 2048, use the SIMT template; when the tail axis is > 2048, use the SIMD template. When the tail axis is small, multiple non-contiguous small block addresses need to be accessed discretely, so SIMT is more efficient. The following compares the core differences between the two implementations:
 
-**1. Programming model difference**
+**1. Programming model differences**
 
 The SIMD implementation uses the traditional vectorized programming model and requires explicit management of the UB buffer and pipeline queue:
 
 ```cpp
-// SIMD: Use the queue mechanism to manage data buffers.
+// SIMD: Use the queue mechanism to manage data buffers
 TQueBind<QuePosition::VECIN, QuePosition::VECOUT, BUFFER_NUM> inQueue_;
 TBuf<QuePosition::VECCALC> indexBuf_;
 
-// SIMD: Process row by row with explicit transfer and synchronization.
+// SIMD: Row-by-row processing, explicit transfer and synchronization
 for (int64_t j = 0; j < rows; j++) {
-    INDICES_T index = GetIndex(yIdx, indiceEndIdx);  // Scalar read index.
+    INDICES_T index = GetIndex(yIdx, indiceEndIdx);  // Scalar read index
     int64_t xIndex = index * tilingData_->innerSize;
-    DataCopyPad(xLocal[j * colsAlign], xGm[offset], dataCopyExtParams, dataCopyPadExtParams); // Move in a batch of consecutive numbers.
+    DataCopyPad(xLocal[j * colsAlign], xGm[offset], dataCopyExtParams, dataCopyPadExtParams); // Load in a batch of contiguous data
 }
-inQueue_.EnQue<int8_t>(xLocal);  // Enqueue and wait for output.
+inQueue_.EnQue<int8_t>(xLocal);  // Enqueue and wait for output
 ```
 
 SIMT adopts a thread-level parallel model, where each thread independently processes elements:
 
 ```cpp
-// SIMT: Use thread-level parallelism without explicit buffer management.
+// SIMT: Use thread-level parallelism, no explicit buffer management required
 __simt_vf__ LAUNCH_BOUND(2048) void GatherSimt(...) {
     for (INDEX_SIZE_T index = Simt::GetThreadIdx();
          index < currentCoreElements;
-         index += Simt::GetThreadNum()) {  // Thread-strided parallelism.
-        // Each thread independently computes a single-point index and accesses it.
+         index += Simt::GetThreadNum()) {  // Thread-strided parallelism
+        // Each thread independently computes a single-point index and accesses it
         INDEX_SIZE_T gatherI = Simt::UintDiv(yIndex, m0, shift0);
-        INDICES_T indicesValue = indices[gatherI];  // Directly access GM based on the single-point index gatherI.
-        y[yIndex] = idxOutOfBound ? 0 : x[xIndex];  // Write back to GM directly.
+        INDICES_T indicesValue = indices[gatherI];  // Directly access GM based on the single-point index gatherI
+        y[yIndex] = idxOutOfBound ? 0 : x[xIndex];  // Write back to GM directly
     }
 }
 ```
 
-**2. Memory access pattern difference**
+**2. Memory access pattern differences**
 
 | Feature | SIMD Implementation | SIMT Implementation |
 |------|----------|----------|
@@ -212,7 +212,7 @@ __simt_vf__ LAUNCH_BOUND(2048) void GatherSimt(...) {
 | Buffer management | Requires AllocTensor/EnQue/DeQue/FreeTensor. | No explicit buffer; hardware manages it automatically. |
 | Synchronization mechanism | Explicit event synchronization (HardEvent::MTE2_V, etc.). | Implicit synchronization between threads. |
 
-**3. Applicable use case difference**
+**3. Applicable scenario differences**
 
 SIMD is suitable for use cases that access large contiguous addresses, efficiently processing contiguous data through vectorized instructions.
 
@@ -224,7 +224,7 @@ The Ascend 950 series introduces the Regbase programming paradigm. Compared to t
 
 **Features**
 
-- Uses the low-level APIs under the `AscendC::MicroAPI` namespace.
+- Use the low-level APIs under the `AscendC::MicroAPI` namespace
 - Directly operates on the register `RegTensor<T>` rather than explicitly managing the UB buffer queue.
 - Implements flexible element-level mask control through `MaskReg`.
 
@@ -242,51 +242,51 @@ The Ascend 950 series introduces the Regbase programming paradigm. Compared to t
 ```cpp
 __simd_vf__ __aicore__ void GenIndexBuf(ubuf int32_t* helpAddr, int32_t colFactor)
 {
-    // Declare a register tensor.
+    // Declare register tensors
     AscendC::MicroAPI::RegTensor<int32_t> v0;
     AscendC::MicroAPI::RegTensor<int32_t> v1;
     AscendC::MicroAPI::RegTensor<int32_t> vd1;
     AscendC::MicroAPI::RegTensor<int32_t> vd2;
     AscendC::MicroAPI::RegTensor<int32_t> vd3;
 
-    // Create a full mask.
+    // Create a full mask
     AscendC::MicroAPI::MaskReg preg =
         AscendC::MicroAPI::CreateMask<int32_t, AscendC::MicroAPI::MaskPattern::ALL>();
 
-    // Copy the scalar to a register.
+    // Copy scalar to register
     AscendC::MicroAPI::Duplicate(v1, colFactor, preg);
-    // Generate the sequence [0, 1, 2, ...].
+    // Generate sequence [0, 1, 2, ...]
     AscendC::MicroAPI::Arange(v0, 0);
-    // Vector operation.
+    // Vector operation
     AscendC::MicroAPI::Div(vd1, v0, v1, preg);
     AscendC::MicroAPI::Mul(vd2, vd1, v1, preg);
     AscendC::MicroAPI::Sub(vd3, v0, vd2, preg);
-    // Write register data back to UB.
+    // Write register data back to UB
     AscendC::MicroAPI::DataCopy(helpAddr, vd3, preg);
 }
 ```
 
 ```cpp
-// Dynamic mask: Process incomplete tail data.
+// Dynamic mask: process incomplete tail data
 __simd_vf__ __aicore__ void GatherProcess(ubuf int8_t* curYAddr, uint16_t repeatTimes, uint16_t computeSize)
 {
     MicroAPI::RegTensor<int8_t> vregTemp;
     MicroAPI::MaskReg preg;
 
     for (uint16_t r = 0; r < repeatTimes; r++) {
-        // Update the mask based on the remaining element count.
+        // Update the mask based on the remaining element count
         preg = MicroAPI::UpdateMask<int8_t>(sreg);
-        // Create an address offset register.
+        // Create an address offset register
         MicroAPI::AddrReg offset = MicroAPI::CreateAddrReg<int8_t>(r, computeSize);
         MicroAPI::DataCopy(vregTemp, curXAddr, offset);
-        // Masked data store.
+        // Masked data store
         MicroAPI::DataCopy(curYAddr, vregTemp, offset, preg);
     }
 }
 ```
 
 ```cpp
-// Data aggregation. Each address, loop count, and output block step size is passed in by the caller based on the actual split and UB layout.
+// Data aggregation. Each address, loop count, and output block stride is passed by the caller based on the actual split and UB layout.
 __simd_vf__ __aicore__ void GatherData(
     ubuf int32_t* curYAddr, ubuf int32_t* curXAddr, ubuf uint32_t* indicesAddr,
     uint16_t indicesLoopNum, uint16_t blockStride)
@@ -299,11 +299,11 @@ __simd_vf__ __aicore__ void GatherData(
             MicroAPI::CreateMask<int32_t, MicroAPI::MaskPattern::ALL>();
 
         for (uint16_t indices = 0; indices < indicesLoopNum; indices++) {
-            // Load the index (E2B distribution mode: broadcast a scalar to a vector).
+            // Load index (E2B distribution mode: broadcast scalar to vector)
             MicroAPI::DataCopy<uint32_t, MicroAPI::LoadDist::DIST_E2B_B32>(indicesReg, indicesAddr);
-            // Perform Gather data aggregation based on the index.
+            // Gather data aggregation based on the index
             MicroAPI::DataCopyGather(vd0, curXAddr, indicesReg, preg);
-            // blockStride indicates the step size of adjacent output data blocks in UB, passed in by the caller according to the output layout.
+            // blockStride indicates the stride of adjacent output data blocks in UB, passed by the caller based on the output layout
             MicroAPI::StoreAlign<int32_t, MicroAPI::DataCopyMode::DATA_BLOCK_COPY>(
                 curYAddr, vd0, blockStride, preg);
         }
@@ -362,14 +362,14 @@ Enable the UB-to-L1 (UB2L1) direct connection path. Through the DataCopy API, th
 
 Enable the L0C-to-UB (L0C2UB) direct connection path. Through the DataCopy API, the matrix computation result of a fusion operator can be moved directly into UB for subsequent vector computation.
 
-For split-K or multi-stage fusion use cases, change "move L0C back to GM and then read back to UB" to "L0C directly to UB for accumulation/post-processing" to reduce GM round-trip bandwidth pressure and latency. During migration, it is recommended to complete intermediate result merging and activation/quantization pre-processing on the UB side, and explicitly sort out the event synchronization order among MTE1/MTE2/MTE3 and the compute unit to ensure continuous cross-unit pipelining and avoid data visibility or synchronization timing issues introduced by the new paths. For critical API definitions, refer to:
+For K-split or multi-stage fusion scenarios, change "move L0C back to GM and then read back to UB" to "L0C directly to UB for accumulation/post-processing", reducing GM round-trip bandwidth pressure and latency. During migration, complete intermediate result merging and activation/quantization pre-processing on the UB side, and explicitly sort out the event synchronization order among MTE1/MTE2/MTE3 and the compute units to ensure continuous cross-unit pipelines and avoid data visibility or synchronization timing issues introduced by the new pathways. For key API definitions, refer to:
 
 ```cpp
-// 1. Add: The move-in API adds UB2L1 Nd2Nz move-in, supporting the form where both Src and Dst are LocalTensor.
+// 1. Added: the load-in API adds UB2L1 Nd2Nz load-in, supporting the form where both Src and Dst are LocalTensor
 template <typename T>  
 __aicore__ inline void DataCopy(const LocalTensor<T>& dst, const LocalTensor<T>& src, const Nd2NzParams& intriParams);
 
-// 2. Add: The move-out API adds L0C2UB move-out, supporting moving out from L0C directly to UB, with both Src and Dst as LocalTensor.
+// 2. Added: the load-out API adds L0C2UB load-out, supporting direct load-out from L0C to UB, supporting the form where both Src and Dst are LocalTensor
 template <typename T, typename U, const FixpipeConfig& config = CFG_ROW_MAJOR>
 __aicore__ inline void Fixpipe(const LocalTensor<T>& dst, const LocalTensor<U>& src, const FixpipeParamsC310<config.format>& intriParams);
 template <CO2Layout format = CO2Layout::ROW_MAJOR>
@@ -378,7 +378,7 @@ struct FixpipeParamsC310 {
     uint8_t dualDstCtl = 0;
 };
 
-// 3. Capability enhancement: The inter-core synchronization API adds mode 3.
+// 3. Capability enhancement: the inter-core synchronization API adds mode 3
 template <uint8_t modeId, pipe_t pipe>
 __aicore__ inline void CrossCoreSetFlag(uint16_t flagId)
 template <uint8_t modeId = 0, pipe_t pipe = PIPE_S>
@@ -393,11 +393,11 @@ __aicore__ inline void CrossCoreWaitFlag(uint16_t flagId)
 - `CrossCoreSetFlag`: after the current core (or thread) completes data processing of a certain stage, it actively sets the specified flag signal to inform the dependent party (usually other cores or downstream pipeline stages) that this stage is complete and subsequent processes can continue.
 - `CrossCoreWaitFlag`: the current core (or thread) needs to wait for a flag signal to be set (that is, the dependent data or event is complete), and continues execution only after detecting the flag.
 
-The essence of this semaphore set is to ensure a consistent synchronization sequence among multiple threads/multiple pipeline stages, preventing hardware exceptions such as data races or deadlocks caused by unready resources or incomplete dependencies. For details on the CrossCoreSetFlag and CrossCoreWaitFlag inter-core synchronization APIs, see [*Ascend C API*](https://www.hiascend.com/en/document/redirect/CannCommunityAscendCApi).
+The essence of this semaphore set is to ensure a consistent synchronization sequence among multiple threads/multiple pipeline stages, preventing hardware exceptions such as data races or deadlocks caused by resources not being ready or dependencies not being completed. For details on the CrossCoreSetFlag and CrossCoreWaitFlag inter-core synchronization APIs, refer to [*Ascend C API*](https://www.hiascend.com/en/document/redirect/CannCommunityAscendCApi).
 
 On Ascend 950, the quantities of `CrossCoreWaitFlag` and `CrossCoreSetFlag` must strictly match, and it is recommended to design them in pairs in the "produce first, then consume" order within the same synchronization semantics domain. On Atlas A2, if there are redundant `CrossCoreSetFlag` semaphores between operators, HWTS performs special processing to clear the counter. The Ascend 950 series no longer relies on this fallback mechanism to reduce hardware overhead, and requires one-to-one matching of inter-core synchronization semaphores within a single operator kernel; otherwise, a guaranteed hang occurs.
 
-During migration, focus on the following issues: first, an abnormal branch returns early, causing only `Set` to execute without the corresponding `Wait` (or vice versa); second, multiple stages in a pipeline reuse the same `flagId` but their lifecycles overlap, causing "cross-stage crosstalk"; third, conditional synchronization is triggered inside a loop but the loop boundaries are not aligned, causing inconsistent iteration counts. The above issues may be masked on Atlas A2, but are directly exposed as blocking timeout or deadlock on Ascend 950. For operators with complex cross-core pipelines, first build a minimal dataset for single-stage verification, then gradually add double buffering and multiple stages to reduce the complexity of locating synchronization issues.
+During migration, focus on the following issues: first, an abnormal branch returns early, causing only `Set` to be executed without the corresponding `Wait` (or vice versa); second, multi-stage pipelines reuse the same `flagId` but their lifecycles overlap, causing "cross-stage crosstalk"; third, synchronization is conditionally triggered within a loop but the loop boundaries are not aligned, causing inconsistent iteration counts. The above issues may be masked on Atlas A2 but will be directly exposed as blocking timeouts or deadlocks on Ascend 950. For operators with complex cross-core pipelines, first build a minimal dataset for single-stage verification, then gradually add double buffering and multi-stage to reduce the complexity of locating synchronization issues.
 
 ### Collective Communication Operator Class
 
@@ -431,7 +431,7 @@ aclnnStatus aclnnMatmulAllReduce(
 1. In the CalcParamFunc callback API used for resource computation and application, which involves auxiliary stream related information, distinguish the collective communication type of the auxiliary stream for the GE context.
 2. In the GenerateTask callback API used for setting custom tasks and parameter customization on the main/auxiliary streams, distinguish the two sets of GE KernelLaunch APIs, and call the creation and customization processes of AICPU communication or CCU communication respectively.
 
-For the task type of creating communication tasks on the static graph GE side, A2 uses aicpu kfc server + kfc_stream; 950 uses ccu server + ccu_stream. Involved code file: [matmul_all_reduce_gen_task.cpp](https://gitcode.com/cann/ops-transformer/blob/9.3.0/mc2/matmul_all_reduce/op_graph/matmul_all_reduce_gen_task.cpp)
+For the task type of the communication task created on the static graph GE side, A2 uses aicpu kfc server + kfc_stream; 950 uses ccu server + ccu_stream. Involved code file: [matmul_all_reduce_gen_task.cpp](https://gitcode.com/cann/ops-transformer/blob/9.3.0/mc2/matmul_all_reduce/op_graph/matmul_all_reduce_gen_task.cpp)
 
 ```CPP
 // ...

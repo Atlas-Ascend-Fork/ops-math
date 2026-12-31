@@ -1,6 +1,6 @@
 # aclnnEqScalar&aclnnInplaceEqScalar
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:56:55.520Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:17:35.784Z pushedAt=2026-12-17T06:38:03.867Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,14 +32,14 @@
   out_i = (self_i == \mathit{other} )  ?  [True] : [False]
   $$
 
-## Function Prototype
+## Prototype
 
 - aclnnEqScalar and aclnnInplaceEqScalar implement the same functionality. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
 
   - aclnnEqScalar: Requires creating a new output tensor object to store the computation result.
   - aclnnInplaceEqScalar: Does not require creating a new output tensor object. The computation result is stored directly in the memory of the input tensor.
 
-- Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnEqScalarGetWorkspaceSize" or "aclnnInplaceEqScalarGetWorkspaceSize" first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call "aclnnEqScalar" or "aclnnInplaceEqScalar" to execute the computation.
+- Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnEqScalarGetWorkspaceSize" or "aclnnInplaceEqScalarGetWorkspaceSize" to obtain the workspace size required for computation and the executor that includes the operator computation process. Then call "aclnnEqScalar" or "aclnnInplaceEqScalar" to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnEqScalarGetWorkspaceSize(
@@ -96,7 +96,7 @@ aclnnStatus aclnnInplaceEqScalar(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimension(shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
@@ -107,7 +107,7 @@ aclnnStatus aclnnInplaceEqScalar(
       <td>-</td>
       <td>DOUBLE, FLOAT16, FLOAT, BFLOAT16, INT64, INT32, INT8, UINT8, BOOL, INT16, COMPLEX64, COMPLEX128, UINT32, UINT64</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Not higher than 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
@@ -123,17 +123,17 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>The out in the formula.</td>
-      <td>Data types that can be converted to BOOL (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
+      <td>out in the formula.</td>
+      <td>The data type must be a data type convertible to BOOL (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td>DOUBLE, FLOAT16, FLOAT, BFLOAT16, INT64, INT32, INT8, UINT8, BOOL, INT16, COMPLEX64, COMPLEX128, UINT64, UINT32, UINT16</td>
       <td>ND</td>
-      <td>Same shape as self.</td>
+      <td>Same as the shape of self</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -143,7 +143,7 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -155,25 +155,25 @@ aclnnStatus aclnnInplaceEqScalar(
 
   <!-- npu="950" id7 -->
   - <term>Ascend 950PR&950DT products</term>:
-    - self and other satisfy [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
+    - self and other satisfy the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
     - self and other do not support the UINT32 data type.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:
-    - self and other satisfy [deduction relationship](../../../docs/en/context/deduction_relationship.md).
-    - UINT32 and UINT64 data types are not supported for self and other.
+    - self and other satisfy the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
+    - self and other do not support the UINT32 and UINT64 data types.
     - out does not support the UINT64, UINT32, and UINT16 data types.
   <!-- end id8 -->
   <!-- npu="910" id9 -->
   - <term>Atlas training products</term>:
-    - self and other satisfy [deduction relationship](../../../docs/en/context/deduction_relationship.md).
+    - self and other satisfy the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
     - BFLOAT16 data type is not supported.
     - UINT64, UINT32, UINT16, and BFLOAT16 data types are not supported for out.
   <!-- end id9 -->
 
 - **Return value**
 
-  aclnnStatus: return status. For details, see [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -184,7 +184,7 @@ aclnnStatus aclnnInplaceEqScalar(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -192,12 +192,12 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>When self, other, or out is a null pointer.</td>
+      <td>When the passed-in self, other, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of self, other, or out is out of the supported range.</td>
+      <td>The data type of self, other, or out is not within the supported range.</td>
     </tr>
     <tr>
       <td>The data types of self and other do not satisfy the data type deduction rules.</td>
@@ -230,22 +230,22 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>The workspace memory address allocated on the device.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t)</td>
       <td>Input</td>
-      <td>The workspace size allocated on the device, obtained by calling the first-phase API aclnnEqScalarGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnEqScalarGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor (aclOpExecutor*)</td>
       <td>Input</td>
-      <td>Op executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream specifying the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -287,7 +287,7 @@ aclnnStatus aclnnInplaceEqScalar(
       <td>-</td>
       <td>DOUBLE, FLOAT16, FLOAT, BFLOAT16, INT64, INT32, INT8, UINT8, BOOL, INT16, COMPLEX64, COMPLEX128, UINT32, UINT64</td>
       <td>ND</td>
-      <td>No more than 8 dimensions.</td>
+      <td>Not higher than 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
@@ -303,7 +303,7 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be applied for on the Device.</td>
+      <td>Returns the workspace size to be requested on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -313,7 +313,7 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -330,12 +330,12 @@ aclnnStatus aclnnInplaceEqScalar(
   <!-- end id10 -->
   <!-- npu="A3,910b" id11 -->
   - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>:
-    - selfRef and other satisfy the [deduction relationship](../../../docs/en/context/deduction_relationship.md).
+    - selfRef and other satisfy the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
     - selfRef and other do not support the UINT32 or UINT64 data type.
   <!-- end id11 -->
   <!-- npu="910" id12 -->
   - <term>Atlas training products</term>:
-    - selfRef and other satisfy the [deduction relationship](../../../docs/en/context/deduction_relationship.md).
+    - selfRef and other satisfy the [TensorScalar deduction relationship](../../../docs/en/context/deduction_relationship.md).
     - BFLOAT16 data type is not supported.
   <!-- end id12 -->
 
@@ -352,7 +352,7 @@ aclnnStatus aclnnInplaceEqScalar(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -360,7 +360,7 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>When selfRef or other is a null pointer.</td>
+      <td>When the passed-in selfRef or other is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
@@ -395,22 +395,22 @@ aclnnStatus aclnnInplaceEqScalar(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address requested on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t)</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnInplaceEqScalarGetWorkspaceSize.</td>
+      <td>Workspace size requested on the Device side, obtained by the first-phase API aclnnInplaceEqScalarGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor (aclOpExecutor*)</td>
       <td>Input</td>
-      <td>Executor that contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream specifying the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -424,9 +424,9 @@ aclnnStatus aclnnInplaceEqScalar(
 - Deterministic computation:
   - aclnnEqScalar&aclnnInplaceEqScalar default to a deterministic implementation.
 
-## Example
+## Examples
 
-The following example code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 **aclnnEqScalar sample code:**
 
@@ -459,7 +459,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-  // Boilerplate for resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -478,21 +478,21 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to request device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device.
+  // Call aclrtMemcpy to copy host-side data to device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor
   *tensor = aclCreateTensor(
       shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
       *deviceAddr);
@@ -514,15 +514,15 @@ aclError CreateInputs(
   std::vector<char> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
   double otherValue = 1.2;
 
-  // Create the self tensor.
+  // Create self tensor
   auto ret = CreateAclTensor(selfHostData, selfShape, selfDeviceAddr, aclDataType::ACL_DOUBLE, self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create the other scalar.
+  // Create other scalar
   *other = aclCreateScalar(&otherValue, aclDataType::ACL_DOUBLE);
   CHECK_RET(*other != nullptr, return ret);
 
-  // Create the out tensor.
+  // Create out tensor
   ret = CreateAclTensor(outHostData, outShape, &(*outDeviceAddr), aclDataType::ACL_BOOL, out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -535,11 +535,11 @@ aclError ExecOpAPI(
 {
   aclOpExecutor* executor;
 
-  // Obtain the workspace size.
+  // Obtain the workspace size
   auto ret = aclnnEqScalarGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnEqScalarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate workspace (freed in main).
+  // Request workspace (release in main)
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -547,15 +547,15 @@ aclError ExecOpAPI(
   }
   *workspaceAddrOut = workspaceAddr;
 
-  // Call the operator.
+  // Call the operator
   ret = aclnnEqScalar(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnEqScalar failed. ERROR: %d\n", ret); return ret);
 
-  // Synchronize.
+  // Synchronize
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // Copy the output.
+  // Copy output
   auto size = GetShapeSize(outShape);
   std::vector<char> resultData(size, 0);
 
@@ -596,12 +596,12 @@ int main()
   ret = ExecOpAPI(self, other, out, &workspaceAddr, workspaceSize, outDeviceAddr, outShape, stream);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Release tensors / scalars.
+  // Release Tensor / Scalar
   aclDestroyTensor(self);
   aclDestroyScalar(other);
   aclDestroyTensor(out);
 
-  // Release device memory.
+  // Release device memory
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
@@ -647,7 +647,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-  // Boilerplate for resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -666,20 +666,20 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to request device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor
   *tensor = aclCreateTensor(
       shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
       *deviceAddr);
@@ -698,11 +698,11 @@ aclError CreateInputs(std::vector<int64_t>& selfShape, void** selfDeviceAddr, ac
   std::vector<double> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   double otherValue = 2.0;
 
-  // Create the self aclTensor.
+  // Create self aclTensor
   auto ret = CreateAclTensor(selfHostData, selfShape, selfDeviceAddr, aclDataType::ACL_DOUBLE, self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create other aclScalar.
+  // Create other aclScalar
   *other = aclCreateScalar(&otherValue, aclDataType::ACL_DOUBLE);
   CHECK_RET(*other != nullptr, return ACL_ERROR_INVALID_PARAM);
 
@@ -719,7 +719,7 @@ aclError ExecOpAPI(
   auto ret = aclnnInplaceEqScalarGetWorkspaceSize(self, other, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceEqScalarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate the workspace.
+  // Allocate workspace
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -728,15 +728,15 @@ aclError ExecOpAPI(
 
   *workspaceAddrOut = workspaceAddr;
 
-  // Execute.
+  // Execute
   ret = aclnnInplaceEqScalar(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceEqScalar failed. ERROR: %d\n", ret); return ret);
 
-  // Synchronize.
+  // Synchronize
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // Copy the output.
+  // Copy output
   auto size = GetShapeSize(selfShape);
   std::vector<double> resultData(size);
 
@@ -773,7 +773,7 @@ int main()
   ret = ExecOpAPI(self, other, selfDeviceAddr, selfShape, stream, &workspaceAddr);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Destroy.
+  // Destroy
   aclDestroyTensor(self);
   aclDestroyScalar(other);
 
@@ -781,7 +781,7 @@ int main()
   if (workspaceAddr != nullptr) {
     aclrtFree(workspaceAddr);
   }
-  // Release.
+  // Release
   aclrtDestroyStream(stream);
   aclrtResetDevice(deviceId);
   aclFinalize();

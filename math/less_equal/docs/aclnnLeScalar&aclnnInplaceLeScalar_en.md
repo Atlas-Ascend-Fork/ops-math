@@ -1,6 +1,6 @@
 # aclnnLeScalar&aclnnInplaceLeScalar
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:45:58.856Z pushedAt=2026-11-25T07:56:49.840Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:29:17.305Z pushedAt=2026-12-17T06:38:04.000Z nl=2 -->
 
 ## Applicable Products
 
@@ -103,7 +103,7 @@ aclnnStatus aclnnInplaceLeScalar(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>self in the formula.</td>
+      <td>Input self in the formula.</td>
       <td>-</td>
       <td>INT8, UINT8, INT16, INT32, INT64, FLOAT16, UINT16, BFLOAT16, FLOAT, DOUBLE, BOOL, UINT64</td>
       <td>ND</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnInplaceLeScalar(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>other in the formula.</td>
-      <td>Satisfies the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a> with self.</td>
+      <td>Meets the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a> with self.</td>
       <td>INT8, UINT8, INT16, INT32, INT64, FLOAT16, UINT16, BFLOAT16, FLOAT, DOUBLE, BOOL, UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -153,15 +153,15 @@ aclnnStatus aclnnInplaceLeScalar(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas inference products</term>, <term>Atlas training products</term>: self and other do not support BFLOAT16 or UINT64. out does not support BFLOAT16, UINT32, or UINT64.
+  - <term>Atlas inference products</term>, <term>Atlas training products</term>: self and other do not support BFLOAT16 and UINT64. out does not support BFLOAT16, UINT32, and UINT64.
   <!-- end id7 -->
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: self and other do not support UINT64. out does not support UINT32 or UINT64.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: self and other do not support UINT64. out does not support UINT32 and UINT64.
   <!-- end id8 -->
 
 - **Return value**
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -185,10 +185,10 @@ aclnnStatus aclnnInplaceLeScalar(
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of self, other, or out is not within the supported range.</td>
+      <td>The data type of self, other, or out is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The data types of self and other do not satisfy the data type deduction rules.</td>
+      <td>The data types of self and other do not meet the data type deduction rules.</td>
     </tr>
     <tr>
       <td>The shapes of self and out are different.</td>
@@ -233,14 +233,14 @@ aclnnStatus aclnnInplaceLeScalar(
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream specified to execute the task.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## aclnnInplaceLeScalarGetWorkspaceSize
 
@@ -282,7 +282,7 @@ aclnnStatus aclnnInplaceLeScalar(
       <td>other (aclScalar*)</td>
       <td>Input</td>
       <td>other in the formula.</td>
-      <td>Satisfies the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a> with selfRef.</td>
+      <td>Meets the <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a> with selfRef.</td>
       <td>INT8, UINT8, INT16, INT32, INT64, FLOAT16, UINT16, BFLOAT16, FLOAT, DOUBLE, BOOL, UINT64</td>
       <td>-</td>
       <td>-</td>
@@ -311,15 +311,15 @@ aclnnStatus aclnnInplaceLeScalar(
   </tbody></table>
 
   <!-- npu="910,310p" id10 -->
-  - <term>Atlas inference products</term>, <term>Atlas training products</term>: selfRef and other do not support BFLOAT16 or UINT64. selfRef does not support UINT32 or UINT64.
+  - <term>Atlas inference products</term>, <term>Atlas training products</term>: selfRef and other do not support BFLOAT16 and UINT64. selfRef does not support UINT32 and UINT64.
   <!-- end id10 -->
   <!-- npu="A3,910b" id11 -->
-  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: selfRef and other do not support UINT64. selfRef does not support UINT32 or UINT64.
+  - <term>Atlas A2 products</term>, <term>Atlas A3 products</term>: selfRef and other do not support UINT64. selfRef does not support UINT32 and UINT64.
   <!-- end id11 -->
 
 - **Return value**
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -343,10 +343,10 @@ aclnnStatus aclnnInplaceLeScalar(
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data type or data format of selfRef or other is not within the supported range.</td>
+      <td>The data type and data format of selfRef or other are not in the supported range.</td>
     </tr>
     <tr>
-      <td>The data types of selfRef and other do not satisfy the data type deduction rules.</td>
+      <td>The data types of selfRef and other do not meet the data type deduction rules.</td>
     </tr>
     <tr>
       <td>The dimension of selfRef is greater than 8.</td>
@@ -388,14 +388,14 @@ aclnnStatus aclnnInplaceLeScalar(
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream specified to execute the task.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
 
 - **Return value**
 
-  aclnnStatus: return status code. See [aclnn return code](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
@@ -435,7 +435,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate, resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -452,20 +452,20 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to request device-side memory
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy the host-side data to the device-side memory
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create aclTensor
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -473,13 +473,13 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main() {
   // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-  // Fill in deviceId based on your actual device
+  // Fill in deviceId according to the actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct input and output. Customize the construction based on the API.
+  // 2. Construct input and output. Customize the construction according to the API definition.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
@@ -490,37 +490,37 @@ int main() {
   std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
   std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
   float otherValue = 2.0f;
-  // Create self aclTensor
+  // Create self aclTensor.
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create other aclScalar
+  // Create other aclScalar.
   other = aclCreateScalar(&otherValue, aclDataType::ACL_FLOAT);
   CHECK_RET(other != nullptr, return ret);
-  // Create out aclTensor
+  // Create out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Change it to the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnLeScalar
+  // Call the first-phase API of aclnnLeScalar.
   ret = aclnnLeScalarGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLeScalarGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize computed by the first-phase API
+  // Request device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnLeScalar
+  // Call the second-phase API of aclnnLeScalar.
   ret = aclnnLeScalar(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLeScalar failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Boilerplate) Synchronize and wait for the task to finish
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
+  // 5. Obtain the output value. Copy the result from device-side memory to the host side. Modify it according to the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -530,12 +530,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
   aclDestroyTensor(self);
   aclDestroyScalar(other);
   aclDestroyTensor(out);
 
-  // 7. Release device resources
+  // 7. Release device resources.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
@@ -577,7 +577,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate, resource initialization
+  // Boilerplate, resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -594,21 +594,21 @@ template<typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to request device-side memory
+  // Call aclrtMalloc to request device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy the host-side data to the device-side memory
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create aclTensor
+  // Call the aclCreateTensor API to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
@@ -660,7 +660,7 @@ int main() {
   aclDestroyTensor(self);
   aclDestroyScalar(other);
 
-  // 7. Release device resources
+  // 7. Release device resources.
   aclrtFree(selfDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);

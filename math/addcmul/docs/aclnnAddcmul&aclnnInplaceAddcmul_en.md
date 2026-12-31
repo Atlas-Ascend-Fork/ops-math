@@ -1,6 +1,6 @@
 # aclnnAddcmul&aclnnInplaceAddcmul
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-24T11:43:30.808Z pushedAt=2026-11-25T07:56:49.810Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:04:48.314Z pushedAt=2026-12-17T06:38:03.725Z nl=2 -->
 
 ## Applicable Products
 
@@ -110,8 +110,8 @@
       <td>self in the formula.</td>
       <td>
         <ul>
-          <li>The data types of self, tensor1, and tensor2 satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
-          <li>The shapes of self, tensor1, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
+          <li>The data type of self, tensor1, and tensor2 satisfies the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
+          <li>The shape of self, tensor1, and tensor2 satisfies the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
@@ -122,11 +122,11 @@
     <tr>
       <td>tensor1</td>
       <td>Input</td>
-      <td>Input tensor1 in the formula.</td>
+      <td>tensor1 in the formula.</td>
       <td>
         <ul>
-          <li>The data types of tensor1, self, and tensor2 satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
-          <li>The shapes of tensor1, self, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
+          <li>The data type of tensor1, self, and tensor2 satisfies the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
+          <li>The shape of tensor1, self, and tensor2 satisfies the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
@@ -137,11 +137,11 @@
     <tr>
       <td>tensor2</td>
       <td>Input</td>
-      <td>Input tensor2 in the formula.</td>
+      <td>tensor2 in the formula.</td>
       <td>
         <ul>
-          <li>The data types of tensor2, self, and tensor1 satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
-          <li>The shapes of tensor2, self, and tensor1 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
+          <li>The data type of tensor2, self, and tensor1 satisfies the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
+          <li>The shape of tensor2, self, and tensor1 satisfies the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
@@ -152,7 +152,7 @@
     <tr>
       <td>value</td>
       <td>Input</td>
-      <td>Input value in the formula.</td>
+      <td>value in the formula.</td>
       <td>The data type must be convertible to the deduced data type of self, tensor1, and tensor2 (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
       <td>-</td>
@@ -162,10 +162,10 @@
     <tr>
       <td>out</td>
       <td>Output</td>
-      <td>Output out in the formula.</td>
+      <td>out in the formula.</td>
       <td>
         <ul>
-          <li>The data type is the convertible data type after deduction of self, tensor1, and tensor2 (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
+          <li>The data type is the convertible data type after the deduction of self, tensor1, and tensor2 (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</li>
           <li>The shape must be consistent with the shape after broadcasting self, tensor1, and tensor2.</li>
         </ul>
       </td>
@@ -177,7 +177,7 @@
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -187,7 +187,7 @@
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -222,15 +222,15 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed self, tensor1, tensor2, value, or out is a null pointer.</td>
+      <td>The passed-in self, tensor1, tensor2, value, or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="7">161002</td>
-      <td>The data types and data formats of self, tensor1, and tensor2 are not within the supported range.</td>
+      <td>The data type and data format of self, tensor1, and tensor2 are not within the supported range.</td>
     </tr>
     <tr>
-      <td>self, tensor1, and tensor2 do not satisfy the data type deduction rules.</td>
+      <td>self, tensor1, and tensor2 do not satisfy the data type deduction rule.</td>
     </tr>
     <tr>
       <td>The deduced data type of self, tensor1, and tensor2 is not within the supported range.</td>
@@ -242,7 +242,7 @@
       <td>The shape of self, tensor1, or tensor2 exceeds 8 dimensions.</td>
     </tr>
     <tr>
-      <td>The shapes of self, tensor1, and tensor2 do not satisfy the broadcast relationship.</td>
+      <td>The shape of self, tensor1, and tensor2 does not satisfy the broadcast relationship.</td>
     </tr>
     <tr>
       <td>The shape of out is inconsistent with the shape after broadcasting self, tensor1, and tensor2.</td>
@@ -269,22 +269,22 @@
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnAddcmulGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnAddcmulGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream specified for executing the task.</td>
+      <td>Stream specified for the execution task.</td>
     </tr>
   </tbody>
   </table>
@@ -325,8 +325,8 @@
       <td>self/out in the formula.</td>
       <td>
         <ul>
-          <li>The data types of selfRef, tensor1, and tensor2 satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>). The deduced data type can be converted to the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>), and the deduced type must be within the supported input types.</li>
-          <li>The shapes of selfRef, tensor1, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>. The shape must be consistent with the shape after broadcasting selfRef, tensor1, and tensor2.</li>
+          <li>The data type of selfRef, tensor1, and tensor2 satisfies the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), the deduced data type can be converted to the data type of selfRef (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>), and the deduced type must be within the supported input types.</li>
+          <li>The shape of selfRef, tensor1, and tensor2 satisfies the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>, and the shape must be consistent with the shape after broadcasting selfRef, tensor1, and tensor2.</li>
         </ul>
       </td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
@@ -337,11 +337,11 @@
     <tr>
       <td>tensor1</td>
       <td>Input</td>
-      <td>Input tensor1 in the formula.</td>
+      <td>tensor1 in the formula.</td>
       <td>
         <ul>
-          <li>The data types of tensor1, selfRef, and tensor2 satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
-          <li>The shapes of tensor1, selfRef, and tensor2 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
+          <li>The data type of tensor1, selfRef, and tensor2 satisfies the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
+          <li>The shape of tensor1, selfRef, and tensor2 satisfies the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
@@ -352,11 +352,11 @@
     <tr>
       <td>tensor2</td>
       <td>Input</td>
-      <td>Input tensor2 in the formula.</td>
+      <td>tensor2 in the formula.</td>
       <td>
         <ul>
-          <li>The data types of tensor2, selfRef, and tensor1 satisfy the data type deduction rules (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
-          <li>The shapes of tensor2, selfRef, and tensor1 satisfy the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
+          <li>The data type of tensor2, selfRef, and tensor1 satisfies the data type deduction rule (see <a href="../../../docs/en/context/deduction_relationship.md" target="_blank">deduction relationship</a>), and the deduced type must be within the supported input types.</li>
+          <li>The shape of tensor2, selfRef, and tensor1 satisfies the <a href="../../../docs/en/context/broadcast_relationship.md" target="_blank">broadcast relationship</a>.</li>
         </ul>
       </td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
@@ -367,7 +367,7 @@
     <tr>
       <td>value</td>
       <td>Input</td>
-      <td>Input value in the formula.</td>
+      <td>value in the formula.</td>
       <td>The data type must be convertible to the deduced data type of selfRef, tensor1, and tensor2 (see <a href="../../../docs/en/context/conversion_relationship.md" target="_blank">conversion relationship</a>).</td>
       <td>FLOAT, FLOAT16, DOUBLE, BFLOAT16, INT32, INT64, INT8, UINT8</td>
       <td>-</td>
@@ -377,7 +377,7 @@
     <tr>
       <td>workspaceSize</td>
       <td>Output</td>
-      <td>Returns the workspace size to be allocated on the device.</td>
+      <td>Returns the workspace size to be applied for on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -387,7 +387,7 @@
     <tr>
       <td>executor</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the operator computation flow.</td>
+      <td>Returns the op executor, which includes the operator computation process.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -422,15 +422,15 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The passed selfRef, tensor1, tensor2, or value is a null pointer.</td>
+      <td>The passed-in selfRef, tensor1, tensor2, or value is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="7">161002</td>
-      <td>The data types and data formats of selfRef, tensor1, and tensor2 are not within the supported range.</td>
+      <td>The data type and data format of selfRef, tensor1, and tensor2 are not within the supported range.</td>
     </tr>
     <tr>
-      <td>selfRef, tensor1, and tensor2 do not satisfy the data type deduction rules.</td>
+      <td>selfRef, tensor1, and tensor2 do not satisfy the data type deduction rule.</td>
     </tr>
     <tr>
       <td>The deduced data type of selfRef, tensor1, and tensor2 is not within the supported range.</td>
@@ -442,7 +442,7 @@
       <td>The shape of selfRef, tensor1, or tensor2 exceeds 8 dimensions.</td>
     </tr>
     <tr>
-      <td>The shapes of selfRef, tensor1, and tensor2 do not satisfy the broadcast relationship.</td>
+      <td>The shape of selfRef, tensor1, and tensor2 does not satisfy the broadcast relationship.</td>
     </tr>
     <tr>
       <td>The shape of selfRef is inconsistent with the shape after broadcasting selfRef, tensor1, and tensor2.</td>
@@ -469,22 +469,22 @@
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the device.</td>
+      <td>Workspace memory address applied for on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the device, obtained by the first-phase API aclnnInplaceAddcmulGetWorkspaceSize.</td>
+      <td>Workspace size applied for on the Device side, obtained by the first-phase API aclnnInplaceAddcmulGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the operator computation flow.</td>
+      <td>Op executor, which includes the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream specified for executing the task.</td>
+      <td>Stream specified for the execution task.</td>
     </tr>
   </tbody>
   </table>
@@ -531,7 +531,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate, resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -548,10 +548,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from host to device memory.
+  // Call aclrtMemcpy to copy the host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -569,7 +569,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main() {
   // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-  // Fill in deviceId based on your actual device.
+  // Fill in deviceId based on your own actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
@@ -618,7 +618,7 @@ int main() {
   // Call the first-phase API of aclnnAddcmul.
   ret = aclnnAddcmulGetWorkspaceSize(self, tensor1, tensor2, value, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddcmulGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -632,7 +632,7 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
@@ -695,7 +695,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate: resource initialization.
+  // Boilerplate, resource initialization.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -712,10 +712,10 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device memory.
+  // Call aclrtMalloc to apply for device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy data from host to device memory.
+  // Call aclrtMemcpy to copy the host-side data to the device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
@@ -733,7 +733,7 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
 
 int main() {
   // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
-  // Fill in deviceId based on your actual device.
+  // Fill in deviceId based on your own actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
@@ -775,7 +775,7 @@ int main() {
   // Call the first-phase API of aclnnInplaceAddcmul.
   ret = aclnnInplaceAddcmulGetWorkspaceSize(selfRef, tensor1, tensor2, value, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceAddcmulGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Apply for device memory based on the workspaceSize calculated by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -789,7 +789,7 @@ int main() {
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from device memory to host. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(selfShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,

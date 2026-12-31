@@ -1,6 +1,6 @@
 # aclnnSignBitsPack
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:03:48.016Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:54:59.316Z pushedAt=2026-12-17T06:38:04.274Z nl=2 -->
 
 ## Applicable Products
 
@@ -25,16 +25,16 @@
 
 ## Function
 
-Packs the non-negative flags of FLOAT16 or FLOAT32 inputs into UINT8.
+Packs the non-negative flags of FLOAT16 or FLOAT type input into UINT8.
 
-- The flags of every eight input elements are packed into one `UINT8` byte, least significant bit first (LSB-first). The first element in each group maps to `bit0` and the eighth to `bit7`.
-- The flag is `1` when `x >= 0` and `0` when `x < 0`.
-- If the final group contains fewer than eight elements, the unused high bits of the last byte are set to `0`.
-- Positive infinity (`+Inf`) is encoded as `1`, and negative infinity (`-Inf`) as `0`.
+- The non-negative flags of every 8 input elements are packed into one `UINT8` byte, arranged in least-significant-bit-first (LSB-first) order. The first element in the group corresponds to `bit0`, and the eighth corresponds to `bit7`.
+- When an input element satisfies `x >= 0`, its flag is `1`; when it satisfies `x < 0`, its flag is `0`.
+- When the last group has fewer than 8 elements, the unused high bits of the last byte are all filled with `0`.
+- Positive infinity (`+Inf`) is encoded as `1`, and negative infinity (`-Inf`) is encoded as `0`.
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnSignBitsPackGetWorkspaceSize" to obtain the workspace size required for computation and the executor containing the operator computation flow, and then call "aclnnSignBitsPack" to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). First call the "aclnnSignBitsPackGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call the "aclnnSignBitsPack" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnSignBitsPackGetWorkspaceSize(
@@ -75,15 +75,15 @@ aclnnStatus aclnnSignBitsPack(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (const aclTensor*)</td>
       <td>Input</td>
-      <td>Indicates the floating-point tensor to be packed, from which the non-negative flag of each element is extracted.</td>
-      <td><li>Empty tensors are supported.</li><li>NaN values are not supported.</li><li>Both +0 and -0 are treated as non-negative (the flag is 1).</li></td>
+      <td>Indicates the floating-point tensor to be packed. Extracts the non-negative flag of each element.</td>
+      <td><li>Supports empty tensor.</li><li>NaN input is not supported.</li><li>+0 and -0 are all treated as non-negative (flag is 1).</li></td>
       <td>FLOAT16, FLOAT</td>
       <td>ND</td>
       <td>1</td>
@@ -102,8 +102,8 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Indicates the non-negative flag packing result. Every eight input elements are packed into one UINT8 byte, with the first input element mapped to bit0 and the eighth to bit7.</td>
-      <td><li>Empty tensor is supported.</li><li>The first dimension of the output must be equal to size.</li><li>When the number of elements in self is not divisible by 8, the total output length is (number of elements in self // 8) + 1; when the number of elements in self is divisible by 8, the total output length is (number of elements in self / 8). The unused high bits of the last byte are set to 0.</li></td>
+      <td>Indicates the non-negative flag packing result. Every 8 input elements are packed into 1 UINT8. The first input element corresponds to bit0, and the eighth input element corresponds to bit7.</td>
+      <td><li>Supports empty tensor.</li><li>The first dimension of the output must be equal to size.</li><li>The total output length is ceil(N/8), where N is the number of elements in self.</li><li>When N is not a multiple of 8, the high bits of the last byte not occupied by input elements are filled with 0. This zero padding only affects the packing result and does not change the input tensor.</li></td>
       <td>UINT8</td>
       <td>ND</td>
       <td>2</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor, which contains the computation flow of the operator.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -144,8 +144,8 @@ aclnnStatus aclnnSignBitsPack(
     </colgroup>
     <thead>
       <tr>
-      <th>Return value</th>
-      <th>Error code</th>
+      <th>Return Value</th>
+      <th>Error Code</th>
       <th>Description</th>
     </tr>
     </thead>
@@ -153,15 +153,15 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, out, workspaceSize, or executor is a null pointer.</td>
+      <td>The passed-in self, out, workspaceSize, or executor is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data type of self or out is out of the supported range.</td>
+      <td>The data type of the passed-in self or out is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The dimension of self is not 1, or the dimension of out is not 2.</td>
+      <td>The dimension of self is not one-dimensional, or the dimension of out is not two-dimensional.</td>
     </tr>
     <tr>
       <td>size is less than or equal to 0, or ceil(N/8) is not divisible by size.</td>
@@ -180,7 +180,7 @@ aclnnStatus aclnnSignBitsPack(
     <tr>
       <td>ACLNN_ERR_INNER_NULLPTR</td>
       <td>561103</td>
-      <td>Internal tensor creation, operator registration, input contiguous conversion, or output ViewCopy failed.</td>
+      <td>Internal tensor creation, operator registration, input contiguity conversion, or output ViewCopy failed.</td>
     </tr>
     </tbody></table>
 
@@ -197,10 +197,10 @@ aclnnStatus aclnnSignBitsPack(
             <tr><th>Parameter</th><th>Input/Output</th><th>Description</th></tr>
         </thead>
         <tbody>
-            <tr><td>workspace</td><td>Input</td><td>Workspace memory address allocated on the Device.</td></tr>
-            <tr><td>workspaceSize</td><td>Input</td><td>Size of the workspace allocated on the Device, obtained by the first-phase API aclnnSignBitsPackGetWorkspaceSize.</td></tr>
-            <tr><td>executor</td><td>Input</td><td>Executor of the op, containing the operator computation flow.</td></tr>
-            <tr><td>stream</td><td>Input</td><td>Stream for executing tasks.</td></tr>
+            <tr><td>workspace</td><td>Input</td><td>The workspace memory address allocated on the Device side.</td></tr>
+            <tr><td>workspaceSize</td><td>Input</td><td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnSignBitsPackGetWorkspaceSize.</td></tr>
+            <tr><td>executor</td><td>Input</td><td>The op executor, which contains the operator computation flow.</td></tr>
+            <tr><td>stream</td><td>Input</td><td>Specifies the stream for executing the task.</td></tr>
         </tbody>
     </table>
 
@@ -212,16 +212,16 @@ aclnnStatus aclnnSignBitsPack(
 
 - Deterministic computation: aclnnSignBitsPack defaults to a deterministic implementation.
 - The input self must be 1D (rank=1), and the output out must be 2D (rank=2).
-- The type combination is fixed to FLOAT16→UINT8 or FLOAT→UINT8. Other dtype combinations are not supported.
+- The type combination is fixed as FLOAT16→UINT8 or FLOAT→UINT8. Other dtype combinations are not supported.
 - The attribute size must be a positive integer (size >= 1), and ceil(N/8) must be divisible by size.
-- The first dimension size of output out must be equal to size.
-- Both +0 and -0 are treated as non-negative (the flag is 1). NaN is not supported, and the behavior is undefined.
+- The size of the first dimension of the output out must be equal to size.
+- +0 and -0 are all treated as non-negative (flag is 1). NaN is not supported, and its behavior is undefined.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
@@ -299,7 +299,7 @@ public:
     {
         const auto syncStatus = aclrtSynchronizeStream(stream_);
         if (syncStatus != ACL_SUCCESS) {
-            // A failed wait does not establish completion; normal destruction is unsafe.
+            // Waiting for failure cannot confirm that the task is complete. Continuing normal destruction and cleanup is not safe.
             std::fprintf(stderr,
                          "Pending stream failed: api2_status_known=%d api2_status=%d "
                          "sync_status=%d cleanup=%d; exiting without normal cleanup\n",
@@ -377,7 +377,7 @@ int main() {
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(uint8_t), outDeviceAddr,
                       outSize * sizeof(uint8_t), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); goto cleanup);
-    // Alternating negative/positive inputs produce two output bytes of 170 (0xAA).
+    // The input alternates between negative/positive numbers. The expected two output bytes are both 170 (0xAA).
     for (int64_t i = 0; i < outSize; i++) {
         LOG_PRINT("result[%ld] is: %u\n", i, (unsigned int)resultData[i]);
     }

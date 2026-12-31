@@ -1,6 +1,6 @@
 # aclnnStdMeanCorrection
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T01:49:10.637Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:49:55.096Z pushedAt=2026-12-17T06:38:04.223Z nl=2 -->
 
 ## Applicable Products
 
@@ -40,9 +40,9 @@
 
   When `keepdim = true`, the dimension is retained after reduction, and its value in the output shape is 1. When `keepdim = false`, the dimension is not retained.
 
-## Function Prototype
+## Prototype
 
-Each operator is divided into [two-phase API](../../../docs/en/context/two_phase_api.md). First, call the "aclnnStdMeanCorrectionGetWorkspaceSize" API to obtain the input parameters and calculate the required workspace size based on the calculation process. Then, call the "aclnnStdMeanCorrection" API to perform the calculation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnStdMeanCorrectionGetWorkspaceSize" API to obtain the input parameters and compute the required workspace size based on the computation flow, and then call the "aclnnStdMeanCorrection" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnStdMeanCorrectionGetWorkspaceSize(
@@ -66,7 +66,7 @@ aclnnStatus aclnnStdMeanCorrection(
 
 ## aclnnStdMeanCorrectionGetWorkspaceSize
 
-- **Parameters**
+- **Parameters:**
 
   <table style="table-layout: fixed; width: 1540px"><colgroup>
   <col style="width: 248px">
@@ -93,18 +93,18 @@ aclnnStatus aclnnStdMeanCorrection(
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>The self in the formula.</td>
+      <td>self in the formula.</td>
       <td>-</td>
       <td>FLOAT, BFLOAT16, FLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>dim (aclIntArray*)</td>
       <td>Input</td>
-      <td>The dim in the formula, indicating the dimension involved in the calculation.</td>
-      <td>Value range: [-self.dim(), self.dim()-1], and duplicate values are not allowed.<br>When dim is nullptr or [], calculation is performed on all dimensions.</td>
+      <td>dim in the formula, indicating the dimensions involved in the computation.</td>
+      <td>The value range is [-self.dim(), self.dim()-1], and the data in it cannot be duplicated.<br>When dim is nullptr or [], all dimensions are computed.</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -113,8 +113,8 @@ aclnnStatus aclnnStdMeanCorrection(
     <tr>
       <td>correction (int64_t)</td>
       <td>Input</td>
-      <td>Value of δN in the formula, the correction value.</td>
-      <td>-</td>
+      <td>The δN value in the formula, the correction value.</td>
+      <td>The value is a non-negative integer (0 = population standard deviation, 1 = sample standard deviation, Bessel correction factor).<br>For the output behavior when N≤correction, see Constraints.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -123,7 +123,7 @@ aclnnStatus aclnnStdMeanCorrection(
     <tr>
       <td>keepdim (bool)</td>
       <td>Input</td>
-      <td>keepdim in the formula. Specifies whether to retain the dimensions of the input tensor in the output tensor.</td>
+      <td>keepdim in the formula, indicating whether to retain the input tensor dimensions in the output tensor.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -137,7 +137,7 @@ aclnnStatus aclnnStdMeanCorrection(
       <td>-</td>
       <td>FLOAT, BFLOAT16, FLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -147,13 +147,13 @@ aclnnStatus aclnnStdMeanCorrection(
       <td>-</td>
       <td>FLOAT, BFLOAT16, FLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -163,7 +163,7 @@ aclnnStatus aclnnStdMeanCorrection(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor containing the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -193,31 +193,36 @@ aclnnStatus aclnnStdMeanCorrection(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>When self, stdOut, and meanOut are null pointers.</td>
+      <td>When the passed self, stdOut, or meanOut is a null pointer.</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
-      <td>The data types of self, stdOut, and meanOut are not in the supported range.</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>The data type of self, stdOut, or meanOut is not in the supported range.</td>
     </tr>
     <tr>
-      <td>A dimension in the dim array is out of the dimension range of self.</td>
+      <td>A dimension in the dim array exceeds the dimension range of self.</td>
     </tr>
     <tr>
       <td>Elements in the dim array are duplicated.</td>
     </tr>
     <tr>
-      <td>An error is reported when the shape of stdOut is as follows:<br>When keepdim is true, stdOut.shape != self.shape (the shape with the specified dimension dim set to 1);<br>When keepdim is false, stdOut.shape != self.shape (the shape with the specified dimension dim removed).</td>
+      <td>An error occurs when the shape of stdOut is as follows:<br>When keepdim is true, stdOut.shape != self.shape (the shape with the specified dim set to 1);<br>When keepdim is false, stdOut.shape != self.shape (the resulting shape after removing the specified dimension).</td>
     </tr>
     <tr>
-      <td>An error is reported when the shape of meanOut is as follows:<br>When keepdim is true, meanOut.shape != self.shape (the shape with the specified dimension dim set to 1);<br>When keepdim is false, meanOut.shape != self.shape (the shape with the specified dimension dim removed).</td>
+      <td>An error occurs when the shape of meanOut is as follows:<br>When keepdim is true, meanOut.shape != self.shape (the shape with the specified dim set to 1);<br>When keepdim is false, meanOut.shape != self.shape (the resulting shape after removing the specified dimension).</td>
+    </tr>
+    <tr>
+      <td>The data dimension of self, stdOut, or meanOut exceeds 8 dimensions.</td>
     </tr>
   </tbody>
   </table>
 
+  When the data type of self, stdOut, or meanOut is not supported (such as DT_BOOL), the API reports an error and returns 161002 (ACLNN_ERR_PARAM_INVALID). The error log may contain internal error code information. The internal error code is wrapped and not directly exposed, and it varies with the CANN version and runtime environment. It does not constitute an external contract. The API return value prevails.
+
 ## aclnnStdMeanCorrection
 
-- **Parameters**
+- **Parameters:**
 
   <table style="table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 167px">
@@ -234,22 +239,22 @@ aclnnStatus aclnnStdMeanCorrection(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device side.</td>
+      <td>The workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the Device side, obtained by calling the first-phase API aclnnStdMeanCorrectionGetWorkspaceSize.</td>
+      <td>The workspace size allocated on the Device side, obtained by the first-phase API aclnnStdMeanCorrectionGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the operator computation flow.</td>
+      <td>The op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing the task.</td>
+      <td>The stream that executes the task.</td>
     </tr>
   </tbody>
   </table>
@@ -262,10 +267,11 @@ aclnnStatus aclnnStdMeanCorrection(
 
 - Deterministic computation:
   - aclnnStdMeanCorrection defaults to a deterministic implementation.
+- When N≤correction (that is, the denominator max(0, N-correction) in the formula is 0, including the two cases correction>N and correction=N), the API does not report an error and returns success. stdOut outputs +Inf or NaN (generally +Inf for input, and 0×Inf=NaN for identical input), and meanOut outputs normally.
 
-## Example
+## Examples
 
-The sample code is as follows and is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -294,7 +300,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -308,35 +314,35 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to apply for device-side memory.
+  // Call aclrtMalloc to allocate device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
-  // Call aclrtMemcpy to copy data from the host to the device memory.
+  // Call aclrtMemcpy to copy host-side data to device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Initialize the device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
-  // Handle the check as required.
+  // Handle check based on your needs
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-  // 2. Construct the input and output as required by the API.
+  // 2. Construct input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {2, 3, 4};
   std::vector<int64_t> stdOutShape = {2, 4};
   std::vector<int64_t> meanOutShape = {2, 4};
@@ -353,38 +359,38 @@ int main() {
   std::vector<int64_t> dimData = {1};
   int64_t correction = 1;
   bool keepdim = false;
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the stdOut aclTensor.
+  // Create stdOut aclTensor
   ret = CreateAclTensor(stdOutHostData, stdOutShape, &stdOutDeviceAddr, aclDataType::ACL_FLOAT, &stdOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create meanOut aclTensor.
+  // Create meanOut aclTensor
   ret = CreateAclTensor(meanOutHostData, meanOutShape, &meanOutDeviceAddr, aclDataType::ACL_FLOAT, &meanOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   const aclIntArray *dim = aclCreateIntArray(dimData.data(), dimData.size());
   CHECK_RET(dim != nullptr, return ACL_ERROR_INTERNAL_ERROR);
 
-  // 3. Call the CANN operator library API. Change it to the specific API.
+  // 3. Call the CANN operator library API. Modify it to the specific API.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnStdMeanCorrection.
+  // Call the first-phase API of aclnnStdMeanCorrection
   ret = aclnnStdMeanCorrectionGetWorkspaceSize(self, dim, correction, keepdim, stdOut, meanOut, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStdMeanCorrectionGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Request device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
   }
-  // Call the second-phase API of aclnnStdMeanCorrection.
+  // Call the second-phase API of aclnnStdMeanCorrection
   ret = aclnnStdMeanCorrection(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnStdMeanCorrection failed. ERROR: %d\n", ret); return ret);
-  // 4. (Boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-  // 5. Obtain the output value and copy the result from the device memory to the host memory. Modify it based on the specific API definition.
+  // 5. Obtain the output value and copy the result from device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(stdOutShape);
   std::vector<float> stdResultData(size, 0);
   ret = aclrtMemcpy(stdResultData.data(), stdResultData.size() * sizeof(stdResultData[0]), stdOutDeviceAddr, size * sizeof(float),

@@ -1,6 +1,6 @@
 # aclnnDropout
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-23T02:39:14.287Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T14:07:44.688Z pushedAt=2026-12-17T06:38:04.414Z nl=2 -->
 
 ## Applicable Products
 
@@ -32,9 +32,9 @@
   out_i=\begin{cases}0,&\text { with probability }p \\\frac{1}{1-p}input_i,&\text { with probability }1-p\end{cases}
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call "aclnnDropoutGetWorkspaceSize" first to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call "aclnnDropout" to execute the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnDropoutGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnDropout" API to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnDropoutGetWorkspaceSize(
@@ -73,105 +73,105 @@ aclnnStatus aclnnDropout(
   </colgroup>
   <thead>
     <tr>
-      <th class="tg-5agr">Parameter</th>
-      <th class="tg-0pky">Input/Output</th>
-      <th class="tg-0pky">Description</th>
-      <th class="tg-0pky">Instruction</th>
-      <th class="tg-0pky">data type</th>
-      <th class="tg-0pky">data format</th>
-      <th class="tg-0pky">Dimension (shape)</th>
-      <th class="tg-0pky">non-contiguous tensor</th>
+      <th>Parameter</th>
+      <th>Input/Output</th>
+      <th>Description</th>
+      <th>Instruction</th>
+      <th>Data Type</th>
+      <th>Data Format</th>
+      <th>Dimension (shape)</th>
+      <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">input (aclTensor*)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Tensor to be processed, corresponding to input in the formula.</td>
-      <td class="tg-0pky">Empty tensors are not supported.</td>
-      <td class="tg-0pky">BFLOAT16, FLOAT16, FLOAT32</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">1-8</td>
-      <td class="tg-0pky">√</td>
+      <td>input (aclTensor*)</td>
+      <td>Input</td>
+      <td>Indicates the tensor to be processed, which is the input in the formula.</td>
+      <td>Does not support empty tensor.</td>
+      <td>BFLOAT16, FLOAT16, FLOAT32</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">p (double)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Probability of setting elements to zero, corresponding to p in the formula.</td>
-      <td class="tg-0pky">Value range: [0, 1].</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>p (double)</td>
+      <td>Input</td>
+      <td>Probability of setting elements to zero, which is p in the formula.</td>
+      <td>Value range is [0, 1].</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">train (bool)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Indicates whether it is a training use case.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>train (bool)</td>
+      <td>Input</td>
+      <td>Indicates whether it is a training scenario.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">seed (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Random number seed, which affects the generated random number sequence.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>seed (int64_t)</td>
+      <td>Input</td>
+      <td>Seed of the random number, which affects the generated random number sequence.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">offset (int64_t)</td>
-      <td class="tg-0pky">Input</td>
-      <td class="tg-0pky">Offset of the random numbers. It affects the position of the generated random number sequence.</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
+      <td>offset (int64_t)</td>
+      <td>Input</td>
+      <td>Offset of the random number, which affects the position of the generated random number sequence.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">out (aclTensor*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Output tensor, corresponding to out in the formula.</td>
-      <td class="tg-0lax"><ul><li>Empty tensors are not supported.</li><li>The data type must be a data type that input can be converted to, and the shape must be the same as that of input.</li></ul></td>
-      <td class="tg-0lax">BFLOAT16, FLOAT16, FLOAT32</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1-8</td>
-      <td class="tg-0lax">√</td>
+      <td>out (aclTensor*)</td>
+      <td>Output</td>
+      <td>Output tensor, which is out in the formula.</td>
+      <td><ul><li>Does not support empty tensor.</li><li>The data type must be a data type that input can be converted to, and the shape must be consistent with input.</li></ul></td>
+      <td>BFLOAT16, FLOAT16, FLOAT32</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">maskOut (aclTensor*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Mask data of the bit type, stored using the UINT8 data type, in LSB-first order: the i-th element corresponds to bit (i%8) of mask[i/8], and the tail bits that are insufficient for 128 bits are padded with 0.</td>
-      <td class="tg-0lax"><ul><li>Empty tensors are not supported.</li><li>When p=0, p=1, or train=false, the input maskOut is not processed. In other cases, a mask is generated with the given p as the zeroing probability.</li><li>The shape must be (align(number of elements in input, 128)/8), indicating that the number of bits must be aligned to 128. align rounds the number of elements in input up to a multiple of 128. For example, align(1111, 128) returns 1152.</li><li>This mask can be directly reused as the mask input of aclnnDropoutBackward or aclnnDropoutDoMask.</li></ul></td>
-      <td class="tg-0lax">UINT8</td>
-      <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">1</td>
-      <td class="tg-0lax">√</td>
+      <td>maskOut (aclTensor*)</td>
+      <td>Output</td>
+      <td>Mask data of bit type stored as UINT8, LSB-first: the i-th element corresponds to the (i%8)-th bit of mask[i/8], and the tail part less than 128 bits is padded with 0.</td>
+      <td><ul><li>Does not support empty tensor.</li><li>When p=0, p=1, or train=false, no processing is performed on the passed-in maskOut; in other scenarios, a mask is generated with the given p as the zeroing probability.</li><li>The shape must be (align(number of input elements, 128)/8), indicating that the number of bits must be aligned to 128, where align means rounding up the number of input elements to a multiple of 128, for example, align(1111, 128) results in 1152.</li><li>This mask can be directly reused as the mask input parameter of aclnnDropoutBackward or aclnnDropoutDoMask.</li></ul></td>
+      <td>UINT8</td>
+      <td>ND</td>
+      <td>1</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">workspaceSize (uint64_t*)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Returns the size of the workspace to be requested on the Device.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>workspaceSize (uint64_t*)</td>
+      <td>Output</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">executor (aclOpExecutor**)</td>
-      <td class="tg-0lax">Output</td>
-      <td class="tg-0lax">Returns the op executor, including the operator computation process.</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
-      <td class="tg-0lax">-</td>
+      <td>executor (aclOpExecutor**)</td>
+      <td>Output</td>
+      <td>Returns the OP executor, which contains the operator computation process.</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
@@ -192,7 +192,7 @@ aclnnStatus aclnnDropout(
   </colgroup>
   <thead>
     <tr>
-      <th>Error Code</th>
+      <th>Return Code</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -200,24 +200,24 @@ aclnnStatus aclnnDropout(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input, out, or maskOut is a null pointer.</td>
+      <td>The passed-in input, out, and maskOut are null pointers.</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="5">161002</td>
-      <td>The data types of input, out, and maskOut are not in the supported range.</td>
+      <td>The data type of input, out, or maskOut is not within the supported range.</td>
     </tr>
     <tr>
       <td>The value of p is not between 0 and 1.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of input exceeds 8.</td>
+      <td>The input dimension exceeds 8.</td>
     </tr>
     <tr>
       <td>The shapes of input and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The shape of maskOut does not meet the requirement.</td>
+      <td>The shape of maskOut does not meet the condition.</td>
     </tr>
   </tbody>
   </table>
@@ -241,22 +241,22 @@ aclnnStatus aclnnDropout(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address allocated on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Workspace size allocated on the Device, obtained by the first-phase API aclnnDropoutGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnDropoutGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Executor of the op, which contains the computation flow of the operator.</td>
+      <td>OP executor, which contains the operator computation process.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Specifies the Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -270,9 +270,9 @@ aclnnStatus aclnnDropout(
 - Deterministic computation:
   - aclnnDropout defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -301,7 +301,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate. Resource initialization.
+  // Boilerplate, resource initialization
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -315,34 +315,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate device-side memory.
+  // Call aclrtMalloc to allocate device-side memory
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host-side data to device-side memory.
+  // Call aclrtMemcpy to copy host-side data to the device-side memory
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of a contiguous tensor.
+  // Compute the strides of the contiguous tensor
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor.
+  // Call the aclCreateTensor API to create aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (boilerplate) Initialize device/stream. For details, see the acl API manual.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. See the acl API manual.
+  // Fill in deviceId based on your actual device
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct inputs and outputs. Customize the construction based on the API.
+  // 2. Construct input and output. Customize the construction based on the API.
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   std::vector<int64_t> maskOutShape = {16};
@@ -359,37 +359,37 @@ int main() {
   bool train = true;
   int64_t seed = 1234;
   int64_t offset = 0;
-  // Create the self aclTensor.
+  // Create self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the out aclTensor.
+  // Create out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create the maskOut aclTensor.
+  // Create maskOut aclTensor
   ret = CreateAclTensor(maskOutHostData, maskOutShape, &maskOutDeviceAddr, aclDataType::ACL_UINT8, &maskOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Replace it with the actual API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnDropout.
+  // Call the first-phase API of aclnnDropout
   ret = aclnnDropoutGetWorkspaceSize(self, p, train, seed, offset, out, maskOut, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnDropoutGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory based on the workspaceSize computed by the first-phase API
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnDropout.
+  // Call the second-phase API of aclnnDropout
   ret = aclnnDropout(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnDropout failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronize and wait for the task execution to complete.
+  // 4. (Boilerplate) Synchronously wait for the task execution to finish
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result on the device side to the host side. Modify it according to the specific API definition.
+  // 5. Obtain the output value and copy the result on the device-side memory to the host side. Modify it based on the specific API definition.
   auto size = GetShapeSize(outShape);
   std::vector<float> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -399,12 +399,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor and aclScalar. Modify it according to the specific API definition.
+  // 6. Release aclTensor and aclScalar. Modify it based on the specific API definition.
   aclDestroyTensor(self);
   aclDestroyTensor(out);
   aclDestroyTensor(maskOut);
 
-  // 7. Release device resources. Modify it according to the specific API definition.
+  // 7. Release device resources. Modify it based on the specific API definition.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   aclrtFree(maskOutDeviceAddr);

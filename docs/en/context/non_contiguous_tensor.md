@@ -1,15 +1,14 @@
 # Non-contiguous Tensor
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T22:53:21.752Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:20:55.936Z pushedAt=2026-12-17T06:38:03.208Z nl=2 -->
 
-Currently, most operator APIs support "**non-contiguous tensor**" as the input aclTensor, meaning that a tensor can be represented by \(shape, strides, offset\).
+Currently, most operator APIs support "**non-contiguous tensors**" as the input aclTensor, meaning that a tensor can be represented by \(shape, strides, offset\).
 
-**NOTE**
-An aclTensor can be created through "Common APIs > aclCreateTensor" in [*Operator Library API*](https://www.hiascend.com/document/detail/en/canncommercial/910/index/index.html).
+**NOTE**\nAn aclTensor can be created through "Common APIs > aclCreateTensor" in [*Operator Library APIs*](https://hiascend.com/en/document/redirect/CannCommunityOplist).
 
 ## Example 1
 
-For example, a tensor with shape=\(6, 5\), strides=\(10, 1\), and offset=22 has the following memory layout:
+For example, given a tensor with shape=\\(4, 3\\), strides=\\(20, 2\\), and offset=22, its storage layout is as follows:
 > a<sub>0,0</sub> , a<sub>0,1</sub> , a<sub>0,2</sub> , a<sub>0,3</sub> , a<sub>0,4</sub> , a<sub>0,5</sub> , a<sub>0,6</sub> , a<sub>0,7</sub> , a<sub>0,8</sub> , a<sub>0,9</sub>
 > a<sub>1,0</sub> , a<sub>1,1</sub> , a<sub>1,2</sub> , a<sub>1,3</sub> , a<sub>1,4</sub> , a<sub>1,5</sub> , a<sub>1,6</sub> , a<sub>1,7</sub> , a<sub>1,8</sub> , a<sub>1,9</sub>
 > a<sub>2,0</sub> , a<sub>2,1</sub> , **a<sub>2,2</sub> , a<sub>2,3</sub> , a<sub>2,4</sub> , a<sub>2,5</sub> , a<sub>2,6</sub>** , a<sub>2,7</sub> , a<sub>2,8</sub> , a<sub>2,9</sub>
@@ -21,11 +20,11 @@ For example, a tensor with shape=\(6, 5\), strides=\(10, 1\), and offset=22 has 
 > a<sub>8,0</sub> , a<sub>8,1</sub> , a<sub>8,2</sub> , a<sub>8,3</sub> , a<sub>8,4</sub> , a<sub>8,5</sub> , a<sub>8,6</sub> , a<sub>8,7</sub> , a<sub>8,8</sub> , a<sub>8,9</sub>
 > a<sub>9,0</sub> , a<sub>9,1</sub> , a<sub>9,2</sub> , a<sub>9,3</sub> , a<sub>9,4</sub> , a<sub>9,5</sub> , a<sub>9,6</sub> , a<sub>9,7</sub> , a<sub>9,8</sub> , a<sub>9,9</sub>
 
-The tensor is laid out as shown in the dark positions above. This complete tensor is non-contiguous in memory layout. The strides describe the interval between two adjacent elements along a tensor dimension. If the stride on dimension 1 is 1, the dimension is contiguous. If the stride on dimension 0 is 10, two adjacent elements are 10 elements apart, which is non-contiguous. The offset indicates the offset of the first element of the tensor relative to addr.
+That is, the tensor is arranged as the bold positions in the grid above. This complete tensor is non-contiguous in storage layout. strides describe the interval between two adjacent elements along the dimensions of the tensor. If the stride along dimension 1 is 1, that dimension is contiguous. If the stride along dimension 0 is 10, then the interval between adjacent elements is 10 elements, i.e., non-contiguous. offset indicates the offset of the first element of the tensor relative to addr.
 
 ## Example 2
 
-For example, consider a tensor with shape=\(4, 3\), strides=\(20, 2\), and offset=22. Its memory layout is as follows:
+For example, given a tensor with shape=\\(4, 3\\), strides=\\(20, 2\\), and offset=22, its storage layout is as follows:
 
 > a<sub>0,0</sub> , a<sub>0,1</sub> , a<sub>0,2</sub> , a<sub>0,3</sub> , a<sub>0,4</sub> , a<sub>0,5</sub> , a<sub>0,6</sub> , a<sub>0,7</sub> , a<sub>0,8</sub> , a<sub>0,9</sub>
 > a<sub>1,0</sub> , a<sub>1,1</sub> , a<sub>1,2</sub> , a<sub>1,3</sub> , a<sub>1,4</sub> , a<sub>1,5</sub> , a<sub>1,6</sub> , a<sub>1,7</sub> , a<sub>1,8</sub> , a<sub>1,9</sub>
@@ -38,15 +37,15 @@ For example, consider a tensor with shape=\(4, 3\), strides=\(20, 2\), and offse
 > a<sub>8,0</sub> , a<sub>8,1</sub> , **a<sub>8,2</sub>** , a<sub>8,3</sub> , **a<sub>8,4</sub>** , a<sub>8,5</sub> , **a<sub>8,6</sub>** , a<sub>8,7</sub> , a<sub>8,8</sub> , a<sub>8,9</sub>
 > a<sub>9,0</sub> , a<sub>9,1</sub> , a<sub>9,2</sub> , a<sub>9,3</sub> , a<sub>9,4</sub> , a<sub>9,5</sub> , a<sub>9,6</sub> , a<sub>9,7</sub> , a<sub>9,8</sub> , a<sub>9,9</sub>
 
-The tensor is laid out as shown in the dark positions above. This complete tensor is non-contiguous in memory layout. The strides describe the interval between two adjacent elements along a tensor dimension. If the stride on dimension 1 is 2, one element lies between two adjacent elements on the dimension. If the stride on dimension 0 is 20, two adjacent elements are 20 elements apart, which is non-contiguous. The offset indicates the offset of the first element of the tensor relative to addr.
+That is, the tensor is arranged as the bold positions in the grid above. This complete tensor is non-contiguous in storage layout. strides describe the interval between two adjacent elements along the dimensions of the tensor. If the stride along dimension 1 is 2, adjacent elements on that dimension are separated by 1 element. If the stride along dimension 0 is 20, then the interval between adjacent elements is 20 elements, i.e., non-contiguous. offset indicates the offset of the first element of the tensor relative to addr.
 
-## Parameter Description
+## Parameters
 
-A tensor is described by \(shape, strides, offset\) together with the storage base address addr:
+A tensor is described by shape, strides, offset, and the storage start address addr:
 
 | Parameter | Description |
 | --- | --- |
-| shape | Logical shape of the tensor (that is, the ViewShape of aclTensor), indicating the length of each dimension. The value is a non-negative integer. |
-| strides | Access stride between two adjacent elements along each dimension of the tensor, measured in element count (not bytes). The value is a non-negative integer. |
-| offset | Offset of the first element of the tensor relative to the storage base address addr, measured in element count (not bytes). The value is a non-negative integer. |
-| addr | Storage base address of the tensor data on the device, which is passed in through the tensorData parameter of aclCreateTensor and must be 32-byte aligned. |
+| shape | The logical shape of the tensor (that is, the ViewShape of aclTensor), which indicates the length of each dimension as a non-negative integer. |
+| strides | The access stride of two adjacent elements along each dimension of the tensor, in elements (not bytes), as a non-negative integer. |
+| offset | The offset of the first element of the tensor relative to the storage start address addr, in elements (not bytes), as a non-negative integer. |
+| addr | The storage start address of the tensor data on the Device side, passed in via the tensorData parameter of aclCreateTensor, and required to be 32-byte aligned. |

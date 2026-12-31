@@ -1,6 +1,6 @@
 # aclnnCeil&aclnnInplaceCeil
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:40:39.394Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:11:56.644Z pushedAt=2026-12-17T06:38:03.805Z nl=2 -->
 
 ## Applicable Products
 
@@ -33,14 +33,14 @@
   out_i = \lceil self_i \rceil
   $$
 
-## Function Prototype
+## Prototype
 
 aclnnCeil and aclnnInplaceCeil implement the same function. The differences in usage are as follows. Select the appropriate operator based on your actual scenario.
 
 - aclnnCeil: Create a new output tensor object to store the computation result.
 - aclnnInplaceCeil: No need to create a new output tensor object. The computation result is stored directly in the memory of the input tensor.
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call "aclnnCeilGetWorkspaceSize" or "aclnnInplaceCeilGetWorkspaceSize" to obtain the workspace size required for the computation and the executor that contains the operator computation process, and then call "aclnnCeil" or "aclnnInplaceCeil" to execute the computation.
+Each operator is a [two-phase API](../../../docs/en/context/two_phase_api.md). First call "aclnnCeilGetWorkspaceSize" or "aclnnInplaceCeilGetWorkspaceSize" to obtain the workspace size required for computation and the executor that contains the operator computation flow. Then call "aclnnCeil" or "aclnnInplaceCeil" to execute the computation.
 
 ```Cpp
 aclnnStatus aclnnCeilGetWorkspaceSize(
@@ -95,34 +95,34 @@ aclnnStatus aclnnInplaceCeil(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Dimensions (shape)</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self (aclTensor*)</td>
       <td>Input</td>
-      <td>Input tensor, that is, the tensor to be rounded up.</td>
-      <td>The shape and data type need to be consistent with those of out.</td>
+      <td>Input tensor to be rounded up.</td>
+      <td>The shape and data type must be consistent with out.</td>
       <td>FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
-      <td>Up to 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>out (aclTensor*)</td>
       <td>Output</td>
-      <td>Output tensor, which stores the result of rounding up.</td>
-      <td>The shape and data type must be the same as those of self.</td>
+      <td>Output tensor that stores the rounded-up result.</td>
+      <td>The shape and data type must be consistent with self.</td>
       <td>FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
-      <td>No more than 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the workspace size that needs to be allocated on the Device side.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -142,7 +142,7 @@ aclnnStatus aclnnInplaceCeil(
   </tbody></table>
 
   <!-- npu="910,310p" id7 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>, <term>Atlas inference products</term>: BFLOAT16 data type is not supported.
   <!-- end id7 -->
 
 - **Return value**
@@ -158,7 +158,7 @@ aclnnStatus aclnnInplaceCeil(
   </colgroup>
   <thead>
     <tr>
-      <th>Return Values</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -166,12 +166,12 @@ aclnnStatus aclnnInplaceCeil(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self or out is a null pointer.</td>
+      <td>The passed-in self or out is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>The data type of self is not within the supported range.</td>
+      <td>The data type of self is not in the supported range.</td>
     </tr>
     <tr>
       <td>The data types of self and out are inconsistent.</td>
@@ -180,7 +180,7 @@ aclnnStatus aclnnInplaceCeil(
       <td>The shapes of self and out are inconsistent.</td>
     </tr>
     <tr>
-      <td>The number of dimensions of self is greater than 8.</td>
+      <td>The dimension of self is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -204,22 +204,22 @@ aclnnStatus aclnnInplaceCeil(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Address of the workspace memory allocated on the device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace allocated on the device, obtained by the first-phase API aclnnCeilGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnCeilGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
       <td>Input</td>
-      <td>Op executor, which contains the computation process of the operator.</td>
+      <td>Op executor, which contains the operator computation flow.</td>
     </tr>
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for task execution.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -250,24 +250,24 @@ aclnnStatus aclnnInplaceCeil(
       <th>Instruction</th>
       <th>Data Type</th>
       <th>Data Format</th>
-      <th>Shape</th>
+      <th>Dimension (shape)</th>
       <th>Non-contiguous Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef (aclTensor*)</td>
       <td>Input/Output</td>
-      <td>Input/output tensor, which is the tensor for ceil computation, with the result stored in selfRef.</td>
-      <td>The shape and data type must be the same as those of selfRef.</td>
+      <td>Input/output tensor to be rounded up. The computation result is stored in selfRef.</td>
+      <td>The shape and data type must be consistent with selfRef.</td>
       <td>FLOAT16, FLOAT, DOUBLE, BFLOAT16</td>
       <td>ND</td>
-      <td>At most 8 dimensions</td>
+      <td>Not exceed 8 dimensions</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize (uint64_t*)</td>
       <td>Output</td>
-      <td>Returns the size of the workspace to be requested on the Device.</td>
+      <td>Returns the workspace size to be allocated on the Device side.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -277,7 +277,7 @@ aclnnStatus aclnnInplaceCeil(
     <tr>
       <td>executor (aclOpExecutor**)</td>
       <td>Output</td>
-      <td>Returns the op executor that contains the operator computation flow.</td>
+      <td>Returns the op executor, which contains the operator computation flow.</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -287,7 +287,7 @@ aclnnStatus aclnnInplaceCeil(
   </tbody></table>
 
   <!-- npu="910,310p" id8 -->
-  - <term>Atlas training products</term> and <term>Atlas inference products</term>: The BFLOAT16 data type is not supported.
+  - <term>Atlas training products</term>, <term>Atlas inference products</term>: BFLOAT16 data type is not supported.
   <!-- end id8 -->
 
 - **Return value**
@@ -303,7 +303,7 @@ aclnnStatus aclnnInplaceCeil(
   </colgroup>
   <thead>
     <tr>
-      <th>Returns</th>
+      <th>Return Value</th>
       <th>Error Code</th>
       <th>Description</th>
     </tr></thead>
@@ -311,15 +311,15 @@ aclnnStatus aclnnInplaceCeil(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>The input selfRef is a null pointer.</td>
+      <td>The passed-in selfRef is a null pointer.</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>The data type of selfRef is not supported.</td>
+      <td>The data type of selfRef is not in the supported range.</td>
     </tr>
     <tr>
-      <td>The dimensions of selfRef exceed 8.</td>
+      <td>The dimension of selfRef is greater than 8.</td>
     </tr>
   </tbody>
   </table>
@@ -343,12 +343,12 @@ aclnnStatus aclnnInplaceCeil(
     <tr>
       <td>workspace</td>
       <td>Input</td>
-      <td>Workspace memory address applied for on the Device.</td>
+      <td>Workspace memory address allocated on the Device side.</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
       <td>Input</td>
-      <td>Size of the workspace memory applied for on the Device, obtained by the first-phase API aclnnInplaceCeilGetWorkspaceSize.</td>
+      <td>Workspace size allocated on the Device side, obtained by the first-phase API aclnnInplaceCeilGetWorkspaceSize.</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -358,7 +358,7 @@ aclnnStatus aclnnInplaceCeil(
     <tr>
       <td>stream</td>
       <td>Input</td>
-      <td>Stream for executing tasks.</td>
+      <td>Stream that specifies the task to be executed.</td>
     </tr>
   </tbody>
   </table>
@@ -372,9 +372,9 @@ aclnnStatus aclnnInplaceCeil(
 - Deterministic computation:
   - aclnnCeil&aclnnInplaceCeil defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
 ```Cpp
 #include <iostream>
@@ -405,7 +405,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 
 int Init(int32_t deviceId, aclrtStream* stream)
 {
-  // Boilerplate code for resource initialization.
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -421,20 +421,20 @@ int CreateAclTensor(
     aclTensor** tensor)
 {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device
+  // Call aclrtMalloc to allocate device-side memory.
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy host data to device memory
+  // Call aclrtMemcpy to copy host-side data to device-side memory.
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call the aclCreateTensor API to create an aclTensor
+  // Call aclCreateTensor to create an aclTensor.
   *tensor = aclCreateTensor(
       shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
       *deviceAddr);
@@ -455,11 +455,11 @@ aclError CreateInputs(
   std::vector<double> selfHostData = {0, 1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7};
   std::vector<double> outHostData(8, 0);
 
-  // Create the self aclTensor
+  // Create the self aclTensor.
   auto ret = CreateAclTensor(selfHostData, inputShape, selfDeviceAddr, aclDataType::ACL_DOUBLE, self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // Create the out aclTensor
+  // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, outDeviceAddr, aclDataType::ACL_DOUBLE, out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -474,14 +474,14 @@ aclError ExecOpAPI(
   auto size = GetShapeSize(outShape);
   std::vector<double> resultData(size, 0);
 
-  // aclnnCeil API call example
+  // Example of calling aclnnCeil.
   LOG_PRINT("test aclnnCeil\n");
 
-  // Call the first-phase API of aclnnCeil
+  // Call the first-phase API of aclnnCeil.
   auto ret = aclnnCeilGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCeilGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate device memory based on workspaceSize
+  // Allocate device memory based on workspaceSize.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -489,7 +489,7 @@ aclError ExecOpAPI(
   }
   *workspaceAddrOut = workspaceAddr;
 
-  // Call the second-phase API of aclnnCeil
+  // Call the second-phase API of aclnnCeil.
   ret = aclnnCeil(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCeil failed. ERROR: %d\n", ret); return ret);
 
@@ -507,21 +507,21 @@ aclError ExecOpAPI(
     LOG_PRINT("result[%ld] is: %lf\n", i, resultData[i]);
   }
 
-  // aclnnInplaceCeil call example.
+  // Example of calling aclnnInplaceCeil.
   LOG_PRINT("\ntest aclnnInplaceCeil\n");
 
-  // Call the aclnnInplaceCeil first-phase API.
+  // Call the first-phase API of aclnnInplaceCeil.
   ret = aclnnInplaceCeilGetWorkspaceSize(self, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceCeilGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-  // Allocate device memory again based on workspaceSize (same as the original logic).
+  // Allocate device memory based on workspaceSize.
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
   *workspaceAddrOut = workspaceAddr;
 
-  // Call the aclnnInplaceCeil second-phase API.
+  // Call the second-phase API of aclnnInplaceCeil.
   ret = aclnnInplaceCeil(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceCeil failed. ERROR: %d\n", ret); return ret);
 
@@ -544,13 +544,13 @@ aclError ExecOpAPI(
 
 int main()
 {
-  // 1. Device/stream initialization.
+  // 1. Initialize device/stream.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = InitAcl(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("InitAcl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the inputs and outputs.
+  // 2. Construct the input and output.
   std::vector<int64_t> inputShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
 
@@ -573,7 +573,7 @@ int main()
   aclDestroyTensor(self);
   aclDestroyTensor(out);
 
-  // 7. Release the device resources.
+  // 7. Release device resources.
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {

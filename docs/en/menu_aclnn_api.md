@@ -1,6 +1,6 @@
 # Math APIs
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-17T12:37:59.733Z pushedAt=2026-11-18T07:58:22.380Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T12:26:24.588Z pushedAt=2026-12-17T06:38:03.253Z nl=2 -->
 
 - [Math aclnn API List](op_api_list.md)
 - [aclnnAbs](../../math/abs/docs/aclnnAbs_en.md)
@@ -30,6 +30,7 @@
 - [aclnnArgsort](../../math/sort/docs/aclnnArgsort_en.md)
 - [aclnnAsin&aclnnInplaceAsin](../../math/asin/docs/aclnnAsin&aclnnInplaceAsin_en.md)
 - [aclnnAsinh&aclnnInplaceAsinh](../../math/asinh/docs/aclnnAsinh&aclnnInplaceAsinh_en.md)
+- [aclnnAsStrided](../../conversion/as_strided/docs/aclnnAsStrided_en.md)
 - [aclnnAtan&aclnnInplaceAtan](../../math/atan/docs/aclnnAtan&aclnnInplaceAtan_en.md)
 - [aclnnAtan2&aclnnInplaceAtan2](../../math/atan2/docs/aclnnAtan2&aclnnInplaceAtan2_en.md)
 - [aclnnAtanh&aclnnInplaceAtanh](../../math/atanh/docs/aclnnAtanh&aclnnInplaceAtanh_en.md)
@@ -249,6 +250,7 @@
 - [aclnnScale](../../math/scale/docs/aclnnScale_en.md)
 - [aclnnSearchSorted](../../math/search_sorted/docs/aclnnSearchSorted_en.md)
 - [aclnnSearchSorteds](../../math/search_sorted/docs/aclnnSearchSorteds_en.md)
+- [aclnnSelectTopK](../../math/select_top_k/docs/aclnnSelectTopK_en.md)
 - [aclnnSetPytorchRandom](../../random/random_common/docs/aclnnSetPytorchRandom_en.md)
 - [aclnnSign](../../math/sign/docs/aclnnSign_en.md)
 - [aclnnSignbit](../../math/signbit/docs/aclnnSignbit_en.md)

@@ -1,6 +1,6 @@
 # aclnnCummax
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-09-22T23:44:33.658Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-16T13:13:45.386Z pushedAt=2026-12-17T06:38:03.826Z nl=2 -->
 
 ## Applicable Products
 
@@ -41,9 +41,9 @@
   indicesOut{i} = argmax(self_{1}, self_{2}, self_{3}, ......, self_{i})
   $$
 
-## Function Prototype
+## Prototype
 
-Each operator uses a [two-phase API](../../../docs/en/context/two_phase_api.md). Call the "aclnnCummaxGetWorkspaceSize" API first to obtain the workspace size required for computation and the executor that contains the operator computation process, and then call the "aclnnCummax" API to perform the computation.
+Each operator is divided into a [two-phase API](../../../docs/en/context/two_phase_api.md). You must first call the "aclnnCummaxGetWorkspaceSize" API to obtain the workspace size required for computation and the executor that contains the operator computation flow, and then call the "aclnnCummax" API to execute the computation.
 
 ```cpp
 aclnnStatus aclnnCummaxGetWorkspaceSize(
@@ -92,8 +92,8 @@ aclnnStatus aclnnCummax(
       <tr>
         <td>self (aclTensor*)</td>
         <td>Input</td>
-        <td>Input tensor.</td>
-        <td>The shape must be consistent with valuesOut and indicesOut.</td>
+        <td>Indicates the input tensor.</td>
+        <td>The shape must match valuesOut and indicesOut.</td>
         <td>FLOAT16, FLOAT, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL, BFLOAT16</td>
         <td>ND</td>
         <td>[0,8]</td>
@@ -102,8 +102,8 @@ aclnnStatus aclnnCummax(
       <tr>
         <td>dim (int64_t)</td>
         <td>Input</td>
-        <td>Dimension to process.</td>
-        <td>If self.dim()=0, value range [-1, 0].<br>If self.dim()>0, value range [-self.dim(), self.dim()-1].</td>
+        <td>Indicates the dimension to process.</td>
+        <td>When self.dim()=0, the value range is [-1, 0];<br>when self.dim()>0, the value range is [-self.dim(), self.dim()-1].</td>
         <td>int64_t</td>
         <td>-</td>
         <td>-</td>
@@ -112,27 +112,27 @@ aclnnStatus aclnnCummax(
       <tr>
         <td>valuesOut (aclTensor*)</td>
         <td>Output</td>
-        <td>Represents the cumulative maximum values in self.</td>
-        <td>The shape must be consistent with self and indicesOut.</td>
+        <td>Indicates the cumulative maximum in self.</td>
+        <td>The shape must match self and indicesOut.</td>
         <td>FLOAT16, FLOAT, DOUBLE, UINT8, INT8, INT16, INT32, INT64, BOOL, BFLOAT16</td>
         <td>ND</td>
-        <td>Dimensions above 8 are not supported.</td>
+        <td>8 or more dimensions are not supported</td>
         <td>√</td>
       </tr>
       <tr>
         <td>indicesOut (aclTensor*)</td>
         <td>Output</td>
-        <td>Indicates the index corresponding to valuesOut.</td>
-        <td>The shape must be consistent with self and valuesOut.</td>
+        <td>Indicates the corresponding index of valuesOut.</td>
+        <td>The shape must match self and valuesOut.</td>
         <td>INT32, INT64</td>
         <td>ND</td>
-        <td>Dimensions above 8 are not supported.</td>
+        <td>8 or more dimensions are not supported</td>
         <td>√</td>
       </tr>
       <tr>
         <td>workspaceSize (uint64_t*)</td>
         <td>Output</td>
-        <td>Size of the workspace to be allocated on the device.</td>
+        <td>Returns the workspace size to be allocated on the device side.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -142,7 +142,7 @@ aclnnStatus aclnnCummax(
       <tr>
         <td>executor (aclOpExecutor**)</td>
         <td>Output</td>
-        <td>Returns the op executor, which contains the computation process of the operator.</td>
+        <td>Returns the op executor, which contains the operator computation flow.</td>
         <td>-</td>
         <td>-</td>
         <td>-</td>
@@ -152,12 +152,12 @@ aclnnStatus aclnnCummax(
     </tbody></table>
 
   <!-- npu="A3" id7 -->
-  - <term>Atlas A3 products</term>:the self and valuesOut data types do not support BFLOAT16.
+  - <term>Atlas A3 products</term>: self and valuesOut do not support the BFLOAT16 data type.
   <!-- end id7 -->
 
 - **Return value**
 
-  aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
   The first-phase API performs input parameter validation and returns an error in the following scenarios:
 
@@ -168,26 +168,26 @@ aclnnStatus aclnnCummax(
   </colgroup>
   <thead>
     <tr>
+      <th>Return Code</th>
       <th>Error Code</th>
-      <th>error code</th>
       <th>Description</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>self, valuesOut, or indicesOut is a null pointer.</td>
+      <td>self, valuesOut, and indicesOut are null pointers.</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>The data types of self, valuesOut, or indicesOut are not in the supported range.</td>
+      <td>The data type of self, valuesOut, or indicesOut is not within the supported range.</td>
     </tr>
     <tr>
-      <td>The shapes of self, valuesOut, or indicesOut are not in the supported range.</td>
+      <td>The shape of self, valuesOut, or indicesOut is not within the supported range.</td>
     </tr>
     <tr>
-      <td>If self.dim()=0, the value range of dim is not within [-1, 0]; if self.dim()>0, the value range of dim is not within [-self.dim(), self.dim()-1].</td>
+      <td>When self.dim()=0, the value range of dim is not within [-1, 0]; when self.dim()>0, the value range of dim is not within [-self.dim(), self.dim()-1].</td>
     </tr>
   </tbody>
   </table>
@@ -211,39 +211,39 @@ aclnnStatus aclnnCummax(
       <tr>
         <td>workspace</td>
         <td>Input</td>
-        <td>Workspace memory address allocated on the Device.</td>
+        <td>Workspace memory address allocated on the device side.</td>
       </tr>
       <tr>
         <td>workspaceSize</td>
         <td>Input</td>
-        <td>Workspace size allocated on the Device, obtained by calling the first-phase API aclnnCummaxGetWorkspaceSize.</td>
+        <td>Workspace size allocated on the device side, obtained by the first-phase API aclnnCummaxGetWorkspaceSize.</td>
       </tr>
       <tr>
         <td>executor</td>
         <td>Input</td>
-        <td>op executor, which contains the computation flow of the operator.</td>
+        <td>Op executor, which contains the operator computation flow.</td>
       </tr>
       <tr>
         <td>stream</td>
         <td>Input</td>
-        <td>Stream for executing tasks.</td>
+        <td>Specifies the stream for executing the task.</td>
       </tr>
     </tbody></table>
 
 - **Return value**
 
-  aclnnStatus: return status code, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
+  aclnnStatus: return status code. For details, see [aclnn Return Codes](../../../docs/en/context/aclnn_return_code.md).
 
 ## Constraints
 
 - Deterministic computation:
   - aclnnCummax defaults to a deterministic implementation.
 
-## Example
+## Examples
 
-The following sample code is for reference only. For details about compilation and execution, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
+The sample code is as follows, for reference only. For the specific compilation and execution process, see [Compile and Run Samples](../../../docs/en/context/compile_and_run_sample.md).
 
-```Cpp
+```cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -270,7 +270,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // Boilerplate for resource initialization
+  // Boilerplate: initialize resources.
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -291,27 +291,27 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Calculate the strides of the contiguous tensor.
+  // Compute the strides of the contiguous tensor.
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // Call aclCreateTensor to create aclTensor.
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Boilerplate) Device/stream initialization. For details, see the acl API documentation.
-  // Set deviceId based on the actual device.
+  // 1. (Boilerplate) Initialize device/stream. Refer to the acl API manual.
+  // Fill in deviceId according to your actual device.
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output. The construction is custom and must follow the API.
+  // 2. Construct the input and output. Customize the construction according to the API.
   std::vector<int64_t> selfShape = {2, 4};
   std::vector<int64_t> valuesOutShape = {2, 4};
   std::vector<int64_t> indicesOutShape = {2, 4};
@@ -335,13 +335,13 @@ int main() {
   ret = CreateAclTensor(indicesOutHostData, indicesOutShape, &indicesOutDeviceAddr, aclDataType::ACL_INT64, &indicesOut);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API. Change it to the specific API name.
+  // 3. Call the CANN operator library API. Modify it to the specific API name.
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // Call the first-phase API of aclnnCummax.
   ret = aclnnCummaxGetWorkspaceSize(self, dim, valuesOut, indicesOut, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCummaxGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the workspaceSize calculated by the first-phase API.
+  // Allocate device memory according to the workspaceSize computed by the first-phase API.
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -351,11 +351,11 @@ int main() {
   ret = aclnnCummax(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCummax failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (boilerplate) Synchronously wait for the task execution to complete.
+  // 4. (Boilerplate) Wait synchronously for the task to finish.
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device side to the host side. Modify it according to the specific API definition.
+  // 5. Obtain the output values. Copy the result from device-side memory to the host side. Modify it according to the specific API definition.
   // Obtain valuesOut.
   auto size = GetShapeSize(valuesOutShape);
   std::vector<float> resultData(size, 0);
