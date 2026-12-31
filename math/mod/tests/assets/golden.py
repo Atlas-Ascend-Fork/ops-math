@@ -44,10 +44,15 @@ def _zero_fill_value(dtype):
 def _torch_fmod(t1, t2):
     """torch.fmod 包装：整数输入除零时按设备语义回填（有符号 -1 / 无符号最大值）。
 
-    t1/t2 可为张量或标量（FmodScalar 的 other 为标量），整型判定仅对张量
-    生效。
+    除零回填仅适用于「两个输入都是整型」的整数 fmod；当 other 为浮点时结果
+    提升为浮点，fmod(x, 0.0) 按 IEEE 返回 NaN，与设备一致，不做回填。
     """
-    if torch.is_tensor(t1) and not torch.is_floating_point(t1):
+    t2_is_int = (
+        (torch.is_tensor(t2) and not torch.is_floating_point(t2))
+        if torch.is_tensor(t2)
+        else (isinstance(t2, int) and not isinstance(t2, bool))
+    )
+    if torch.is_tensor(t1) and not torch.is_floating_point(t1) and t2_is_int:
         if torch.is_tensor(t2):
             b1, b2 = torch.broadcast_tensors(t1, t2)
             zero = b2 == 0

@@ -56,9 +56,11 @@ def _is_integer(t):
 
 
 def _integer_div_zero_value(dtype):
-    """整数除零时的设备回填值：int32 硬件饱和为 INT32_MAX，其余整型回填 0。"""
+    """整数除零时的设备回填值：int32 与无符号整型硬件饱和为 dtype 最大值，其余整型回填 0。"""
     if dtype == torch.int32:
         return torch.iinfo(torch.int32).max
+    if dtype in (torch.uint8, torch.uint16, torch.uint32, torch.uint64):
+        return torch.iinfo(dtype).max
     return 0
 
 

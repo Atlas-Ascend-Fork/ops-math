@@ -13,7 +13,8 @@
 
 kernel/GEIR = select（numpy 入/出）：out = condition ? x1 : x2；
 aclnn = aclnnSWhere（torch 入/出）：out = condition ? self : other；
-e2e = torch.where（torch 入/出）。
+e2e = torch.where（torch 入/出）；
+e2e(tf) = tf.raw_ops.Select（tf.Tensor 入/出）。
 """
 
 import numpy
@@ -23,6 +24,7 @@ __spec__ = {
     "select": "SelectTestSpec",
     "aclnnSWhere": "AclnnSWhereTestSpec",
     "torch.where": "TorchWhereTestSpec",
+    "tf.raw_ops.Select": "SelectTensorFlowTestSpec",
 }
 
 _FP8_NUMPY_DTYPE_NAMES = ("float8_e4m3fn", "float8_e5m2")
@@ -177,6 +179,28 @@ def _where_kernel(condition, x1, x2):
     return _where(cond, x1, x2)
 
 
+def _select_tf(condition, x1, x2):
+    """TensorFlow 实现 select（左对齐广播，与 kernel/GEIR 一致）。
+
+    tf.raw_ops.Select 的 condition 仅接受标量 / 首维向量 / 同 shape，无法覆盖
+    kernel 的全部左对齐广播情形（如 condition (32, 1) 对 x1 (32, 1, 192)），故先把
+    condition 左对齐补齐到 x1 的维数，再 broadcast_to 到 x1 shape，最后调
+    tf.raw_ops.Select。
+    """
+    import tensorflow as tf
+
+    cond = tf.cast(condition, tf.bool)
+    x1_t = tf.convert_to_tensor(x1)
+    x2_t = tf.convert_to_tensor(x2)
+    pad = x1_t.shape.rank - cond.shape.rank
+    if pad > 0:
+        cond = tf.reshape(
+            cond, tf.concat([tf.shape(cond), tf.ones([pad], tf.int32)], axis=0)
+        )
+    cond = tf.broadcast_to(cond, tf.shape(x1_t))
+    return tf.raw_ops.Select(condition=cond, x=x1_t, y=x2_t)
+
+
 _FP8_DTYPES = (
     getattr(torch, "float8_e4m3fn", None),
     getattr(torch, "float8_e5m2", None),
@@ -248,6 +272,13 @@ class SelectThirdPartyImpl(ThirdPartyImpl):
         return [_where_kernel(c, a, b)]
 
 
+class SelectTfRef:
+    """select kernel 三方标杆（TF）：参数名对齐 @select_def.cpp（condition/x1/x2）。"""
+
+    def __call__(self, condition, x1, x2, **kwargs):
+        return [_select_tf(condition, x1, x2)]
+
+
 class SelectTestSpec:
     """kernel/GEIR 流程：numpy 入/出。"""
 
@@ -291,7 +322,7 @@ class SelectTestSpec:
             _inject_all256_bytes(x2, reverse=True)
         return condition, x1, x2
 
-    third_party = {"torch": SelectThirdPartyImpl}
+    third_party = {"torch": SelectThirdPartyImpl, "tf": SelectTfRef}
     # FP8 payload is selected by raw byte: NaN/Inf/±0 encodings cannot be checked by float compare
     tolerance = {
         "float8_e4m3fn": {"standard": "binary_equal"},
@@ -358,3 +389,21 @@ class TorchWhereTestSpec:
         return [torch.where(condition, input, other)]
 
     third_party = {"torch": ThirdPartyImpl}
+
+
+class TfSelectRef:
+    """E2E 三方标杆：参数名对齐 tf.raw_ops.Select(condition, x, y)。"""
+
+    def __call__(self, condition, x, y, **kwargs):
+        return [_select_tf(condition, x, y)]
+
+
+class SelectTensorFlowTestSpec:
+    """e2e(tf) 流程：tf.raw_ops.Select（tf.Tensor 入/出）。"""
+
+    @staticmethod
+    def golden(condition, x, y, **kwargs):
+        """参数跟随 tf.raw_ops.Select：condition / x / y 张量（左对齐广播）。"""
+        return [_select_tf(condition, x, y)]
+
+    third_party = {"tf": TfSelectRef}

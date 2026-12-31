@@ -160,6 +160,10 @@ def _orderable_pair(lhs, rhs):
             and rhs.dim() == 0
         ):
             return lhs.to(torch.int64), rhs.to(ldt).to(torch.int64)
+        # 非标量 uint16/uint32 张量：值域可无损放进 int64，两侧统一转 int64 后比较，
+        # 否则 torch.gt(int64, uint16/uint32) 触发 Long 与 UInt 类型提升不支持
+        if rdt in _UNSIGNED_WIDE:
+            return lhs.to(torch.int64), rhs.to(torch.int64)
         return lhs.to(torch.int64), rhs
     # self 为 bool 且 rhs 为无符号整型：torch 不支持该提升，self 按 int8 参与
     if ldt == torch.bool and rdt in _UNSIGNED_WIDE:
