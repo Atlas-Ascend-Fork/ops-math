@@ -1,6 +1,25 @@
 # CHANGELOG
 
-> 本文档记录各版本的重要变更，版本按时间倒序排列。
+> 本文档记录各版本的主要变更，正式版按版本号倒序排列。
+
+## 正式版
+
+| 源码标签 | 主要变更 | 版本说明 |
+| --- | --- | --- |
+| [v9.2.5](https://gitcode.com/cann/ops-math/tags/v9.2.5) | 与v9.2.3使用相同的ops-math源码。 | [CANN 9.2.5](https://gitcode.com/cann/release-management/blob/master/9.2.5/release-notes.md) |
+| [v9.2.3](https://gitcode.com/cann/ops-math/tags/v9.2.3) | 明确了`aclnnTopk`和`aclnnTopkV2`在`sorted = false`时不保证输出顺序。 | [CANN 9.2.3](https://gitcode.com/cann/release-management/blob/master/9.2.3/release-notes.md) |
+| [v9.2.2](https://gitcode.com/cann/ops-math/tags/v9.2.2) | 修复了SplitD仅推导第一个动态输出的数据类型的问题。 | [CANN 9.2.2](https://gitcode.com/cann/release-management/blob/master/9.2.2/release-notes.md) |
+| [v9.2.1](https://gitcode.com/cann/ops-math/tags/v9.2.1) | 修复了Atlas A2和Atlas A3系列产品上CdistGrad在边界场景下的精度问题。 | [CANN 9.2.1](https://gitcode.com/cann/release-management/blob/master/9.2.1/release-notes.md) |
+| [v9.2.0](https://gitcode.com/cann/ops-math/tags/v9.2.0) | 新增MatrixSetDiagV2算子和`aclnnDropoutV3Grad`接口。 | [CANN 9.2.0](https://gitcode.com/cann/release-management/blob/master/9.2.0/release-notes.md) |
+| [v9.1.1](https://gitcode.com/cann/ops-math/tags/v9.1.1) | 补充了`aclnnInplaceUniformTensor`对`seedTensor`和`offsetTensor`的数据类型校验。 | [CANN 9.1.1](https://gitcode.com/cann/release-management/blob/master/9.1.1/release-notes.md) |
+| [v9.1.0](https://gitcode.com/cann/ops-math/tags/v9.1.0) | Diag和PadV2算子支持Ascend 950PR和Ascend 950DT。 | [CANN 9.1.0](https://gitcode.com/cann/release-management/blob/master/9.1.0/release-notes.md) |
+| [v9.0.1](https://gitcode.com/cann/ops-math/tags/v9.0.1) | 修复了构建时图算子原型未编入动态库的问题。 | [CANN 9.0.1](https://gitcode.com/cann/release-management/blob/master/9.0.1/release-notes.md) |
+| [v9.0.0](https://gitcode.com/cann/ops-math/tags/v9.0.0) | 优化了`aclnnMul`等接口对非连续输入的处理。 | [CANN 9.0.0](https://gitcode.com/cann/release-management/blob/master/9.0.0/release-notes.md) |
+| [v8.5.0](https://gitcode.com/cann/ops-math/tags/v8.5.0) | 新增快速入门指南和AsStrided图模式调用样例。 | [CANN 8.5.0](https://gitcode.com/cann/release-management/blob/master/8.5.0/release-notes.md) |
+
+## 测试版说明
+
+各测试版的变更请参见[CANN版本记录](https://gitcode.com/cann/release-management)。9.3.0系列已提供[CANN 9.3.0-beta.2](https://gitcode.com/cann/release-management/blob/master/9.3.0-beta.2/release-notes.md)和[CANN 9.3.0-beta.1](https://gitcode.com/cann/release-management/blob/master/9.3.0-beta.1/release-notes.md)的版本说明。
 
 ## v8.5.0-beta.1
 

@@ -1,6 +1,25 @@
 # CHANGELOG
 
-> This document records the important changes of each version. Versions are listed in reverse chronological order.
+> This changelog summarizes selected changes by release. Stable releases are listed from newest to oldest.
+
+## Stable releases
+
+| Source tag | Selected changes | Release notes |
+| --- | --- | --- |
+| [v9.2.5](https://gitcode.com/cann/ops-math/tags/v9.2.5) | Uses the same ops-math source revision as v9.2.3. | [CANN 9.2.5](https://gitcode.com/cann/release-management/blob/master/9.2.5/release-notes_en.md) |
+| [v9.2.3](https://gitcode.com/cann/ops-math/tags/v9.2.3) | Clarified that `aclnnTopk` and `aclnnTopkV2` do not guarantee output order when `sorted = false`. | [CANN 9.2.3](https://gitcode.com/cann/release-management/blob/master/9.2.3/release-notes_en.md) |
+| [v9.2.2](https://gitcode.com/cann/ops-math/tags/v9.2.2) | Fixed data type inference for SplitD so it covers all dynamic outputs. | [CANN 9.2.2](https://gitcode.com/cann/release-management/blob/master/9.2.2/release-notes_en.md) |
+| [v9.2.1](https://gitcode.com/cann/ops-math/tags/v9.2.1) | Fixed a CdistGrad accuracy issue in boundary cases on Atlas A2 and Atlas A3 products. | [CANN 9.2.1](https://gitcode.com/cann/release-management/blob/master/9.2.1/release-notes_en.md) |
+| [v9.2.0](https://gitcode.com/cann/ops-math/tags/v9.2.0) | Added the MatrixSetDiagV2 operator and the `aclnnDropoutV3Grad` API. | [CANN 9.2.0](https://gitcode.com/cann/release-management/blob/master/9.2.0/release-notes_en.md) |
+| [v9.1.1](https://gitcode.com/cann/ops-math/tags/v9.1.1) | Added data type checks for `seedTensor` and `offsetTensor` in `aclnnInplaceUniformTensor`. | [CANN 9.1.1](https://gitcode.com/cann/release-management/blob/master/9.1.1/release-notes_en.md) |
+| [v9.1.0](https://gitcode.com/cann/ops-math/tags/v9.1.0) | Added Diag and PadV2 support for Ascend 950PR and Ascend 950DT. | [CANN 9.1.0](https://gitcode.com/cann/release-management/blob/master/9.1.0/release-notes_en.md) |
+| [v9.0.1](https://gitcode.com/cann/ops-math/tags/v9.0.1) | Fixed a build issue that omitted graph operator prototypes from the shared library. | [CANN 9.0.1 (Chinese)](https://gitcode.com/cann/release-management/blob/master/9.0.1/release-notes.md) |
+| [v9.0.0](https://gitcode.com/cann/ops-math/tags/v9.0.0) | Optimized how `aclnnMul` and related APIs handle non-contiguous inputs. | [CANN 9.0.0](https://gitcode.com/cann/release-management/blob/master/9.0.0/release-notes_en.md) |
+| [v8.5.0](https://gitcode.com/cann/ops-math/tags/v8.5.0) | Added a quick start guide and an AsStrided example for graph mode. | [CANN 8.5.0 (Chinese)](https://gitcode.com/cann/release-management/blob/master/8.5.0/release-notes.md) |
+
+## Beta release notes
+
+For beta releases, see the [CANN release history](https://gitcode.com/cann/release-management). The 9.3.0 series includes [CANN 9.3.0-beta.2 (Chinese)](https://gitcode.com/cann/release-management/blob/master/9.3.0-beta.2/release-notes.md) and [CANN 9.3.0-beta.1 (Chinese)](https://gitcode.com/cann/release-management/blob/master/9.3.0-beta.1/release-notes.md).
 
 ## v8.5.0-beta.1
 
