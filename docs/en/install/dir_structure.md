@@ -58,7 +58,7 @@ The full project directory hierarchy is described as follows:
 │   │   │   ├── aclnn_${op_name}.h                      # Operator aclnn API implementation header file
 │   │   │   ├── ${op_name}.cpp                          # Operator l0 API implementation file
 │   │   │   ├── ${op_name}.h                            # Operator l0 API implementation header file
-│   │   │── op_kernel                                   # Device-side kernel implementation of the AI Core operator
+│   │   ├── op_kernel                                   # Device-side kernel implementation of the AI Core operator
 │   │   │   ├── ${sub_case}                             # Optional. Directory used by the ${sub_case} sub-case
 │   │   │   │   ├── ${op_name}_${model}.h               # Operator kernel implementation file. ${model} indicates the user-defined file name suffix, usually the tiling template name
 │   │   │   │   └── ...
@@ -66,7 +66,7 @@ The full project directory hierarchy is described as follows:
 │   │   │   ├── ${op_name}_tiling_data.h                # Optional. TilingData file that stores tiling strategy related configuration information, such as block size and parallelism. If not configured, the operator has no corresponding tiling strategy
 │   │   │   ├── ${op_name}.cpp                          # Kernel entry file that contains the main function and scheduling logic
 │   │   │   └── ${op_name}.h                            # Kernel implementation file that defines the kernel header file, including function declarations, structure definitions, and logic implementation
-│   │   │── op_kernel_aicpu                             # Optional. Device-side kernel implementation of the AI CPU operator
+│   │   ├── op_kernel_aicpu                             # Optional. Device-side kernel implementation of the AI CPU operator
 │   │   │   ├── ${op_name}_aicpu.cpp                    # Kernel entry file that contains the main function and scheduling logic
 │   │   │   └── ${op_name}_aicpu.h                      # Kernel header file that contains function declarations, structure definitions, and logic implementation
 │   │   └── tests                                       # Operator test case directory
@@ -89,7 +89,7 @@ The full project directory hierarchy is described as follows:
 │   │           │   └── test_${op_name}_tiling.cpp      # Operator tiling test case file
 │   │           └── op_kernel                           # op_kernel test case directory
 │   │               ├── CMakeLists.txt
-│   │               │── test_${op_name}.cpp             # Operator kernel test case file
+│   │               ├── test_${op_name}.cpp             # Operator kernel test case file
 │   │               └── ${op_name}_data                 # Optional. Data comparison and generation scripts that the op_kernel test cases depend on. If not configured, implement them manually in the corresponding cases
 │   │                   ├── compare_data.py             # Data script
 │   │                   └── gen_data.py                 # Data generation script

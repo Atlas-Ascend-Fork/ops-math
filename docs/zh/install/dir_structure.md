@@ -25,7 +25,7 @@
 │   ├── random                                          # 可选，用户开发的random类算子目录
 │   │   └── CMakeLists.txt
 |   └── CMakeLists.txt
-├── ${op_class}                                         # 算子分类，如conversion、math、 random类算子
+├── ${op_class}                                         # 算子分类，如conversion、math、random类算子
 │   ├── ${op_name}                                         # 算子工程目录，${op_name}表示算子名（小写下划线形式）
 │   │   ├── CMakeLists.txt                              # 算子CMakeLists.txt入口
 │   │   ├── README.md                                   # 算子介绍文档
@@ -56,7 +56,7 @@
 │   │   │   ├── aclnn_${op_name}.h                      # 算子aclnn接口实现头文件
 │   │   │   ├── ${op_name}.cpp                          # 算子l0接口实现文件
 │   │   │   ├── ${op_name}.h                            # 算子l0接口实现头文件
-│   │   │── op_kernel                                   # AI Core算子Device侧Kernel实现
+│   │   ├── op_kernel                                   # AI Core算子Device侧Kernel实现
 │   │   │   ├── ${sub_case}                             # 可选，${sub_case}子场景使用的目录
 │   │   │   │   ├── ${op_name}_${model}.h               # 算子kernel实现文件，${model}表示用户自定义文件名后缀，通常为Tiling模板名
 │   │   │   │   └── ...
@@ -64,7 +64,7 @@
 │   │   │   ├── ${op_name}_tiling_data.h                # 可选，TilingData文件，存储Tiling策略相关配置信息，如块大小、并行度，若未配置表明该算子无相应的Tiling策略
 │   │   │   ├── ${op_name}.cpp                          # Kernel入口文件，包含主函数和调度逻辑
 │   │   │   └── ${op_name}.h                            # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现
-│   │   │── op_kernel_aicpu                             # 可选，AI CPU算子Device侧Kernel实现
+│   │   ├── op_kernel_aicpu                             # 可选，AI CPU算子Device侧Kernel实现
 │   │   │   ├── ${op_name}_aicpu.cpp                    # Kernel入口文件，包含主函数和调度逻辑
 │   │   │   └── ${op_name}_aicpu.h                      # Kernel头文件，包含函数声明、结构定义、逻辑实现
 │   │   └── tests                                       # 算子测试用例目录
@@ -87,7 +87,7 @@
 │   │           │   └── test_${op_name}_tiling.cpp      # 算子Tiling测试用例文件
 │   │           └── op_kernel                           # op_kernel测试用例目录
 │   │               ├── CMakeLists.txt
-│   │               │── test_${op_name}.cpp             # 算子Kernel测试用例文件
+│   │               ├── test_${op_name}.cpp             # 算子Kernel测试用例文件
 │   │               └── ${op_name}_data                 # 可选，op_kernel测试用例中依赖的数据比对和生成脚本，若未配置需在对应用例中手动实现
 │   │                   ├── compare_data.py             # 数据脚本
 │   │                   └── gen_data.py                 # 数据生成脚本
