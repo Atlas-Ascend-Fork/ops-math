@@ -14,7 +14,8 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
+const aclTensor* NegAiCore(const aclTensor* self, aclTensor* negOut, aclOpExecutor* executor);
 const aclTensor* Neg(const aclTensor* self, aclOpExecutor* executor);
-}
+} // namespace l0op
 
 #endif /* PTA_NPU_OP_API_INC_LEVEL0_OP_NEG_OP_H_ */

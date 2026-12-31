@@ -8,17 +8,12 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file neg_tiling.cpp
- * \brief
- */
-
 #include "log/log.h"
 #include "util/math_util.h"
 #include "register/op_impl_registry.h"
 #include "tiling/platform/platform_ascendc.h"
-#include "../op_kernel/neg_tiling_data.h"
-#include "../op_kernel/neg_tiling_key.h"
+#include "../../op_kernel/neg_tiling_data.h"
+#include "../../op_kernel/neg_tiling_key.h"
 
 namespace optiling {
 
@@ -29,7 +24,24 @@ const uint64_t INT64_MAX_REPEAT_TIMES = 255;
 
 struct NegCompileInfo {};
 
-// tiling 分发入口
+static ge::graphStatus SetNegLaunchParams(gert::TilingContext* context, uint64_t key, uint32_t blocks)
+{
+    const auto keyStatus = context->SetTilingKey(key);
+    OP_CHECK_IF(keyStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "SetTilingKey(%lu) failed with status %u; check tiling context.", key,
+                        static_cast<uint32_t>(keyStatus)),
+                return ge::GRAPH_FAILED);
+    const auto blockStatus = context->SetBlockDim(blocks);
+    OP_CHECK_IF(blockStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "SetBlockDim(%u) failed with status %u; check tiling context.", blocks,
+                        static_cast<uint32_t>(blockStatus)),
+                return ge::GRAPH_FAILED);
+    auto* workspace = context->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, workspace);
+    workspace[0] = 0;
+    return ge::GRAPH_SUCCESS;
+}
+
 static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
 {
     NegTilingData* tiling = context->GetTilingData<NegTilingData>();
@@ -62,7 +74,6 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubLength);
     auto coreNum = ascendcPlatform.GetCoreNum();
 
-    // Based on the input length and the number of inputs, the number of bytes of the input data type is obtained
     uint64_t inputDataNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint64_t inputLength = inputDataNum * dataTypeLength;
     if (coreNum == 0 || BLOCK_SIZE == 0) {
@@ -70,7 +81,7 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
     uint64_t ubPartLength = ubLength / ubPartNum;
-    // The number of 32B data blocks that can be used for each data. DOUBLE BUFFER is already counted here
+    // The partition count already accounts for double buffering.
     uint64_t ubPartBlockNum = ubPartLength / BLOCK_SIZE;
     uint64_t ubPartDataNum = (ubPartBlockNum * BLOCK_SIZE) / dataTypeLength;
     if (isInt64) {
@@ -93,11 +104,7 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
             tiling->smallCoreLoopNum = 0;
             tiling->bigCoreLoopNum = 0;
             tiling->tailBlockNum = 0;
-            context->SetTilingKey(0);
-            context->SetBlockDim(1);
-            size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-            currentWorkspace[0] = 0;
-            return ge::GRAPH_SUCCESS;
+            return SetNegLaunchParams(context, 0, 1);
         }
 
         coreNum = (coreNum < inputDataNum) ? coreNum : inputDataNum;
@@ -110,8 +117,6 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
         uint64_t smallCoreTailDataNum = smallCoreDataNum - ubPartDataNum * (smallCoreLoopNum - 1);
         bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum - 1);
 
-        context->SetTilingKey((tailBlockNum != 0) ? 1 : 0);
-
         tiling->smallCoreDataNum = smallCoreDataNum;
         tiling->bigCoreDataNum = bigCoreDataNum;
         tiling->ubPartDataNum = ubPartDataNum;
@@ -121,31 +126,25 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
         tiling->bigCoreLoopNum = bigCoreLoopNum;
         tiling->tailBlockNum = tailBlockNum;
 
-        context->SetBlockDim(coreNum);
-        size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-        currentWorkspace[0] = 0;
-        return ge::GRAPH_SUCCESS;
+        return SetNegLaunchParams(context, tailBlockNum != 0 ? 1 : 0, coreNum);
     }
 
-    // Input data for 32B alignment
+    // Round the input length up to a full block.
     uint64_t inputLengthAlign32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
 
     if (ubPartDataNum >= inputDataNum) {
         coreNum = 1;
     } else {
-        // There is at least 32B of data on each core, satisfying several settings for several cores. The maximum number
-        // of audits is the actual number of audits
+        // Assign at least one block to each active core.
         coreNum = (coreNum < inputLengthAlign32 / BLOCK_SIZE) ? coreNum : inputLengthAlign32 / BLOCK_SIZE;
     }
 
     uint64_t everyCoreInputBlockNum = inputLengthAlign32 / BLOCK_SIZE / coreNum;
     uint64_t tailBlockNum = (inputLengthAlign32 / BLOCK_SIZE) % coreNum;
 
-    // Small chunks are calculated and sliced several times using the number of data on each core
     uint64_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / dataTypeLength;
     uint64_t smallCoreLoopNum = smallCoreDataNum / ubPartDataNum;
     smallCoreLoopNum = (everyCoreInputBlockNum % ubPartBlockNum) == 0 ? smallCoreLoopNum : smallCoreLoopNum + 1;
-    // Tail block calculation for small chunks of data
     uint64_t smallCoreTailDataNum = smallCoreDataNum - ubPartDataNum * (smallCoreLoopNum - 1);
     smallCoreTailDataNum = smallCoreTailDataNum == 0 ? ubPartDataNum : smallCoreTailDataNum;
 
@@ -156,9 +155,6 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
         bigCoreLoopNum = (everyCoreInputBlockNum % ubPartBlockNum) == 0 ? bigCoreLoopNum : bigCoreLoopNum + 1;
         bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum - 1);
         bigCoreTailDataNum = bigCoreTailDataNum == 0 ? ubPartDataNum : bigCoreTailDataNum;
-        context->SetTilingKey(1);
-    } else {
-        context->SetTilingKey(0);
     }
 
     tiling->smallCoreDataNum = smallCoreDataNum;
@@ -170,10 +166,7 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
     tiling->bigCoreLoopNum = bigCoreLoopNum;
     tiling->tailBlockNum = tailBlockNum;
 
-    context->SetBlockDim(coreNum);
-    size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-    currentWorkspace[0] = 0;
-    return ge::GRAPH_SUCCESS;
+    return SetNegLaunchParams(context, tailBlockNum != 0 ? 1 : 0, coreNum);
 }
 
 static ge::graphStatus TilingParseForNeg([[maybe_unused]] gert::TilingParseContext* context)
@@ -181,6 +174,5 @@ static ge::graphStatus TilingParseForNeg([[maybe_unused]] gert::TilingParseConte
     return ge::GRAPH_SUCCESS;
 }
 
-// tiling注册入口.
 IMPL_OP_OPTILING(Neg).Tiling(NegTilingFunc).TilingParse<NegCompileInfo>(TilingParseForNeg);
 } // namespace optiling
