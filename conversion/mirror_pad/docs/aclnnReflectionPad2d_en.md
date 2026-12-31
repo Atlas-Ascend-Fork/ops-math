@@ -342,7 +342,7 @@ int main() {
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // Create the padding aclIntArray.
     padding = aclCreateIntArray(paddingData.data(), 4);
-    CHECK_RET(padding != nullptr, return ret);
+    CHECK_RET(padding != nullptr, LOG_PRINT("aclCreateIntArray failed.\n"); return ACL_ERROR_FAILURE);
     // Create the out aclTensor.
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
