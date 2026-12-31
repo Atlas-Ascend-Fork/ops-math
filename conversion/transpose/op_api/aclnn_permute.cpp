@@ -202,18 +202,15 @@ inline static aclnnStatus CheckParam(const aclTensor* self, const aclIntArray* d
     return ACLNN_SUCCESS;
 }
 
-static const aclTensor* ProcessEmptyTensor(const aclTensor* self, const aclTensor* out, aclOpExecutor* executor)
+static const aclTensor* ProcessEmptyTensor(const aclTensor* self, const aclIntArray* dims, aclOpExecutor* executor)
 {
-    // 获取shape信息
-    op::Shape outShape = out->GetViewShape();
-    auto output = executor->AllocTensor(outShape, self->GetDataType());
-    if (output->IsEmpty()) {
-        OP_LOGI("Returning an empty tensor without actually doing calculation");
-        return output;
-    } else {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Output should be empty when self is empty, but got a non-empty output.");
-        return nullptr;
+    op::Shape outShape;
+    const auto dimSize = static_cast<int64_t>(self->GetViewShape().GetDimNum());
+    for (int64_t i = 0; i < static_cast<int64_t>(dims->Size()); ++i) {
+        const int64_t dim = (*dims)[i] < 0 ? (*dims)[i] + dimSize : (*dims)[i];
+        outShape.AppendDim(self->GetViewShape()[dim]);
     }
+    return executor->AllocTensor(outShape, self->GetDataType());
 }
 
 /**
@@ -228,16 +225,14 @@ static const aclTensor* ProcessEmptyTensor(const aclTensor* self, const aclTenso
  *
  * @param self     输入张量
  * @param dims     维度排列数组
- * @param out      输出张量
  * @param executor 算子执行器
  * @return 转置结果张量；nullptr 表示失败
  */
-static const aclTensor* BuildPermuteGraph(const aclTensor* self, const aclIntArray* dims, const aclTensor* out,
-                                          aclOpExecutor* executor)
+static const aclTensor* BuildPermuteGraph(const aclTensor* self, const aclIntArray* dims, aclOpExecutor* executor)
 {
     // 空tensor处理
     if (self->IsEmpty()) {
-        auto emptyOut = ProcessEmptyTensor(self, out, executor);
+        auto emptyOut = ProcessEmptyTensor(self, dims, executor);
         CHECK_RET(emptyOut != nullptr, nullptr);
         return emptyOut;
     }
@@ -282,7 +277,7 @@ aclnnStatus aclnnPermuteGetWorkspaceSize(const aclTensor* self, const aclIntArra
     }
 
     // 构建permute计算图
-    auto permuteOut = BuildPermuteGraph(self, dims, out, unique_executor.get());
+    auto permuteOut = BuildPermuteGraph(self, dims, unique_executor.get());
     CHECK_RET(permuteOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     CHECK_RET(CheckShapeAndScalarSame(permuteOut, out), ACLNN_ERR_PARAM_INVALID);
     if (permuteOut->IsEmpty()) {

@@ -178,6 +178,8 @@ TEST_F(l2_transpose_permute_test, case_empty_tensor)
 {
     VerifyPermute({4, 0, 2}, {0, 2, 1}, {4, 2, 0}, ACL_FLOAT, ACL_FLOAT, ACL_SUCCESS, ACL_FORMAT_ND, true);
     VerifyPermute({0}, {0}, {0}, ACL_FLOAT, ACL_FLOAT, ACL_SUCCESS, ACL_FORMAT_ND, true);
+    // 空 tensor + 负 dim：覆盖 ProcessEmptyTensor 的负值转正分支
+    VerifyPermute({4, 0, 2}, {-1, -3, -2}, {2, 4, 0}, ACL_FLOAT, ACL_FLOAT, ACL_SUCCESS, ACL_FORMAT_ND, true);
 }
 
 // 覆盖非 ND 格式（NCHW）
@@ -275,8 +277,9 @@ TEST_F(l2_transpose_permute_test, case_invalid_shape_and_dtype)
     VerifyPermute({4, 2}, {1, 0}, {2, 4}, ACL_STRING, ACL_STRING, ACLNN_ERR_PARAM_INVALID);
 }
 
-// 空输入搭配非空输出：ProcessEmptyTensor 校验失败返回 ACLNN_ERR_INNER_NULLPTR
+// 空输入搭配非空输出：空输入 permute 后必然为空，与传入的非空 out 形状不一致，
+// 由 CheckShapeAndScalarSame 拦截，返回 ACLNN_ERR_PARAM_INVALID
 TEST_F(l2_transpose_permute_test, case_empty_input_non_empty_output)
 {
-    VerifyPermute({4, 0, 2}, {0, 2, 1}, {4, 2, 1}, ACL_FLOAT, ACL_FLOAT, ACLNN_ERR_INNER_NULLPTR);
+    VerifyPermute({4, 0, 2}, {0, 2, 1}, {4, 2, 1}, ACL_FLOAT, ACL_FLOAT, ACLNN_ERR_PARAM_INVALID);
 }
