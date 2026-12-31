@@ -211,6 +211,15 @@ TEST_F(l2_sinc_test, inplace_case_float)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
+TEST_F(l2_sinc_test, inplace_case_bf16)
+{
+    auto tensorDesc = TensorDesc({16, 257}, ACL_BF16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnInplaceSinc, INPUT(tensorDesc), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspaceSize), ACL_SUCCESS);
+}
+
 TEST_F(l2_sinc_test, inplace_case_float16)
 {
     auto tensor_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT16, ACL_FORMAT_ND);

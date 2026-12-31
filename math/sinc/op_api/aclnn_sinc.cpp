@@ -10,6 +10,8 @@
 
 #include "aclnn_sinc.h"
 #include "sinc.h"
+#include "math/add/op_api/add.h"
+#include "math/muls/op_api/muls.h"
 #include "math/ones_like/op_api/ones_like.h"
 #include "math/equal/op_api/equal.h"
 #include "math/sin/op_api/sin.h"
@@ -120,6 +122,26 @@ static aclnnStatus CheckInplaceParams(const aclTensor* self)
     return ACLNN_SUCCESS;
 }
 
+static const aclTensor* ComputeBf16Sinc(const aclTensor* self, aclOpExecutor* executor)
+{
+    // 偏移量取 2^-64 与下一个 BF16 数的中点，FP32 相加后有限输入的绝对值至少为 2^-72。
+    // |x| >= 2^-38 时偏移量小于 FP32 半个 ULP，更小的输入对应的 sinc 结果在 BF16 下均为 1。
+    // 直接对原输入运算，避免饱和模式下先取绝对值将 NaN 当成零处理。
+    constexpr double zeroOffset = 0x1.01p-64;
+    auto offset = executor->ConvertToTensor(&zeroOffset, 1, op::DataType::DT_FLOAT);
+    CHECK_RET(offset != nullptr, nullptr);
+    auto input = l0op::Add(self, offset, executor);
+    CHECK_RET(input != nullptr, nullptr);
+    auto angle = l0op::MulsInplace(input, static_cast<float>(PI), executor);
+    CHECK_RET(angle != nullptr, nullptr);
+    auto sine = l0op::Sin(angle, executor);
+    CHECK_RET(sine != nullptr, nullptr);
+    auto result = l0op::RealDivInplace(sine, angle, executor);
+    CHECK_RET(result != nullptr, nullptr);
+    // 与 torch.sinc 一致，按输入类型舍入后再转换为 out 的类型。
+    return l0op::Cast(result, self->GetDataType(), executor);
+}
+
 static aclnnStatus ExecSincGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize,
                                             aclOpExecutor** executor)
 {
@@ -147,6 +169,9 @@ static aclnnStatus ExecSincGetWorkspaceSize(const aclTensor* self, aclTensor* ou
     const aclTensor* sincOut = nullptr;
     if (IsRegBase() && CheckType(castDtype, DTYPE_SINC_SUPPORT_LIST)) {
         sincOut = l0op::Sinc(selfContiguous, uniqueExecutor.get());
+        CHECK_RET(sincOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else if (castDtype == op::DataType::DT_BF16) {
+        sincOut = ComputeBf16Sinc(selfContiguous, uniqueExecutor.get());
         CHECK_RET(sincOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         if (!CheckType(castDtype, DTYPE_OUT_LIST)) {
