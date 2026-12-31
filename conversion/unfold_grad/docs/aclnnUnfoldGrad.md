@@ -30,7 +30,7 @@
 
 - Unfold算子根据入参self，计算出维度$dim$的所有大小为$size$的切片。两个切片之间的步长由$step$给出。如果$sizedim$是入参self的维度$dim$的大小，则返回的张量中维度$dim$的大小将为$(sizedim-size)/step+1$。返回的张量中附加了一个大小为$size$的维度。
 
-- UnfoldGrad算子入参gradOut的shape为Unfold正向输出的shape，入参inputSizes为Unfold正向输入self的shape，UnfoldGrad算子出参gradIn的shape为Unfold正向入参self的shape。
+- UnfoldGrad算子入参gradOut的形状为Unfold正向输出的形状，入参inputSizes为Unfold正向输入self的形状，UnfoldGrad算子出参gradIn的形状为Unfold正向入参self的形状。
 
 - 示例：
 
@@ -108,18 +108,18 @@ aclnnStatus aclnnUnfoldGrad(
     <tr>
       <td>gradOut（aclTensor *）</td>
       <td>输入</td>
-      <td>表示Unfold正向输出的梯度，shape为Unfold正向输出的shape。</td>
-      <td>shape为(..., (sizedim-size)/step+1, size)，要求满足gradOut的第dim维等于(inputSizes[dim]-size)/step+1、gradOut的末维大小等于size和gradOut的size等于inputSizes的size+1。</td>
+      <td>表示Unfold正向输出的梯度，形状为Unfold正向输出的形状。</td>
+      <td>形状为(..., (sizedim-size)/step+1, size)，要求满足gradOut的第dim维等于(inputSizes[dim]-size)/step+1、gradOut的末维大小等于size和gradOut的维数等于inputSizes的元素个数加1。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>1-8</td>
-      <td>-</td>
+      <td>2-8</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>inputSizes（aclIntArray*）</td>
       <td>输入</td>
-      <td>表示Unfold正向输入self的shape。</td>
-      <td>值为(..., sizedim)，inputSizes的size小于等于7（gradOut的秩为1-8，且gradOut的秩等于inputSizes的size加1）。</td>
+      <td>表示Unfold正向输入self的形状。</td>
+      <td>值为(..., sizedim)，inputSizes的元素个数为1-7，gradOut的维数等于inputSizes的元素个数加1。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -159,11 +159,11 @@ aclnnStatus aclnnUnfoldGrad(
       <td>gradIn（aclTensor *）</td>
       <td>输出</td>
       <td>表示Unfold的对应梯度。</td>
-      <td>shape为inputSizes。</td>
+      <td>形状为inputSizes。</td>
       <td>与gradOut保持一致</td>
       <td>ND（不校验gradIn的数据格式，非ND格式按ND解释）</td>
-      <td>1-8</td>
-      <td>-</td>
+      <td>1-7</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize（uint64_t*）</td>
@@ -224,12 +224,9 @@ aclnnStatus aclnnUnfoldGrad(
         <td>step小于等于0。</td>
       </tr>
       <tr>
-        <td rowspan="3">ACLNN_ERR_INNER_NULLPTR</td>
-        <td rowspan="3">561103</td>
+        <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
+        <td rowspan="2">561103</td>
         <td>gradOut的第dim维不等于(inputSizes[dim]-size)/step+1。</td>
-      </tr>
-      <tr>
-        <td>size大于inputSizes的第dim维。</td>
       </tr>
       <tr>
         <td>gradIn与gradOut的数据类型不一致。</td>
@@ -284,12 +281,12 @@ aclnnStatus aclnnUnfoldGrad(
 - 确定性计算：
   - aclnnUnfoldGrad默认确定性实现。
 
-1. gradOut的shape满足约束：
+1. gradOut的形状满足约束：
     - gradOut的第dim维等于(inputSizes[dim]-size)/step+1。
     - gradOut的末维大小等于size。
-    - gradOut的size等于inputSizes的size+1。
+    - gradOut的维数等于inputSizes的元素个数加1。
 2. dim、size、step的要求：
-    - size大于0且size小于等于inputSizes的第dim维。
+    - size大于0且小于等于inputSizes[dim]。当gradOut或gradIn为空张量时，接口跳过size上限校验。其他情况下，AI Core在tiling阶段校验该上限，AI CPU在执行时校验该上限。
     - step大于0。
     - dim大于等于0且小于len(inputSizes)。
 

@@ -21,19 +21,18 @@ extern "C" {
  * @brief aclnnUnfoldGrad的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_ops_train
  *
- * 算子功能：将滑动窗口的数据块展开成列
+ * 算子功能：计算Unfold算子的输入梯度，将各窗口的梯度累加到原输入的对应位置。
  * @param [in] gradOut:
  * npu device侧的aclTensor，数据类型支持BF16、FLOAT16、FLOAT。
- * 支持[非连续的Tensor](#)，数据格式支持ND。
+ * 支持非连续的Tensor，数据格式支持ND。
  * @param [in] inputSizes:
  * npu host侧的aclIntArray，数据类型支持INT64。
- * 支持[非连续的Tensor](#)，数据格式支持ND。
  * @param [in] dim: npu host侧的int。
  * @param [in] size: npu host侧的int。
  * @param [in] step: npu host侧的int。
  * @param [out] gradIn:
  * npu device侧的aclTensor，数据类型支持BF16、FLOAT16、FLOAT。
- * 支持[非连续的Tensor](#)，数据格式支持ND。
+ * 支持非连续的Tensor，数据格式支持ND。
  *
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含了算子计算流程。
