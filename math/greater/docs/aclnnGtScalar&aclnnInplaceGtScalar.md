@@ -287,7 +287,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>输入</td>
       <td>参与Greater大小比较计算的输入标量，公式中的other。</td>
       <td>Scalar变量，数据类型需要与selfRef的数据类型满足数据类型推导规则。</td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、FLOAT8_E4M3FN、FLOAT8_E5M2</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
