@@ -228,7 +228,11 @@ aclnnStatus aclnnReduceNansumGetWorkspaceSize(const aclTensor* self, const aclIn
     if (op::ToOpDataType(dtype) == op::DataType::DT_BOOL) {
         reduceNansumOut = l0op::ReduceAny(selfContiguousCasted, dim, keepDim, uniqueExecutor.get());
     } else if (IsIntegralType(self->GetDataType(), true)) {
-        reduceNansumOut = l0op::ReduceSumOp(selfContiguousCasted, dim, keepDim, uniqueExecutor.get());
+        if (self->GetViewShape().GetDimNum() == 0) {
+            reduceNansumOut = selfContiguousCasted;
+        } else {
+            reduceNansumOut = l0op::ReduceSumOp(selfContiguousCasted, dim, keepDim, uniqueExecutor.get());
+        }
     } else {
         // 调用ReduceNansum算子kernel,将输入self的数据类型转换成指定的数据类型
         reduceNansumOut = l0op::ReduceNansum(selfContiguousCasted, dim, keepDim, uniqueExecutor.get());
