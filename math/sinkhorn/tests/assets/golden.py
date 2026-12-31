@@ -86,11 +86,11 @@ def _golden_reference(cost, tol, output_dtype=None):
     output_dtype = output_dtype or cost.dtype
     if cost.numel() == 0:
         return cost.to(output_dtype).clone()
-    work = cost.to(torch.float64)
+    work = cost.to(torch.float32)
     rows, cols = work.shape
     kernel = torch.exp(work)
-    d0 = torch.ones(rows, dtype=torch.float64, device=work.device)
-    d1 = torch.ones(cols, dtype=torch.float64, device=work.device)
+    d0 = torch.ones(rows, dtype=torch.float32, device=work.device)
+    d1 = torch.ones(cols, dtype=torch.float32, device=work.device)
     for _ in range(MAX_ITER):
         d0 = (1.0 / rows) / (torch.sum(d1 * kernel, dim=1) + EPS)
         d1_new = (1.0 / cols) / (torch.sum(d0[:, None] * kernel, dim=0) + EPS)

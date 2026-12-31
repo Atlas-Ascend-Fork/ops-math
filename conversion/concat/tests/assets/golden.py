@@ -93,6 +93,30 @@ class ConcatKernelSpec:
     参数名/顺序跟随 concat_def.cpp；5HD/NZ/Z 排布下需把用户语义 axis
     映射到物理排布 axis。"""
 
+    tolerance = {
+        d: {"standard": "binary_equal"}
+        for d in (
+            "float32",
+            "float64",
+            "float16",
+            "bfloat16",
+            "int8",
+            "uint8",
+            "int16",
+            "uint16",
+            "int32",
+            "uint32",
+            "int64",
+            "uint64",
+            "bool",
+            "complex64",
+            "float8_e5m2",
+            "float8_e4m3fn",
+            "hifloat8",
+            "float8_e8m0",
+        )
+    }
+
     def golden(concat_dim, x, *, N=1, **kwargs):
         """
         All the parameters (names and order) follow @concat_def.cpp without outputs.
@@ -106,6 +130,12 @@ class ConcatKernelSpec:
             Output tensor
         """
         x_arrays = list(x)
+        if hasattr(concat_dim, "item"):
+            concat_dim = int(concat_dim.item())
+        elif isinstance(concat_dim, (list, tuple)):
+            concat_dim = int(concat_dim[0])
+        else:
+            concat_dim = int(concat_dim)
 
         ori_shape = kwargs.get("input_ori_shapes", [x[0].shape])[0]
         input_formats = kwargs.get("input_formats", ["ND"])

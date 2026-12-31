@@ -10,35 +10,59 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 import numpy as np
+import torch
 
-__golden__ = {
-   	"kernel": {
-   	    "split_v": "split_v_golden"
-  	}
+__spec__ = {
+    "aclnnSplitWithSize": "AclnnSplitWithSizeTestSpec",
+    "aclnnSplitTensor": "AclnnSplitTensorTestSpec",
 }
-  	
-def split_v_golden(x, size_splits, split_dim,
-                   num_split: int=0,
-                   **kwargs):
-    '''
+
+
+class AclnnSplitWithSizeTestSpec:
+    """ACLNN aclnnSplitWithSize golden: pure split copy, bit-exact with torch.split."""
+
+    def golden(self_t, splitSize, dim, out=None, **kwargs):
+        return list(torch.split(self_t, [int(s) for s in splitSize], dim=int(dim)))
+
+
+class AclnnSplitTensorTestSpec:
+    """ACLNN aclnnSplitTensor golden: equal split sections, bit-exact with torch.split."""
+
+    def golden(self_t, splitSections, dim, out=None, **kwargs):
+        return list(torch.split(self_t, int(splitSections), dim=int(dim)))
+
+
+__golden__ = {"kernel": {"split_v": "split_v_golden"}}
+
+
+def split_v_golden(x, size_splits, split_dim, num_split: int = 0, **kwargs):
+    """
     Kernel golden for split_v.
     All the parameters follow @split_v_def.cpp without outputs.
     All the input Tensors are numpy.ndarray.
-    kwargs may contain: short_soc_version, input_ori_shapes, output_ori_shapes, 
-  	    input_formats, output_formats, input_ori_formats, output_ori_formats,
-  	    input_dtypes, output_dtypes.
-    '''
-    split_dim_val = int(split_dim.item()) if isinstance(split_dim, np.ndarray) else int(split_dim)
-    size_splits_list = size_splits.tolist() if isinstance(size_splits, np.ndarray) else list(size_splits)
-    
+    kwargs may contain: short_soc_version, input_ori_shapes, output_ori_shapes,
+              input_formats, output_formats, input_ori_formats, output_ori_formats,
+              input_dtypes, output_dtypes.
+    """
+    split_dim_val = (
+        int(split_dim.item()) if isinstance(split_dim, np.ndarray) else int(split_dim)
+    )
+    size_splits_list = (
+        size_splits.tolist()
+        if isinstance(size_splits, np.ndarray)
+        else list(size_splits)
+    )
+
     dim_size = x.shape[split_dim_val]
     if min(size_splits_list) == -1 and size_splits_list.count(-1) == 1:
-        size_splits_list[size_splits_list.index(-1)] = dim_size - (sum(size_splits_list) + 1)
-    
+        size_splits_list[size_splits_list.index(-1)] = dim_size - (
+            sum(size_splits_list) + 1
+        )
+
     indices = []
     start = 0
     for i in size_splits_list:
         start += i
         indices.append(start)
-    
+
     return np.split(x, indices[:-1], axis=split_dim_val)

@@ -1,0 +1,246 @@
+meta:
+  operator: Cholesky
+  interface: aclnnLinalgCholesky
+  comparison_mode: three-way on legal SPD only
+  level: L0
+  level_rationale: 'User decision: L0, approximately 500 existing cases; no automatic
+    L2 or 5000/30000 expansion'
+  current_contract: current/contract.json
+  source_authority: Frozen 413 raw rows; historical expected columns are retired
+  runtime_identity: A5 source/package/device/run receipt required; no historical package
+    inheritance
+  execution_status: NOT_RUN
+judgement:
+  primary: cross_check
+  formula: Ratio = metric_npu / max(metric_third_party, err)
+  metrics:
+  - mare
+  - mere
+  - rmse
+  metric_definitions:
+    mare: max(abs(actual - golden) / (abs(golden) + 1e-7))
+    mere: avg(abs(actual - golden) / (abs(golden) + 1e-7))
+    rmse: sqrt(sum((actual_i - golden_i)^2) / N)
+  thresholds:
+    L0:
+      mare: 10.0
+      mere: 2.0
+      rmse: 2.0
+    L1:
+      mare: 5.0
+      mere: 1.5
+      rmse: 1.5
+    L2:
+      mare: 2.0
+      mere: 1.2
+      rmse: 1.2
+  err_floor:
+    float32: 9.313225746154785e-10
+    float16: 1.52587890625e-05
+    bfloat16: 1.52587890625e-05
+  recheck:
+    trigger: 任一 Ratio 超阈
+    method: 更换随机种子重生成输入并执行 N 次，取 Ratio 中位数的 Bootstrap 95% 置信区间
+    n_min: 200
+    n_recommend: 1000
+    bootstrap_resamples: 2000
+    ci:
+    - Q_0.025
+    - Q_0.975
+    fail_rule: CI_Lower > 1.0 -> FAIL
+small_value:
+  rule: ErrorCount = sum(I(abs(golden) < threshold and abs(actual - golden) > err))
+  pass_criterion: ErrorCount_npu / max(ErrorCount_gpu, 1) <= 2
+  thresholds:
+    float32: 6.103515625e-05
+    float16: 0.00048828125
+    bfloat16: 0.00390625
+  err:
+    float32: 9.313225746154785e-10
+    float16: 1.52587890625e-05
+    bfloat16: 1.52587890625e-05
+nonfinite:
+  legal_spd: Require finite valid output; unexpected nonfinite results need investigation
+  illegal_pivot: Isolated actual ASSERT plus same-process sync error; never require
+    NaN output
+  conditional_observation: Record actual input bits/mode/API/sync/output without universal
+    NaN or ASSERT expectation
+execution_contract:
+  consumer: harness/current_case_runner.py
+  illegal_pivot_cases: 32
+  conditional_observation_cases: 18
+  old_nan_mask_gate: RETIRED
+  unconsumed_TestSpec_policy_fields: REMOVED
+  format: NCHW/NHWC legal SPD witness pending; preserve ND/NCL
+  layout: 3 dtype input-only zeroStride with independent contiguous out; old 2 overlapping
+    outputs are observations
+diagnostic_elementwise:
+  model:
+    unit_roundoff:
+      float32: 5.960464477539063e-08
+      float16: 0.00048828125
+      bfloat16: 0.00390625
+    effective_decimal_digits:
+      float32: 7.22
+      float16: 3.31
+      bfloat16: 2.41
+    error_sources:
+      float32: Kernel 原生 FP32 计算（op_host/cholesky_def.cpp:20 DT_FLOAT）；误差 = 递推舍入 O(n)
+        增长 + sqrt 舍入
+      float16: 'op_api:157-160 Cast 到 FP32（对全部有限 FP16 值**无损**：FP32 指数域 8bit/尾数域 23bit
+        严格包含 FP16 的 5bit/10bit）-> FP32 计算 -> :167 Cast 回 FP16（<= 1 ulp）。 主导项是**出口窄化**，不是内部累加；这与「原生半精度计算」的误差结构完全不同。
+
+        '
+      bfloat16: '同 FP16 路径，但 BF16 指数域与 FP32 相同（8bit）、尾数仅 7bit， 故 Cast 到 FP32 同样无损，出口窄化
+        <= 1 ulp = 2^-8 相对。
+
+        '
+  rtol:
+    formula: rtol(dtype, n) = K_out * u_dtype + 4 * n * 2^-24
+    float32:
+      K_out: 4
+      floor: 2.0e-06
+      at_n:
+        1: 2.0e-06
+        8: 2.15e-06
+        64: 1.55e-05
+        128: 3.08e-05
+        256: 6.13e-05
+        512: 0.000122
+        1024: 0.000244
+        2048: 0.000489
+        8192: 0.00195
+    float16:
+      K_out: 8
+      floor: 0.00390625
+      at_n:
+        1: 0.003906
+        8: 0.003908
+        64: 0.003921
+        128: 0.003937
+        256: 0.003967
+        512: 0.004028
+        1024: 0.00415
+        2048: 0.004395
+        8192: 0.005859
+    bfloat16:
+      K_out: 8
+      floor: 0.03125
+      at_n:
+        1: 0.03125
+        8: 0.03125
+        64: 0.03127
+        128: 0.03128
+        256: 0.03131
+        512: 0.03137
+        1024: 0.03149
+        2048: 0.03174
+        8192: 0.0332
+  mare_caveat: '**不得对 float16/bfloat16 设置绝对的逐元素 MARE 门限。** CPU 校准实测（tools/calibrate_tolerance.py，
+    已按 §4.5.3 排除小值域）：FP16 在 n=512 时 MARE 达 1.24e-1、BF16 达 2.33e-1， 而同一批数据的 MERE 只有
+    1.1e-3 / 5.2e-3。差异来源是 Cholesky 递推中近零非对角元素的 **相消（catastrophic cancellation）**：其绝对误差仍是
+    1 ulp 量级，但相对误差可为 O(1)。 这是算法固有性质而非实现缺陷 —— 同精度的 GPU 竞品出现完全相同的量级 （校准表中 target_sim
+    与 third_party 的 MARE 逐行相同，Ratio 恒为 1.00）。 因此 MARE 只能以 **Ratio** 形式判定（§4.5.1），绝对
+    rtol 只对 MERE 与 FP32 的 MARE 有意义。
+
+    '
+  calibration_evidence:
+    tool: tools/calibrate_tolerance.py
+    host: CPU only (torch 2.9.1+cpu, numpy 1.26.4)
+    is_device_evidence: false
+    scope: dtype{fp32,fp16,bf16} x n{8,32,128,512} x upper{F,T} = 24 组（**仅成功域良态桶**）
+    reproducible: true
+    reproducibility_note: '2026-11-03 修正：原脚本用内置 `hash(dt)` 参与造数种子，而 Python 的 str hash
+      **每进程随机化** （PYTHONHASHSEED），实测同一 dtype 两次进程得到 530 与 974 -> 校准结果不可复现， 与 TOLERANCE_SPEC.md「校准工具可重跑复现」的声明相反。已改为
+      zlib.crc32 派生的确定性种子 （calibrate_tolerance.py :: stable_seed），并实测两次运行输出**逐字节相同**。
+
+      '
+    frozen_params_source: '2026-11-03 修正：原脚本把 K_out 硬编码为 4，与本文件冻结的 float32=4 / float16,bfloat16=8
+      矛盾， 导致 evidence 里的 proposed rtol 与 margin 列引用的是**一份已被自己推翻的阈值** （FP16 显示 1.96e-3，冻结值是
+      3.91e-3）。现改为从本文件实解析 K_out/floor，解析不到即显式失败， 不回落到硬编码常量。
+
+      '
+    worst_ratio_cpu_side:
+      mare: 1.0
+      mere: 1.0
+      rmse: 1.0
+      small_value_errorcount: 1.0
+    ratio_verdict: L0 阈值 10/2/2 与小值域 <=2 全部满足 -> 误差模型与阈值自洽
+    observed_mere:
+      float32: 9.4e-8 ~ 1.29e-6（n=8 upper=True 最高；随 n 基本平坦）
+      float16: 3.7e-4 ~ 1.23e-3
+      bfloat16: 4.0e-3 ~ 7.1e-3
+    observed_mare_at_n512:
+      float32: 9.6e-5 (lower) / 1.17e-4 (upper)
+      float16: '1.61e-1'
+      bfloat16: '2.52e-1'
+    proposed_over_observed_margin:
+      float32: 22.9x ~ 655.8x（提议值偏保守；FP32 的 MARE 也可用绝对门限，n=512 时 1.22e-4 vs 实测 1.17e-4
+        = 1.04x）
+      float16: 3.2x ~ 10.6x
+      bfloat16: 5.2x ~ 7.8x
+    fp32_note: 'FP32 的 target_sim 误差低于 third_party（Ratio 0.08~0.68），因为 golden 的列递推与
+      torch/LAPACK 的分块 potrf 舍入路径不同。真实 NPU（尤其 A5 的面板算法）运算次序又与两者都不同， 故 **CPU 校准只证明阈值量级自洽，不能外推设备
+      Ratio**；上板后必须重新采集并按「只收紧」原则调整。
+
+      '
+    nan_degradation_cases_excluded: 32 illegal-pivot and 18 conditional-domain cases
+      are excluded from numerical calibration; current consumer records ASSERT or
+      observation evidence without a NaN-mask gate.
+  atol:
+    float32: 9.313225746154785e-10
+    float16: 1.52587890625e-05
+    bfloat16: 1.52587890625e-05
+structural:
+  zero_region:
+    rule: 非目标三角必须满足 abs(v) == 0.0（接受 +0.0 与 -0.0）
+    standard: binary_equal
+    atol: 0.0
+    observation: 同时记录非目标三角的 sign bit 分布；若出现 -0.0 需单独登记（合同未规定符号）
+  diagonal_sign:
+    rule: finite positive diagonal
+    standard: structural_assert
+    scope: Legal SPD success only; current illegal-pivot/observation groups are separate
+  reconstruction_residual:
+    formula: rho = ||A - L @ L^T||_F / (||A||_F * n * eps_eff)   （upper=true 时用 ||A
+      - U^T @ U||_F）
+    eps_eff:
+      float32: 5.960464477539063e-08
+      float16: 0.00048828125
+      bfloat16: 0.00390625
+    threshold: 1.0
+    scope: Well-conditioned legal SPD success only (cond(A)<=1e4). Illegal-pivot,
+      conditional, overlapping-output and empty groups are separate; no metrics on
+      fabricated/partial NaN references.
+  empty_tensor_out_unchanged:
+    rule: Both API phases and sync succeed, workspace=0; whole out allocation including
+      4096-byte guards and self allocation remain byte-identical
+    standard: binary_equal
+    probe: harness/current_tensor_probe.cpp
+    consumer: harness/current_case_runner.py
+    descriptor: Original shape/stride/offset/storage and dtype, captured in prepared.json
+    missing_evidence: NOT_RUN; an empty precision result cannot satisfy this witness
+    poison_modes:
+    - a5
+    - qnan
+    poison_comparison: byte equality only; never floating NaN ==
+  determinism:
+    rule: bitwise equality of repeated output for the same legal SPD input
+    standard: binary_equal
+    repeats_L0: 50
+    scope: Current package/device identity; no inheritance from old runs
+roles:
+  golden:
+    impl: golden_cholesky.py::cholesky_golden
+    compute_dtype: float64
+    math_unchanged: true
+  third_party:
+    impl: golden_cholesky.py::_TorchLinalgCholesky
+    api: torch.linalg.cholesky
+    half_precision_adapter_unchanged: true
+execution:
+  active_level: L0
+  success_repeats: 50
+  illegal_or_observation_repeats: 1
+  case_process_isolation: true
+  device_results: NOT_RUN; actual current A5 evidence supplied separately

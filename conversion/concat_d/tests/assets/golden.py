@@ -14,11 +14,36 @@ import numpy
 
 import torch
 
-__golden__ = {
-    "aclnn": {
-        "aclnnCat": "aclnn_cat_golden",
-    },
-    "kernel": {"concat_d": "concat_d_golden"},
+__spec__ = {
+    "concat_d": "ConcatDKernelSpec",
+    "aclnnCat": "AclnnCatTestSpec",
+    "aclnnStack": "AclnnStackTestSpec",
+}
+
+_TOLERANCE = {
+    d: {"standard": "binary_equal"}
+    for d in (
+        "float32",
+        "float64",
+        "float16",
+        "bfloat16",
+        "int8",
+        "uint8",
+        "int16",
+        "uint16",
+        "int32",
+        "uint32",
+        "int64",
+        "uint64",
+        "bool",
+        "complex64",
+        "float8_e4m3fn",
+        "float8_e5m2",
+        "hifloat8",
+        "float8_e8m0",
+        "float4_e1m2",
+        "float4_e2m1",
+    )
 }
 
 
@@ -79,32 +104,65 @@ def update_axis_for_hw_inner_format(
     return axis
 
 
-def concat_d_golden(x, *, concat_dim, N=1, **kwargs):
-    """
-    Golden function for concat.
-    All the parameters (names and order) follow @concat_d_def.cpp without outputs.
-    All the input Tensors are numpy.ndarray.
+class ConcatDKernelSpec:
+    tolerance = _TOLERANCE
 
-    Args:
-        **kwargs: {input,output}_{dtypes,ori_shapes,formats,ori_formats},
-                  full_soc_version, short_soc_version, testcase_name
+    def golden(x, *, concat_dim, N=1, **kwargs):
+        """
+        Golden function for concat_d.
+        All the parameters (names and order) follow @concat_d_def.cpp without outputs.
+        All the input Tensors are numpy.ndarray.
 
-    Returns:
-        Output tensor
-    """
-    x_arrays = list(x)
+        Args:
+            **kwargs: {input,output}_{dtypes,ori_shapes,formats,ori_formats},
+                      full_soc_version, short_soc_version, testcase_name
 
-    ori_shape = kwargs.get("input_ori_shapes", [x[0].shape])[0]
-    input_formats = kwargs.get("input_formats", ["ND"])
-    input_ori_formats = kwargs.get("input_ori_formats", ["ND"])
+        Returns:
+            Output tensor
+        """
+        x_arrays = list(x)
+        if hasattr(concat_dim, "item"):
+            concat_dim = int(concat_dim.item())
+        elif isinstance(concat_dim, (list, tuple)):
+            concat_dim = int(concat_dim[0])
+        else:
+            concat_dim = int(concat_dim)
 
-    concat_dim = update_axis_for_hw_inner_format(
-        ori_shape, concat_dim, input_formats[0], input_ori_formats[0]
-    )
-    return numpy.concatenate(x_arrays, axis=concat_dim)
+        ori_shape = kwargs.get("input_ori_shapes", [x[0].shape])[0]
+        input_formats = kwargs.get("input_formats", ["ND"])
+        input_ori_formats = kwargs.get("input_ori_formats", ["ND"])
+
+        concat_dim = update_axis_for_hw_inner_format(
+            ori_shape, concat_dim, input_formats[0], input_ori_formats[0]
+        )
+        return numpy.concatenate(x_arrays, axis=concat_dim)
 
 
-def aclnn_cat_golden(tensors, dim, out, **kwargs):
-    if hasattr(dim, "item"):
-        dim = dim.item()
-    return [torch.cat(tensors, dim=dim)]
+class AclnnCatTestSpec:
+    tolerance = _TOLERANCE
+
+    def golden(tensors, dim, out=None, **kwargs):
+        tensors = list(tensors)
+        if hasattr(dim, "item"):
+            dim = dim.item()
+        elif isinstance(dim, (list, tuple)):
+            dim = dim[0]
+        dim = int(dim)
+        if tensors and isinstance(tensors[0], numpy.ndarray):
+            return [numpy.concatenate(tensors, axis=dim)]
+        return [torch.cat(tensors, dim=dim)]
+
+
+class AclnnStackTestSpec:
+    tolerance = _TOLERANCE
+
+    def golden(tensors, dim, out=None, **kwargs):
+        tensors = list(tensors)
+        if hasattr(dim, "item"):
+            dim = dim.item()
+        elif isinstance(dim, (list, tuple)):
+            dim = dim[0]
+        dim = int(dim)
+        if tensors and isinstance(tensors[0], numpy.ndarray):
+            return [numpy.stack(tensors, axis=dim)]
+        return [torch.stack(tensors, dim=dim)]
