@@ -79,6 +79,26 @@ TEST_F(l2_unfold_grad_test, case_empty_grad_out_nonzero_grad_in)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
+TEST_F(l2_unfold_grad_test, case_empty_tensor_size_exceeds_input_dim)
+{
+    auto grad_out_desc = TensorDesc({0, 8, 8}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto input_sizes_desc = IntArrayDesc(vector<int64_t>{0, 8});
+    auto out_desc = TensorDesc({0, 8}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnUnfoldGrad, INPUT(grad_out_desc, input_sizes_desc, 0, 8, 1), OUTPUT(out_desc));
+    uint64_t workspace_size = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_unfold_grad_test, case_nonempty_tensor_size_exceeds_input_dim)
+{
+    auto grad_out_desc = TensorDesc({8, 1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto input_sizes_desc = IntArrayDesc(vector<int64_t>{8, 2});
+    auto out_desc = TensorDesc({8, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnUnfoldGrad, INPUT(grad_out_desc, input_sizes_desc, 1, 3, 2), OUTPUT(out_desc));
+    uint64_t workspace_size = 0;
+    EXPECT_EQ(ut.TestGetWorkspaceSize(&workspace_size), ACLNN_ERR_PARAM_INVALID);
+}
+
 TEST_F(l2_unfold_grad_test, case_null_grad_out)
 {
     auto input_sizes_desc = IntArrayDesc(vector<int64_t>{2, 3, 4});

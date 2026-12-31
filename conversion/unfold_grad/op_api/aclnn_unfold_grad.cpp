@@ -129,6 +129,8 @@ static aclnnStatus CheckParams(const aclTensor* gradOut, const aclIntArray* inpu
 
     CHECK_RET(size > 0, ACLNN_ERR_PARAM_INVALID);
 
+    CHECK_RET(size <= (*inputSizes)[dim], ACLNN_ERR_PARAM_INVALID);
+
     CHECK_RET(step > 0, ACLNN_ERR_PARAM_INVALID);
 
     // 检查format，若是NZ格式，则拦截

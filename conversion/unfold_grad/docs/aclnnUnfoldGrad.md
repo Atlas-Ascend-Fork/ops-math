@@ -210,8 +210,8 @@ aclnnStatus aclnnUnfoldGrad(
         <td>gradOut、gradIn或inputSizes是空指针。</td>
       </tr>
       <tr>
-        <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-        <td rowspan="4">161002</td>
+        <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="5">161002</td>
         <td>输入或输出的数据类型不在支持的范围之内，或gradOut的数据格式为FRACTAL_NZ，或dim小于0或大于等于len(inputSizes)。</td>
       </tr>
       <tr>
@@ -222,6 +222,9 @@ aclnnStatus aclnnUnfoldGrad(
       </tr>
       <tr>
         <td>step小于等于0。</td>
+      </tr>
+      <tr>
+        <td>size大于inputSizes的第dim维。</td>
       </tr>
       <tr>
         <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
@@ -286,7 +289,7 @@ aclnnStatus aclnnUnfoldGrad(
     - gradOut的末维大小等于size。
     - gradOut的维数等于inputSizes的元素个数加1。
 2. dim、size、step的要求：
-    - size大于0且小于等于inputSizes[dim]。当gradOut或gradIn为空张量时，接口跳过size上限校验。其他情况下，AI Core在tiling阶段校验该上限，AI CPU在执行时校验该上限。
+    - size大于0且小于等于inputSizes[dim]。
     - step大于0。
     - dim大于等于0且小于len(inputSizes)。
 
