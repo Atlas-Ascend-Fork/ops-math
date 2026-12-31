@@ -511,10 +511,10 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // Create the clipValueMin aclScalar.
   clipValueMin = aclCreateScalar(&clipValueMinValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(clipValueMin != nullptr, return ret);
+  CHECK_RET(clipValueMin != nullptr, return ACL_ERROR_FAILURE);
   // Create the clipValueMax aclScalar.
   clipValueMax = aclCreateScalar(&clipValueMaxValue, aclDataType::ACL_FLOAT);
-  CHECK_RET(clipValueMax != nullptr, return ret);
+  CHECK_RET(clipValueMax != nullptr, return ACL_ERROR_FAILURE);
   // Create the out aclTensor.
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
