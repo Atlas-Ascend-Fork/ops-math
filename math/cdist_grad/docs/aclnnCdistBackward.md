@@ -228,7 +228,7 @@ aclnnStatus aclnnCdistBackward(
         <td>out的shape与x1的shape不一致。</td>
       </tr>
       <tr>
-        <td>p为NaN，或p为负数（|p+1|&lt;1e-6的兼容取值除外）。</td>
+        <td>p为NaN，或p为负数（p=-1除外）。</td>
       </tr>
     </tbody>
     </table>

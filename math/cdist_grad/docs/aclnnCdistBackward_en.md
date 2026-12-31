@@ -230,7 +230,7 @@ aclnnStatus aclnnCdistBackward(
         <td>The shape of out is inconsistent with the shape of x1.</td>
       </tr>
       <tr>
-        <td>p is NaN, or p is negative (except for the compatible value where |p+1|&lt;1e-6).</td>
+        <td>p is NaN, or p is negative (except p=-1).</td>
       </tr>
     </tbody>
     </table>

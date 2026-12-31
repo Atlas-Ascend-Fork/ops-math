@@ -12,6 +12,8 @@
  * \file aclnn_cdist_backward.cpp
  * \brief
  */
+#include <string>
+
 #include "aclnn_cdist_backward.h"
 #include "cdist_grad.h"
 #include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
@@ -31,6 +33,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
+#include "log/log.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -149,10 +152,9 @@ static aclnnStatus CheckParams(const aclTensor* grad, const aclTensor* x1, const
     // 4. 检查输入形状是否满足
     CHECK_RET(CheckShape(grad, x1, x2, cdist, out), ACLNN_ERR_PARAM_INVALID);
 
-    const float eps = 1e-6f;
-    bool is_p_minus1 = (std::fabs(p + 1.0f) < eps);
-    if (std::isnan(p) || (!is_p_minus1 && p < 0.0f)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "aclnnCdistBackward only supports non-negative p values.");
+    if (std::isnan(p) || (p < 0.0f && p != -1.0f)) {
+        OP_LOGE_FOR_INVALID_VALUE("aclnnCdistBackward", "p", std::to_string(p).c_str(),
+                                  "p == -1 or a non-negative value");
         return ACLNN_ERR_PARAM_INVALID;
     }
     return ACLNN_SUCCESS;

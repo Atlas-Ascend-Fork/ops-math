@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <array>
+#include <initializer_list>
 #include <vector>
 #include "gtest/gtest.h"
 
@@ -21,21 +22,25 @@ using namespace op;
 using namespace std;
 
 class l2_cdist_grad_test : public testing::Test {
- protected:
-  static void SetUpTestCase() { std::cout << "aclnnCdistBackward_test SetUp" << std::endl; }
+protected:
+    static void SetUpTestCase() { std::cout << "aclnnCdistBackward_test SetUp" << std::endl; }
 
-  static void TearDownTestCase() { std::cout << "aclnnCdistBackward_test TearDown" << std::endl; }
+    static void TearDownTestCase() { std::cout << "aclnnCdistBackward_test TearDown" << std::endl; }
 };
 
-TEST_F(l2_cdist_grad_test, ascend910B_case_1) {
+TEST_F(l2_cdist_grad_test, ascend910B_case_1)
+{
     auto out_desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto ut = OP_API_UT(aclnnCdistBackward, INPUT((aclTensor*)nullptr, (aclTensor*)nullptr, (aclTensor*)nullptr, (aclTensor*)nullptr, 0.0f), OUTPUT(out_desc));
+    auto ut = OP_API_UT(aclnnCdistBackward,
+                        INPUT((aclTensor*)nullptr, (aclTensor*)nullptr, (aclTensor*)nullptr, (aclTensor*)nullptr, 0.0f),
+                        OUTPUT(out_desc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
-TEST_F(l2_cdist_grad_test, ascend910B_case_2) {
+TEST_F(l2_cdist_grad_test, ascend910B_case_2)
+{
     auto grad_desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto x1_desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
     auto x2_desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
@@ -45,4 +50,32 @@ TEST_F(l2_cdist_grad_test, ascend910B_case_2) {
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_cdist_grad_test, ascend910B_p_minus1_exact)
+{
+    auto gradDesc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto x1Desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto x2Desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto cdistDesc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto outDesc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto ut = OP_API_UT(aclnnCdistBackward, INPUT(gradDesc, x1Desc, x2Desc, cdistDesc, -1.0f), OUTPUT(outDesc));
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_cdist_grad_test, ascend910B_p_negative_near_minus1_rejected)
+{
+    auto gradDesc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto x1Desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto x2Desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto cdistDesc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto outDesc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    for (float p : {-1.0000005f, -0.9999999f}) {
+        auto ut = OP_API_UT(aclnnCdistBackward, INPUT(gradDesc, x1Desc, x2Desc, cdistDesc, p), OUTPUT(outDesc));
+        uint64_t workspaceSize = 0;
+        aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+        EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    }
 }
