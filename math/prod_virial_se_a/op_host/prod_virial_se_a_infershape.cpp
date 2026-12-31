@@ -12,17 +12,14 @@
 
 /*!
  * \file prod_virial_se_a_infershape.cpp
- * \brief Shape/Dtype inference for prod_virial_se_a operator
+ * \brief Shape inference for prod_virial_se_a operator
  *
  * virial shape = [nframes, 9]（不依赖 natoms 值）
  * atom_virial shape = [nframes, nall * 9]（nall 来自 natoms[1]，值依赖）
  * 当 natoms 为非 const tensor 时，atom_virial shape[1] = -1
- *
- * 注意：CANN 9.1.0 的 InferShapeContext 无 GetInputConstData 方法，
- * 值依赖通过 GetInputTensor + GetData<T> 读取（等价于旧式 GetInputConstData）。
- * dtype 推导通过独立注册 InferDataType 函数实现显式 SetOutputDataType。
  */
 
+#include <string>
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 #include "util/shape_util.h"
@@ -37,13 +34,113 @@ static constexpr int64_t IDX_VIRIAL = 0;
 static constexpr int64_t IDX_ATOM_VIRIAL = 1;
 static constexpr int64_t VIRIAL_DIM = 9;
 
+static bool IsUnknownRankShape(const gert::Shape& shape) { return Ops::Base::IsUnknownRank(shape); }
+
+static bool HasUnknownDim(const gert::Shape& shape)
+{
+    if (IsUnknownRankShape(shape)) {
+        return true;
+    }
+    for (size_t i = 0; i < shape.GetDimNum(); ++i) {
+        if (shape.GetDim(i) < 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // 设置 virial 输出 shape = [nframes, 9]
-static void SetVirialShape(gert::InferShapeContext* context, int64_t nframes)
+static ge::graphStatus SetVirialShape(gert::InferShapeContext* context, int64_t nframes)
 {
     auto* virialShape = context->GetOutputShape(IDX_VIRIAL);
+    OP_CHECK_NULL_WITH_CONTEXT(context, virialShape);
     virialShape->SetDimNum(2);
     virialShape->SetDim(0, nframes);
     virialShape->SetDim(1, VIRIAL_DIM);
+    return ge::GRAPH_SUCCESS;
+}
+
+// natoms 已知秩时校验 1D 形状；unknown rank(-2) 无秩信息，交由 unknown 分支处理
+static ge::graphStatus CheckNatomsRank(const gert::Shape& natomsShape, const char* opName)
+{
+    if (IsUnknownRankShape(natomsShape)) {
+        return ge::GRAPH_SUCCESS;
+    }
+    OP_CHECK_IF(
+        natomsShape.GetDimNum() != 1,
+        OP_LOGE_FOR_INVALID_SHAPEDIM(opName, "natoms", (std::to_string(natomsShape.GetDimNum()) + "D").c_str(), "1D"),
+        return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+// natoms dtype 校验独立于维度/常量数据可用性；优先取输入描述 dtype
+static ge::graphStatus CheckNatomsDtype(gert::InferShapeContext* context)
+{
+    const auto* natomsDesc = context->GetInputDesc(IDX_NATOMS);
+    if (natomsDesc != nullptr) {
+        const auto dtype = natomsDesc->GetDataType();
+        OP_CHECK_IF(dtype != ge::DT_INT32,
+                    OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "natoms",
+                                                          std::to_string(static_cast<int>(dtype)).c_str(),
+                                                          "natoms dtype must be INT32"),
+                    return ge::GRAPH_FAILED);
+        return ge::GRAPH_SUCCESS;
+    }
+    const auto* natomsTensor = context->GetInputTensor(IDX_NATOMS);
+    if (natomsTensor != nullptr) {
+        const auto dtype = natomsTensor->GetDataType();
+        OP_CHECK_IF(dtype != ge::DT_INT32,
+                    OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(context->GetNodeName(), "natoms",
+                                                          std::to_string(static_cast<int>(dtype)).c_str(),
+                                                          "natoms dtype must be INT32"),
+                    return ge::GRAPH_FAILED);
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+// 校验 natoms 形状（>=3）与可读常量 nall（>0）
+static ge::graphStatus CheckNatomsShapeAndValue(gert::InferShapeContext* context, bool& hasConstNall, int64_t& nall)
+{
+    hasConstNall = false;
+    nall = 0;
+    const auto* natomsShape = context->GetInputShape(IDX_NATOMS);
+    OP_CHECK_NULL_WITH_CONTEXT(context, natomsShape);
+
+    // 秩与 dtype 与具体维度值无关，在 unknown dim/rank 早退前校验
+    OP_CHECK_IF(CheckNatomsRank(*natomsShape, context->GetNodeName()) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "natoms rank validation failed"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(CheckNatomsDtype(context) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "natoms dtype validation failed"),
+                return ge::GRAPH_FAILED);
+
+    // natoms 为 unknown rank(-2) / unknown shape(-1) 时无法读取尺寸
+    if (HasUnknownDim(*natomsShape)) {
+        return ge::GRAPH_SUCCESS;
+    }
+
+    const int64_t shapeSize = natomsShape->GetShapeSize();
+    OP_CHECK_IF(shapeSize < 3,
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(
+                    context->GetNodeName(), "natoms", std::to_string(shapeSize).c_str(), "natoms size must be >= 3"),
+                return ge::GRAPH_FAILED);
+
+    const auto* natomsTensor = context->GetInputTensor(IDX_NATOMS);
+    if (natomsTensor == nullptr) {
+        return ge::GRAPH_SUCCESS;
+    }
+    const int32_t* natomsPtr = natomsTensor->GetData<int32_t>();
+    if (natomsPtr == nullptr) {
+        return ge::GRAPH_SUCCESS;
+    }
+    const int64_t value = static_cast<int64_t>(natomsPtr[1]);
+    OP_CHECK_IF(value <= 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "natoms", std::to_string(value).c_str(),
+                                                      "nall (natoms[1]) must be > 0"),
+                return ge::GRAPH_FAILED);
+    hasConstNall = true;
+    nall = value;
+    return ge::GRAPH_SUCCESS;
 }
 
 // 设置 atom_virial 输出 shape，处理 natoms 值依赖
@@ -52,69 +149,51 @@ static ge::graphStatus SetAtomVirialShape(gert::InferShapeContext* context, int6
     auto* atomVirialShape = context->GetOutputShape(IDX_ATOM_VIRIAL);
     OP_CHECK_NULL_WITH_CONTEXT(context, atomVirialShape);
 
-    // 校验 natoms shape size >= 3（910b 兼容）
-    const auto* natomsShape = context->GetInputShape(IDX_NATOMS);
-    OP_CHECK_NULL_WITH_CONTEXT(context, natomsShape);
+    bool hasConstNall = false;
+    int64_t nall = 0;
+    OP_CHECK_IF(CheckNatomsShapeAndValue(context, hasConstNall, nall) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "natoms validation failed"), return ge::GRAPH_FAILED);
 
-    // natoms 为 unknown rank(-2) / unknown shape(-1) 时无法读取尺寸，
-    // 按动态 shape 处理：atom_virial shape[1] = -1
-    if (Ops::Base::IsUnknownRank(*natomsShape) || Ops::Base::IsUnknownShape(*natomsShape)) {
-        atomVirialShape->SetDimNum(2);
-        atomVirialShape->SetDim(0, nframes);
-        atomVirialShape->SetDim(1, -1);
-        return ge::GRAPH_SUCCESS;
-    }
-
-    OP_CHECK_IF(
-        natomsShape->GetShapeSize() < 3,
-        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "input",
-                                              std::to_string(natomsShape->GetShapeSize()), "natoms size must be >= 3"),
-        return ge::GRAPH_FAILED);
-
-    // 读取 natoms 值获取 nall（值依赖）
-    // CANN 9.1.0: InferShapeContext 通过 GetInputTensor 获取值依赖数据
-    // （等价于 MDE 伪代码中的 GetInputConstData，旧式 API 在新式 InferShapeContext 中不可用）
-    const auto* natomsTensor = context->GetInputTensor(IDX_NATOMS);
     atomVirialShape->SetDimNum(2);
     atomVirialShape->SetDim(0, nframes);
-    if (natomsTensor != nullptr) {
-        const int32_t* natomsPtr = natomsTensor->GetData<int32_t>();
-        if (natomsPtr != nullptr) {
-            int32_t nall = natomsPtr[1];
-            // 校验 nall > 0（910b 兼容）
-            OP_CHECK_IF(nall <= 0,
-                        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), "input", std::to_string(nall),
-                                                              "nall (natoms[1]) must be > 0"),
-                        return ge::GRAPH_FAILED);
-            atomVirialShape->SetDim(1, static_cast<int64_t>(nall) * VIRIAL_DIM);
-            return ge::GRAPH_SUCCESS;
-        }
-    }
-    // natoms 为非 const tensor（动态 shape），atom_virial shape[1] = -1
-    atomVirialShape->SetDim(1, -1);
+    atomVirialShape->SetDim(1, hasConstNall ? nall * VIRIAL_DIM : -1);
     return ge::GRAPH_SUCCESS;
 }
 
-// 校验三个浮点输入 dtype 一致（910b 兼容）
-static ge::graphStatus ValidateDtypeConsistency(gert::InferShapeContext* context)
+// 校验四个二维输入 rank 与帧数维度一致性
+static ge::graphStatus ValidateInputShapesAndFrames(gert::InferShapeContext* context, int64_t nframes)
 {
-    const auto* netDerivDesc = context->GetInputDesc(IDX_NET_DERIV);
-    OP_CHECK_NULL_WITH_CONTEXT(context, netDerivDesc);
-    const auto* inDerivDesc = context->GetInputDesc(IDX_IN_DERIV);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inDerivDesc);
-    const auto* rijDesc = context->GetInputDesc(IDX_RIJ);
-    OP_CHECK_NULL_WITH_CONTEXT(context, rijDesc);
-
-    auto netDerivDtype = netDerivDesc->GetDataType();
-    auto inDerivDtype = inDerivDesc->GetDataType();
-    auto rijDtype = rijDesc->GetDataType();
-    OP_CHECK_IF(netDerivDtype != inDerivDtype || netDerivDtype != rijDtype,
-                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context->GetNodeName(), "net_deriv, in_deriv, rij",
-                                                       std::to_string(static_cast<int>(netDerivDtype)) + ", " +
-                                                           std::to_string(static_cast<int>(inDerivDtype)) + ", " +
-                                                           std::to_string(static_cast<int>(rijDtype)),
-                                                       "net_deriv, in_deriv, rij dtype must be the same"),
-                return ge::GRAPH_FAILED);
+    static const char* const names[] = {"net_deriv", "in_deriv", "rij", "nlist"};
+    const char* opName = context->GetNodeName();
+    int64_t refFrames = (nframes != -1) ? nframes : -1;
+    const char* refName = "net_deriv";
+    for (int64_t idx = IDX_NET_DERIV; idx <= IDX_NLIST; ++idx) {
+        const auto* shape = context->GetInputShape(idx);
+        OP_CHECK_NULL_WITH_CONTEXT(context, shape);
+        if (IsUnknownRankShape(*shape)) {
+            continue;
+        }
+        const int64_t dimNum = shape->GetDimNum();
+        OP_CHECK_IF(dimNum != 2,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM(opName, names[idx], (std::to_string(dimNum) + "D").c_str(), "2D"),
+                    return ge::GRAPH_FAILED);
+        const int64_t dim0 = shape->GetDim(0);
+        if (dim0 == -1) {
+            continue;
+        }
+        if (refFrames == -1) {
+            refFrames = dim0;
+            refName = names[idx];
+            continue;
+        }
+        OP_CHECK_IF(dim0 != refFrames,
+                    OP_LOGE_FOR_INVALID_SHAPES_WITH_REASON(
+                        opName, (std::string(names[idx]) + " and " + refName).c_str(),
+                        ("shape[0]=" + std::to_string(dim0) + ", " + refName + ".shape[0]=" + std::to_string(refFrames))
+                            .c_str(),
+                        "shape[0] must be consistent across net_deriv, in_deriv, rij and nlist"),
+                    return ge::GRAPH_FAILED);
+    }
     return ge::GRAPH_SUCCESS;
 }
 
@@ -122,12 +201,20 @@ static ge::graphStatus InferShapeProdVirialSeA(gert::InferShapeContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Begin to do InferShapeProdVirialSeA");
 
-    // 1. 获取输入 shape
     const auto* netDerivShape = context->GetInputShape(IDX_NET_DERIV);
     OP_CHECK_NULL_WITH_CONTEXT(context, netDerivShape);
 
-    // net_deriv 为 unknown rank(-2) 时无法推导，两个输出均透传为 unknown rank
-    if (Ops::Base::IsUnknownRank(*netDerivShape)) {
+    // net_deriv 为 unknown rank(-2) 时无法推导，两个输出均透传为 unknown rank；
+    // 其余已知秩输入仍须满足 2D 秩约束，natoms 仍需校验
+    if (IsUnknownRankShape(*netDerivShape)) {
+        OP_CHECK_IF(ValidateInputShapesAndFrames(context, -1) != ge::GRAPH_SUCCESS,
+                    OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "Input shape validation failed"),
+                    return ge::GRAPH_FAILED);
+        bool hasConstNall = false;
+        int64_t nall = 0;
+        OP_CHECK_IF(CheckNatomsShapeAndValue(context, hasConstNall, nall) != ge::GRAPH_SUCCESS,
+                    OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "natoms validation failed"),
+                    return ge::GRAPH_FAILED);
         auto* virialShape = context->GetOutputShape(IDX_VIRIAL);
         OP_CHECK_NULL_WITH_CONTEXT(context, virialShape);
         Ops::Base::SetUnknownRank(*virialShape);
@@ -137,48 +224,26 @@ static ge::graphStatus InferShapeProdVirialSeA(gert::InferShapeContext* context)
         return ge::GRAPH_SUCCESS;
     }
 
-    int64_t nframes = netDerivShape->GetDim(0);
-
-    // 2. 设置 virial shape = [nframes, 9]
-    SetVirialShape(context, nframes);
-
-    // 3. 设置 atom_virial shape（值依赖 natoms）
-    OP_CHECK_IF(SetAtomVirialShape(context, nframes) != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetAtomVirialShape error"),
+    OP_CHECK_IF(netDerivShape->GetDimNum() != 2,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(context->GetNodeName(), "net_deriv",
+                                             (std::to_string(netDerivShape->GetDimNum()) + "D").c_str(), "2D"),
                 return ge::GRAPH_FAILED);
 
-    // 4. 校验 dtype 一致性
-    OP_CHECK_IF(ValidateDtypeConsistency(context) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ValidateDtypeConsistency error"), return ge::GRAPH_FAILED);
+    const int64_t nframes = netDerivShape->GetDim(0);
+    OP_CHECK_IF(ValidateInputShapesAndFrames(context, nframes) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "Input shape validation failed"),
+                return ge::GRAPH_FAILED);
+
+    OP_CHECK_IF(SetVirialShape(context, nframes) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "SetVirialShape failed"), return ge::GRAPH_FAILED);
+
+    OP_CHECK_IF(SetAtomVirialShape(context, nframes) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "SetAtomVirialShape failed"), return ge::GRAPH_FAILED);
 
     OP_LOGD(context->GetNodeName(), "End to do InferShapeProdVirialSeA");
     return ge::GRAPH_SUCCESS;
 }
 
-// dtype 推导函数：显式设置输出 dtype = net_deriv dtype
-static ge::graphStatus InferDataTypeProdVirialSeA(gert::InferDataTypeContext* context)
-{
-    auto netDerivDtype = context->GetInputDataType(IDX_NET_DERIV);
-    auto inDerivDtype = context->GetInputDataType(IDX_IN_DERIV);
-    auto rijDtype = context->GetInputDataType(IDX_RIJ);
-
-    // 校验三个浮点输入 dtype 一致（910b 兼容）
-    OP_CHECK_IF(netDerivDtype != inDerivDtype || netDerivDtype != rijDtype,
-                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(context->GetNodeName(), "net_deriv, in_deriv, rij",
-                                                       std::to_string(static_cast<int>(netDerivDtype)) + ", " +
-                                                           std::to_string(static_cast<int>(inDerivDtype)) + ", " +
-                                                           std::to_string(static_cast<int>(rijDtype)),
-                                                       "net_deriv, in_deriv, rij dtype must be the same"),
-                return ge::GRAPH_FAILED);
-
-    // 输出 dtype = net_deriv dtype
-    context->SetOutputDataType(IDX_VIRIAL, netDerivDtype);
-    context->SetOutputDataType(IDX_ATOM_VIRIAL, netDerivDtype);
-    return ge::GRAPH_SUCCESS;
-}
-
-// 注册 infershape + dtype 推导，声明 natoms（index=4）值依赖
-IMPL_OP_INFERSHAPE(ProdVirialSeA)
-    .InputsDataDependency({IDX_NATOMS})
-    .InferShape(InferShapeProdVirialSeA)
-    .InferDataType(InferDataTypeProdVirialSeA);
+// 声明 natoms（index=4）值依赖
+IMPL_OP_INFERSHAPE(ProdVirialSeA).InputsDataDependency({IDX_NATOMS}).InferShape(InferShapeProdVirialSeA);
 } // namespace ops

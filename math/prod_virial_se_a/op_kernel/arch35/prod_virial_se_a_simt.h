@@ -16,35 +16,53 @@
  *
  * 三级并行策略：帧间多核并行 + 帧内 idz 9线程并行 + 串行 (i,j,μ) 确定性累加
  *
- * 精度策略（P0 彻底修复）：
- * - 放弃全局 VF1 清零 + VF2 计算的分离方案（VF间同步不可靠）
- * - 改为单 VF 方案：每个核在 VF2 内部自己清零自己负责帧的 atom_virial GM
- * - atom_virial: UB float32 buffer 累加后一次性转为 T 写回 GM
- * - virial: 寄存器 float32 累加，一次性写入 GM
- * - rij 逐项相乘（P1 NaN/Inf 修复）：匹配竞品 Σ(net*rij*in) 计算顺序
+ * 精度与存储策略：
+ * - atom_virial 在 UB float32 缓冲中按原子分块累加，块大小由 Tiling 按可用本地内存计算，
+ *   覆盖全部 nall 原子后一次性转为 T 写回 GM
+ * - virial 在寄存器中 float32 累加，一次性写入 GM
+ * - 累加采用带补偿项的 Neumaier 求和（非有限值回落到普通加法），降低长累加链舍入误差
+ * - 每项按 (net * rij) * in 顺序计算，非法邻居在读取数值前跳过
+ * - 有限输入按帧内最大项指数做 2 的幂次缩放后累加，写出前缩放回原量纲：
+ *   避免乘积或部分和瞬时溢出破坏可恢复的有限结果；非有限因子按 IEEE 原值语义计算
  */
 
 #ifndef PROD_VIRIAL_SE_A_SIMT_H_
 #define PROD_VIRIAL_SE_A_SIMT_H_
 
+#include <limits>
 #include "kernel_operator.h"
+#include "op_kernel/platform_util.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "simt_api/common_functions.h"
+#include "simt_api/device_functions.h"
+#include "simt_api/math_functions.h"
 #include "simt_api/asc_simt.h"
 #include "simt_api/asc_fp16.h"
+#include "simt_api/device_warp_functions.h"
 #include "prod_virial_se_a_tiling_data.h"
 #include "prod_virial_se_a_tiling_key.h"
 
 namespace NsProdVirialSeA {
 using namespace AscendC;
 
-constexpr uint32_t COMPUTE_THREAD_NUM = 32; // VF 计算线程数（9有效，对齐warp）
-constexpr uint32_t VIRIAL_ELEM_NUM = 9;     // virial 3×3 矩阵元素数
-constexpr uint32_t DESCRPT_PER_NEI = 4;     // 每邻居描述符分量数（SeA）
+// VF compute threads: one warp of 32 threads covers the 9 valid virial columns
+constexpr uint32_t COMPUTE_THREAD_NUM = 32;
+// Number of elements in a flattened 3x3 virial tensor
+constexpr int64_t VIRIAL_ELEM_NUM = 9;
+// Number of descriptor components per neighbor
+constexpr int64_t DESCRPT_PER_NEI = 4;
+// Exponent sentinel for zero / non-finite / absent terms (below any normal float exponent)
+constexpr int32_t EXP_UNKNOWN = -1024;
+// Target exponent ceiling for scaled accumulation; leaves mantissa and term-count headroom
+constexpr int32_t ACCUM_TARGET_EXP = 120;
+// Conservative exponent upper bound for subnormal inputs (smallest normal float exponent)
+constexpr int32_t SUBNORMAL_EXP_BOUND = -126;
+// Shift-count ceiling that keeps pow2 within int64 range
+constexpr int32_t MAX_LOG_TERMS = 62;
+// Number of float elements per UB alignment block
+constexpr int64_t UB_ALIGN_FLOATS = static_cast<int64_t>(Ops::Base::GetUbBlockSize() /
+                                                         static_cast<uint32_t>(sizeof(float)));
 
-// ============================================================================
-// 精度转换辅助函数
-// ============================================================================
 template <typename T>
 __simt_callee__ inline float ToFloat32(T val)
 {
@@ -65,140 +83,329 @@ __simt_callee__ inline T FromFloat32(float val)
     }
 }
 
-// ============================================================================
-// 清零 UB buffer 中本线程 idz 列
-// ============================================================================
-__simt_callee__ inline void ClearAvBufColumn(int32_t nall, int32_t idz, __ubuf__ float* avBuf)
+// floor(log2(|val|)) upper bound for finite non-zero float32; -1024 for zero/non-finite
+__simt_callee__ inline int32_t FiniteExp(float val)
 {
-    for (int32_t a = 0; a < nall; a++) {
-        avBuf[a * VIRIAL_ELEM_NUM + idz] = 0.0f;
+    uint32_t bits = __float_as_uint(val);
+    uint32_t absBits = bits & 0x7FFFFFFFu;
+    if (absBits == 0u) {
+        return EXP_UNKNOWN;
     }
+    uint32_t expBits = (absBits >> 23) & 0xFFu;
+    if (expBits == 0xFFu) {
+        return EXP_UNKNOWN;
+    }
+    if (expBits == 0u) {
+        return SUBNORMAL_EXP_BOUND;
+    }
+    return static_cast<int32_t>(expBits) - 127;
 }
 
-// ============================================================================
-// 清零 GM atom_virial 中本核负责帧的 idz 列（T 精度）
-// 每个核只清零自己负责的帧，不依赖全局 VF1
-// ============================================================================
-template <typename T>
-__simt_callee__ inline void ClearGmAtomVirialForFrames(int32_t frameStart, int32_t frameEnd, int32_t nall,
-                                                       int32_t nallX9, int32_t idz, __gm__ T* atomVirialGm)
+__simt_callee__ inline int32_t WarpMaxInt(int32_t val)
 {
-    for (int32_t frame = frameStart; frame < frameEnd; frame++) {
-        int64_t avBase = static_cast<int64_t>(frame) * nallX9;
-        for (int32_t a = 0; a < nall; a++) {
-            atomVirialGm[avBase + static_cast<int64_t>(a) * VIRIAL_ELEM_NUM + idz] = (T)0;
+    for (int32_t delta = COMPUTE_THREAD_NUM / 2; delta > 0; delta /= 2) {
+        int32_t other = asc_shfl_xor(val, delta, COMPUTE_THREAD_NUM);
+        if (other > val) {
+            val = other;
         }
     }
+    return val;
 }
 
-// ============================================================================
-// 将 UB float32 buffer 写回 GM atom_virial（一次性量化）
-// ============================================================================
-template <typename T>
-__simt_callee__ inline void WritebackAvBuf(int32_t nall, int32_t idz, int64_t avBase, __ubuf__ float* avBuf,
-                                           __gm__ T* atomVirialGm)
+__simt_callee__ inline int64_t WarpSumInt64(int64_t val)
 {
-    for (int32_t a = 0; a < nall; a++) {
-        int64_t addr = avBase + static_cast<int64_t>(a) * VIRIAL_ELEM_NUM + idz;
-        atomVirialGm[addr] = FromFloat32<T>(avBuf[a * VIRIAL_ELEM_NUM + idz]);
+    for (int32_t delta = COMPUTE_THREAD_NUM / 2; delta > 0; delta /= 2) {
+        val += asc_shfl_xor(val, delta, COMPUTE_THREAD_NUM);
+    }
+    return val;
+}
+
+struct FrameScaleInfo {
+    float netScale;
+    float rijScale;
+    float inScale;
+    int32_t totalShift;
+};
+
+// 带补偿项的 Neumaier 求和；任一操作数或结果非有限时退化为普通加法且补偿项保持不变
+__simt_callee__ inline void CompensatedAdd(float& sum, float& comp, float addVal)
+{
+    const float newSum = sum + addVal;
+    float delta = 0.0f;
+    if (isfinite(sum) && isfinite(addVal) && isfinite(newSum)) {
+        const float absOld = (sum < 0.0f) ? -sum : sum;
+        const float absAdd = (addVal < 0.0f) ? -addVal : addVal;
+        delta = (absOld >= absAdd) ? ((sum - newSum) + addVal) : ((addVal - newSum) + sum);
+    }
+    sum = newSum;
+    comp = comp + delta;
+}
+
+__simt_callee__ inline void ClearAvWorkingColumn(int32_t tileCount, int32_t idz, __ubuf__ float* avSum,
+                                                 __ubuf__ float* avComp)
+{
+    for (int32_t a = 0; a < tileCount; ++a) {
+        const int64_t idx = static_cast<int64_t>(a) * VIRIAL_ELEM_NUM + idz;
+        avSum[idx] = 0.0f;
+        avComp[idx] = 0.0f;
     }
 }
 
-// ============================================================================
-// 单帧 virial 累加计算
-// ============================================================================
 template <typename T>
-__simt_callee__ inline void ComputeVirialForFrame(int32_t frame, int32_t nloc, int32_t nall, int32_t nnei,
-                                                  int32_t nallX9, int32_t ndescrpt, int32_t idz, int32_t dd0,
-                                                  int32_t dd1, __gm__ T* netDerivGm, __gm__ T* inDerivGm,
-                                                  __gm__ T* rijGm, __gm__ int32_t* nlistGm, __gm__ T* virialGm,
-                                                  __gm__ T* atomVirialGm, __ubuf__ float* avBuf)
+__simt_callee__ inline FrameScaleInfo ComputeFrameScale(int64_t frame, int32_t nloc, int32_t nall, int32_t nnei,
+                                                        int32_t ndescrpt, int32_t tid, __gm__ T* netDerivGm,
+                                                        __gm__ T* inDerivGm, __gm__ T* rijGm, __gm__ int32_t* nlistGm)
 {
-    int64_t netBase = static_cast<int64_t>(frame) * nloc * ndescrpt;
-    int64_t inBase = static_cast<int64_t>(frame) * nloc * ndescrpt * 3;
-    int64_t rijBase = static_cast<int64_t>(frame) * nloc * nnei * 3;
-    int64_t nlistBase = static_cast<int64_t>(frame) * nloc * nnei;
-    int64_t avBase = static_cast<int64_t>(frame) * nallX9;
-    int64_t virialBase = static_cast<int64_t>(frame) * VIRIAL_ELEM_NUM;
+    const int64_t netBase = frame * static_cast<int64_t>(nloc) * ndescrpt;
+    const int64_t inBase = netBase * 3;
+    const int64_t rijBase = frame * static_cast<int64_t>(nloc) * nnei * 3;
+    const int64_t nlistBase = frame * static_cast<int64_t>(nloc) * nnei;
 
-    ClearAvBufColumn(nall, idz, avBuf);
-    float virialSum = 0.0f;
+    int32_t maxNet = EXP_UNKNOWN;
+    int32_t maxRij = EXP_UNKNOWN;
+    int32_t maxIn = EXP_UNKNOWN;
+    int32_t maxTerm = EXP_UNKNOWN;
+    int64_t validPairs = 0;
 
-    for (int32_t i = 0; i < nloc; i++) {
-        int64_t iNet = static_cast<int64_t>(i) * ndescrpt;
-        int64_t iIn = iNet * 3;
-        int64_t iRij = static_cast<int64_t>(i) * nnei * 3;
-        int64_t iNlist = static_cast<int64_t>(i) * nnei;
-
-        for (int32_t j = 0; j < nnei; j++) {
-            int32_t jIdx = nlistGm[nlistBase + iNlist + j];
+    for (int32_t i = 0; i < nloc; ++i) {
+        const int64_t iNet = static_cast<int64_t>(i) * ndescrpt;
+        const int64_t iIn = iNet * 3;
+        const int64_t iRij = static_cast<int64_t>(i) * nnei * 3;
+        const int64_t iNlist = static_cast<int64_t>(i) * nnei;
+        for (int32_t j = tid; j < nnei; j += COMPUTE_THREAD_NUM) {
+            const int32_t jIdx = nlistGm[nlistBase + iNlist + j];
             if (jIdx < 0 || jIdx >= nall) {
                 continue;
             }
-
-            float rijVal = ToFloat32<T>(rijGm[rijBase + iRij + j * 3 + dd1]);
-            int64_t netOff = netBase + iNet + j * DESCRPT_PER_NEI;
-            int64_t inOff = inBase + iIn + (j * DESCRPT_PER_NEI) * 3;
-
-// 对齐竞品 CPU 累加粒度：每个 μ 分量单独累加到 avBuf 和 virialSum
-// 避免 4 个 μ 先累加到 virialTmp 再一次性加（NaN/Inf 传播不一致）
+            ++validPairs;
+            int32_t eNetMu[DESCRPT_PER_NEI];
+            int32_t eInMu[DESCRPT_PER_NEI];
 #pragma unroll
-            for (int32_t mu = 0; mu < static_cast<int32_t>(DESCRPT_PER_NEI); mu++) {
-                float netVal = ToFloat32<T>(netDerivGm[netOff + mu]);
-                float inVal = ToFloat32<T>(inDerivGm[inOff + mu * 3 + dd0]);
-                float tmp = netVal * rijVal * inVal;
-                avBuf[jIdx * VIRIAL_ELEM_NUM + idz] += tmp;
-                virialSum += tmp;
+            for (int32_t mu = 0; mu < static_cast<int32_t>(DESCRPT_PER_NEI); ++mu) {
+                const float netVal = ToFloat32<T>(
+                    netDerivGm[netBase + iNet + static_cast<int64_t>(j) * DESCRPT_PER_NEI + mu]);
+                const int32_t expVal = FiniteExp(netVal);
+                eNetMu[mu] = expVal;
+                if (expVal > maxNet) {
+                    maxNet = expVal;
+                }
+            }
+#pragma unroll
+            for (int32_t mu = 0; mu < static_cast<int32_t>(DESCRPT_PER_NEI); ++mu) {
+                int32_t bestIn = EXP_UNKNOWN;
+#pragma unroll
+                for (int32_t dd0 = 0; dd0 < 3; ++dd0) {
+                    const int64_t inOffset = inBase + iIn + (static_cast<int64_t>(j) * DESCRPT_PER_NEI + mu) * 3 + dd0;
+                    const float inVal = ToFloat32<T>(inDerivGm[inOffset]);
+                    const int32_t expVal = FiniteExp(inVal);
+                    if (expVal > maxIn) {
+                        maxIn = expVal;
+                    }
+                    if (expVal > bestIn) {
+                        bestIn = expVal;
+                    }
+                }
+                eInMu[mu] = bestIn;
+            }
+            int32_t bestRij = EXP_UNKNOWN;
+#pragma unroll
+            for (int32_t dd1 = 0; dd1 < 3; ++dd1) {
+                const float rijVal = ToFloat32<T>(rijGm[rijBase + iRij + static_cast<int64_t>(j) * 3 + dd1]);
+                const int32_t expVal = FiniteExp(rijVal);
+                if (expVal > maxRij) {
+                    maxRij = expVal;
+                }
+                if (expVal > bestRij) {
+                    bestRij = expVal;
+                }
+            }
+#pragma unroll
+            for (int32_t mu = 0; mu < static_cast<int32_t>(DESCRPT_PER_NEI); ++mu) {
+                if (eNetMu[mu] != EXP_UNKNOWN && eInMu[mu] != EXP_UNKNOWN && bestRij != EXP_UNKNOWN) {
+                    const int32_t termExp = eNetMu[mu] + eInMu[mu] + bestRij;
+                    if (termExp > maxTerm) {
+                        maxTerm = termExp;
+                    }
+                }
             }
         }
     }
 
-    WritebackAvBuf<T>(nall, idz, avBase, avBuf, atomVirialGm);
-    virialGm[virialBase + idz] = FromFloat32<T>(virialSum);
-}
+    const int32_t eNet = WarpMaxInt(maxNet);
+    const int32_t eRij = WarpMaxInt(maxRij);
+    const int32_t eIn = WarpMaxInt(maxIn);
+    const int32_t eTerm = WarpMaxInt(maxTerm);
+    const int64_t validTotal = WarpSumInt64(validPairs);
 
-// ============================================================================
-// 单 VF：帧间并行 + idz 并行 + 串行累加
-// 每个核先清零自己负责帧的 GM atom_virial，再累加计算
-// ============================================================================
-template <typename T>
-__simt_vf__ __aicore__ __launch_bounds__(COMPUTE_THREAD_NUM) inline void OpComputeSimt(
-    int32_t needCoreNum, int32_t perCoreFrames, int32_t nframes, int32_t nloc, int32_t nall, int32_t nnei,
-    int32_t nallX9, int32_t ndescrpt, __gm__ T* netDerivGm, __gm__ T* inDerivGm, __gm__ T* rijGm,
-    __gm__ int32_t* nlistGm, __gm__ T* virialGm, __gm__ T* atomVirialGm, __ubuf__ float* avBuf)
-{
-    int32_t coreIdx = blockIdx.x;
-    if (coreIdx >= needCoreNum) {
-        return;
+    int64_t terms = validTotal * static_cast<int64_t>(DESCRPT_PER_NEI);
+    if (terms <= 0) {
+        terms = 1;
+    }
+    int32_t logTerms = 0;
+    int64_t pow2 = 1;
+    while (pow2 < terms && logTerms < MAX_LOG_TERMS) {
+        pow2 <<= 1;
+        ++logTerms;
     }
 
-    int32_t idz = threadIdx.x;
+    int32_t totalShift = 0;
+    if (eTerm != EXP_UNKNOWN) {
+        totalShift = eTerm + logTerms - ACCUM_TARGET_EXP;
+        if (totalShift < 0) {
+            totalShift = 0;
+        }
+    }
+    int32_t sNet = 0;
+    int32_t sRij = 0;
+    int32_t sIn = 0;
+    if (totalShift > 0) {
+        const int32_t pNet = (eNet > 0) ? eNet : 0;
+        const int32_t pRij = (eRij > 0) ? eRij : 0;
+        const int32_t pIn = (eIn > 0) ? eIn : 0;
+        const int32_t sumPos = pNet + pRij + pIn;
+        if (sumPos > 0) {
+            sNet = static_cast<int32_t>((static_cast<int64_t>(totalShift) * pNet) / sumPos);
+            sRij = static_cast<int32_t>((static_cast<int64_t>(totalShift) * pRij) / sumPos);
+            sIn = static_cast<int32_t>((static_cast<int64_t>(totalShift) * pIn) / sumPos);
+        } else {
+            sNet = totalShift;
+        }
+        sNet += totalShift - sNet - sRij - sIn;
+    }
+
+    FrameScaleInfo scaleInfo;
+    scaleInfo.netScale = (sNet == 0) ? 1.0f : ldexpf(1.0f, -sNet);
+    scaleInfo.rijScale = (sRij == 0) ? 1.0f : ldexpf(1.0f, -sRij);
+    scaleInfo.inScale = (sIn == 0) ? 1.0f : ldexpf(1.0f, -sIn);
+    scaleInfo.totalShift = totalShift;
+    return scaleInfo;
+}
+
+template <typename T>
+__simt_callee__ inline void ComputeVirialForFrame(int64_t frame, int32_t nloc, int32_t nall, int32_t nnei,
+                                                  int32_t nallX9, int32_t ndescrpt, int32_t avTileAtoms, int32_t idz,
+                                                  int32_t dd0, int32_t dd1, __gm__ T* netDerivGm, __gm__ T* inDerivGm,
+                                                  __gm__ T* rijGm, __gm__ int32_t* nlistGm, __gm__ T* virialGm,
+                                                  __gm__ T* atomVirialGm, __ubuf__ float* avSum, __ubuf__ float* avComp)
+{
+    const int64_t netBase = frame * static_cast<int64_t>(nloc) * ndescrpt;
+    const int64_t inBase = netBase * 3;
+    const int64_t rijBase = frame * static_cast<int64_t>(nloc) * nnei * 3;
+    const int64_t nlistBase = frame * static_cast<int64_t>(nloc) * nnei;
+    const int64_t avBase = frame * nallX9;
+    const int64_t virialBase = frame * VIRIAL_ELEM_NUM;
+
+    FrameScaleInfo frameScale = ComputeFrameScale<T>(
+        frame, nloc, nall, nnei, ndescrpt, static_cast<int32_t>(threadIdx.x), netDerivGm, inDerivGm, rijGm, nlistGm);
     if (idz >= static_cast<int32_t>(VIRIAL_ELEM_NUM)) {
         return;
     }
 
-    int32_t dd1 = idz % 3;
-    int32_t dd0 = idz / 3;
+    float virialSum = 0.0f;
+    float virialComp = 0.0f;
+    const int32_t numTiles = (nall - 1) / avTileAtoms + 1;
+    for (int32_t tile = 0; tile < numTiles; ++tile) {
+        const int64_t tileBegin = static_cast<int64_t>(tile) * avTileAtoms;
+        const int64_t remaining = static_cast<int64_t>(nall) - tileBegin;
+        const int32_t tileCount = static_cast<int32_t>((remaining < avTileAtoms) ? remaining :
+                                                                                   static_cast<int64_t>(avTileAtoms));
+        ClearAvWorkingColumn(tileCount, idz, avSum, avComp);
 
-    int32_t frameStart = coreIdx * perCoreFrames;
-    int32_t frameEnd = frameStart + perCoreFrames;
+        for (int32_t i = 0; i < nloc; ++i) {
+            const int64_t iNet = static_cast<int64_t>(i) * ndescrpt;
+            const int64_t iIn = iNet * 3;
+            const int64_t iRij = static_cast<int64_t>(i) * nnei * 3;
+            const int64_t iNlist = static_cast<int64_t>(i) * nnei;
+
+            for (int32_t j = 0; j < nnei; ++j) {
+                const int32_t jIdx = nlistGm[nlistBase + iNlist + j];
+                if (jIdx < 0 || jIdx >= nall) {
+                    continue;
+                }
+                const int64_t localAtom = static_cast<int64_t>(jIdx) - tileBegin;
+                const bool inTile = (localAtom >= 0 && localAtom < tileCount);
+                if (tile != 0 && !inTile) {
+                    continue;
+                }
+
+                const float rijVal = ToFloat32<T>(rijGm[rijBase + iRij + static_cast<int64_t>(j) * 3 + dd1]);
+                const int64_t netOff = netBase + iNet + static_cast<int64_t>(j) * DESCRPT_PER_NEI;
+                const int64_t inOff = inBase + iIn + static_cast<int64_t>(j) * DESCRPT_PER_NEI * 3;
+                const int64_t atomOff = localAtom * VIRIAL_ELEM_NUM + idz;
+                float atomSum = 0.0f;
+                float atomComp = 0.0f;
+                if (inTile) {
+                    atomSum = avSum[atomOff];
+                    atomComp = avComp[atomOff];
+                }
+#pragma unroll
+                for (int32_t mu = 0; mu < static_cast<int32_t>(DESCRPT_PER_NEI); ++mu) {
+                    const float netVal = ToFloat32<T>(netDerivGm[netOff + mu]);
+                    const float inVal = ToFloat32<T>(inDerivGm[inOff + static_cast<int64_t>(mu) * 3 + dd0]);
+                    float tmp;
+                    if (frameScale.totalShift == 0) {
+                        tmp = netVal * rijVal * inVal;
+                    } else if (isfinite(netVal) && isfinite(rijVal) && isfinite(inVal)) {
+                        const float scaledNet = (frameScale.netScale == 1.0f) ? netVal : (netVal * frameScale.netScale);
+                        const float scaledRij = (frameScale.rijScale == 1.0f) ? rijVal : (rijVal * frameScale.rijScale);
+                        const float scaledIn = (frameScale.inScale == 1.0f) ? inVal : (inVal * frameScale.inScale);
+                        tmp = (scaledNet * scaledRij) * scaledIn;
+                    } else {
+                        tmp = netVal * rijVal * inVal;
+                    }
+                    if (tile == 0) {
+                        CompensatedAdd(virialSum, virialComp, tmp);
+                    }
+                    if (inTile) {
+                        CompensatedAdd(atomSum, atomComp, tmp);
+                    }
+                }
+                if (inTile) {
+                    avSum[atomOff] = atomSum;
+                    avComp[atomOff] = atomComp;
+                }
+            }
+        }
+
+        for (int32_t a = 0; a < tileCount; ++a) {
+            const int64_t idx = static_cast<int64_t>(a) * VIRIAL_ELEM_NUM + idz;
+            const int64_t gmIdx = avBase + (tileBegin + static_cast<int64_t>(a)) * VIRIAL_ELEM_NUM + idz;
+            const float avValue = avSum[idx] + avComp[idx];
+            const float avOut = (frameScale.totalShift == 0) ? avValue : ldexpf(avValue, frameScale.totalShift);
+            atomVirialGm[gmIdx] = FromFloat32<T>(avOut);
+        }
+    }
+    const float virialValue = virialSum + virialComp;
+    const float virialOut = (frameScale.totalShift == 0) ? virialValue : ldexpf(virialValue, frameScale.totalShift);
+    virialGm[virialBase + idz] = FromFloat32<T>(virialOut);
+}
+
+template <typename T>
+__simt_vf__ __aicore__ __launch_bounds__(COMPUTE_THREAD_NUM) inline void OpComputeSimt(
+    int32_t needCoreNum, int32_t perCoreFrames, int32_t nframes, int32_t nloc, int32_t nall, int32_t nnei,
+    int32_t nallX9, int32_t ndescrpt, int32_t avTileAtoms, __gm__ T* netDerivGm, __gm__ T* inDerivGm, __gm__ T* rijGm,
+    __gm__ int32_t* nlistGm, __gm__ T* virialGm, __gm__ T* atomVirialGm, __ubuf__ float* avSum, __ubuf__ float* avComp)
+{
+    const int32_t coreIdx = blockIdx.x;
+    if (coreIdx >= needCoreNum) {
+        return;
+    }
+
+    const int32_t idz = threadIdx.x;
+    const int32_t dd1 = idz % 3;
+    const int32_t dd0 = idz / 3;
+
+    int64_t frameStart = static_cast<int64_t>(coreIdx) * perCoreFrames;
+    int64_t frameEnd = frameStart + perCoreFrames;
     if (frameEnd > nframes) {
         frameEnd = nframes;
     }
-
-    // 先清零本核负责帧的 GM atom_virial（idz 列）
-    ClearGmAtomVirialForFrames<T>(frameStart, frameEnd, nall, nallX9, idz, atomVirialGm);
-
-    // 逐帧累加计算
-    for (int32_t frame = frameStart; frame < frameEnd; frame++) {
-        ComputeVirialForFrame<T>(frame, nloc, nall, nnei, nallX9, ndescrpt, idz, dd0, dd1, netDerivGm, inDerivGm, rijGm,
-                                 nlistGm, virialGm, atomVirialGm, avBuf);
+    for (int64_t frame = frameStart; frame < frameEnd; ++frame) {
+        ComputeVirialForFrame<T>(frame, nloc, nall, nnei, nallX9, ndescrpt, avTileAtoms, idz, dd0, dd1, netDerivGm,
+                                 inDerivGm, rijGm, nlistGm, virialGm, atomVirialGm, avSum, avComp);
     }
 }
 
-// ============================================================================
-// Process 入口：分配 UB buffer，调用单 VF 计算
-// ============================================================================
 template <typename T>
 __aicore__ inline void Process(GM_ADDR net_deriv, GM_ADDR in_deriv, GM_ADDR rij, GM_ADDR nlist, GM_ADDR virial,
                                GM_ADDR atom_virial, GM_ADDR workspace, const ProdVirialSeATilingData* tilingData)
@@ -211,18 +418,23 @@ __aicore__ inline void Process(GM_ADDR net_deriv, GM_ADDR in_deriv, GM_ADDR rij,
     __gm__ T* virialGm = (__gm__ T*)virial;
     __gm__ T* atomVirialGm = (__gm__ T*)atom_virial;
 
-    // 分配 UB float32 buffer 用于 atom_virial 高精度累加
-    LocalMemAllocator<AscendC::Hardware::UB> ubAlloc;
-    uint32_t bufElems = static_cast<uint32_t>(tilingData->nall) * VIRIAL_ELEM_NUM;
-    bufElems = (bufElems + 7) & ~7u; // 32 字节对齐
-    LocalTensor<float> avBufTensor = ubAlloc.Alloc<float>(bufElems);
-    __ubuf__ float* avBufPtr = (__ubuf__ float*)(avBufTensor.GetPhyAddr());
+    const int64_t tileAtoms = static_cast<int64_t>(tilingData->avTileAtoms);
+    int64_t elemsPerBuf = tileAtoms * VIRIAL_ELEM_NUM;
+    elemsPerBuf = (elemsPerBuf + UB_ALIGN_FLOATS - 1) / UB_ALIGN_FLOATS * UB_ALIGN_FLOATS;
+    const int64_t totalElems = elemsPerBuf * 2;
+    if (totalElems <= 0 || totalElems > static_cast<int64_t>(std::numeric_limits<int32_t>::max())) {
+        return;
+    }
 
-    // 单 VF：清零 GM + 累加计算 + 写回 GM
+    LocalMemAllocator<AscendC::Hardware::UB> ubAlloc;
+    LocalTensor<float> avBufTensor = ubAlloc.Alloc<float>(static_cast<uint32_t>(totalElems));
+    __ubuf__ float* avSum = (__ubuf__ float*)(avBufTensor.GetPhyAddr());
+    __ubuf__ float* avComp = avSum + elemsPerBuf;
+
     asc_vf_call<OpComputeSimt<T>>(dim3(COMPUTE_THREAD_NUM), tilingData->needCoreNum, tilingData->perCoreFrames,
                                   tilingData->nframes, tilingData->nloc, tilingData->nall, tilingData->nnei,
-                                  tilingData->nallX9, tilingData->ndescrpt, netDerivGm, inDerivGm, rijGm, nlistGm,
-                                  virialGm, atomVirialGm, avBufPtr);
+                                  tilingData->nallX9, tilingData->ndescrpt, tilingData->avTileAtoms, netDerivGm,
+                                  inDerivGm, rijGm, nlistGm, virialGm, atomVirialGm, avSum, avComp);
 }
 
 } // namespace NsProdVirialSeA

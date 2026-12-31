@@ -77,21 +77,21 @@ where `nnei = n_a_sel + n_r_sel`, `ndescrpt = nnei * 4`, and `tmp` is the interm
     <tr>
       <td>natoms</td>
       <td>Input</td>
-      <td>Atom count tensor, with the shape (2 + ntypes,). natoms[0]=nloc (number of local atoms), and natoms[1]=nall (total number of atoms, including ghost atoms). It is used to deduce the output shape of atom_virial and is value-dependent.</td>
+      <td>Atom count tensor, with the shape (2 + ntypes,). natoms[0] is the number of local atoms (a descriptive item; the caller should ensure it equals nloc), and natoms[1]=nall (total number of atoms, including ghost atoms). It is used to deduce the output shape of atom_virial; natoms[1] must be greater than 0 when its data is readable.</td>
       <td>INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>virial</td>
       <td>Output</td>
-      <td>Total virial tensor of the system, with the shape (nframes, 9). The 3x3 matrix is flattened into 9 elements.</td>
+      <td>Total virial tensor of the system, with the shape (nframes, 9). The 3x3 matrix is flattened into 9 elements; the data type is the same as net_deriv.</td>
       <td>FLOAT, FLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>atom_virial</td>
       <td>Output</td>
-      <td>Atomic-level virial tensor, with the shape (nframes, nall * 9). Each atom has 9 elements.</td>
+      <td>Atomic-level virial tensor, with the shape (nframes, nall * 9). Each atom has 9 elements; the data type is the same as net_deriv.</td>
       <td>FLOAT, FLOAT16</td>
       <td>ND</td>
     </tr>
@@ -114,18 +114,18 @@ where `nnei = n_a_sel + n_r_sel`, `ndescrpt = nnei * 4`, and `tmp` is the interm
 ## Constraints
 
 - Deterministic computation: deterministic implementation by default, with inter-frame multi-core parallelism + idz 9-thread parallelism + serial (i,j,μ) accumulation, without atomic operations. Results of multiple runs are bitwise identical.
-- The dtypes of the three floating-point inputs net_deriv, in_deriv, and rij must be the same.
-- Dimension 0 (nframes) of net_deriv, in_deriv, rij, and nlist must be the same.
-- natoms is a value-dependent input and must be a const tensor (Const operator). Otherwise, shape[1] of atom_virial is set to -1 (dynamic shape).
-- The shape size of natoms must be greater than or equal to 3, that is, it contains at least three elements [nloc, nall, ...].
-- nall (natoms[1]) must be greater than 0.
+- The dtypes of the three floating-point inputs net_deriv, in_deriv, and rij must be the same; the dtypes of virial and atom_virial are derived from net_deriv and must be the same as net_deriv.
+- The shapes of net_deriv, in_deriv, rij, and nlist must be 2D, and the shape of natoms must be 1D; the shapes of the outputs virial and atom_virial must be 2D; shape[0] (nframes) of the four inputs net_deriv, in_deriv, rij, and nlist must be consistent when the values are known.
+- nframes=0 is allowed and produces empty output tensors; validation fails and returns GRAPH_FAILED when the rank of an input or output does not meet the requirements above, when nframes is invalid (negative or greater than INT32_MAX), when nloc <= 0, when shape[1] of atom_virial is non-positive or not a positive multiple of 9, or when shape[1] of net_deriv is not divisible by ndescrpt.
+- shape[1] of atom_virial must be a positive multiple of 9 (nall = atom_virial.shape[1] / 9 must be greater than 0), and natoms[1] must be greater than 0 and equal to nall when readable.
+- The dtype of natoms must be INT32, and its shape size must be greater than or equal to 3 (containing at least [nloc, nall, ...]); natoms[0] being equal to nloc is a descriptive convention and is not a rejection condition.
 - The shape of virial must be [nframes, 9].
-- shape[1] of atom_virial must be a multiple of 9.
-- n_a_sel and n_r_sel must be greater than or equal to 0, and n_a_sel + n_r_sel must be greater than 0. In addition, `nloc * (n_a_sel + n_r_sel) * 4 == net_deriv.shape[1]` must be satisfied.
+- n_a_sel and n_r_sel must be greater than or equal to 0, and n_a_sel + n_r_sel must be greater than 0; `ndescrpt = (n_a_sel + n_r_sel) * 4`, and `nloc = net_deriv.shape[1] / ndescrpt` must be an integer greater than 0, satisfying `nloc * (n_a_sel + n_r_sel) * 4 == net_deriv.shape[1]` (validation fails when not divisible or nloc <= 0).
+- n_a_sel and n_r_sel must each not exceed INT32_MAX, and n_a_sel + n_r_sel must not exceed INT32_MAX/4 (536870911); nall must not exceed INT32_MAX/9 (238609294); the int32 fields written by Tiling (needCoreNum, perCoreFrames, nframes, nloc, nall, nnei, nallX9, ndescrpt, avTileAtoms) must be within [0, INT32_MAX]; products such as `nloc * ndescrpt * 3`, `nloc * nnei * 3`, `nall * 9`, `nframes * nall * 9`, and `nframes * shape[1]` must be within int64, and overflow is rejected by validation.
+- UB capacity and alignment: after subtracting the fixed 128 KB overhead, the available UB must hold at least 34 floats (16 floats of slack plus 18 floats per atom for the sum/comp double buffers), otherwise validation fails; the atom tile avTileAtoms takes the minimum of nall, the upper bound calculated from the available UB, and the int32 upper bound, and the kernel allocates the double buffers aligned to 8 elements; this tiling does not impose an additional nall limit, and nall is processed in tiles.
 - If a neighbor index in nlist is negative or greater than or equal to nall, the neighbor is skipped (not included in the accumulation).
-- Inputs support only 2 dimensions (ND format).
-- The operator prototype declares support for the three data types FLOAT, FLOAT16, and DOUBLE. However, this operator supports only FLOAT and FLOAT16 on Ascend 950PR&950DT products and Ascend 960DT products and does not support DOUBLE (the hardware AI Core computing units do not provide float64 computation instructions).
-- This operator is supported only on Ascend 950PR&950DT products and Ascend 960DT products.
+- The operator prototype declares support for the three data types FLOAT, FLOAT16, and DOUBLE; this operator supports only FLOAT and FLOAT16 and does not support DOUBLE.
+- When the above validation fails, `GRAPH_FAILED` is returned, and an error code and parameter log are recorded by validation type (attribute or value out of range: `EZ0026`; dtype mismatch: `EZ0020`/`EZ0021`; rank mismatch: `EZ0011`; shape relation mismatch: `EZ0008`/`EZ0009`/`EZ0010`; shape element count mismatch: `EZ0015`; insufficient ubSize: `EZ0024`).
 
 ## Invocation Description
 

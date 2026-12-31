@@ -77,21 +77,21 @@ $$
     <tr>
       <td>natoms</td>
       <td>输入</td>
-      <td>原子数张量，shape为(2 + ntypes,)，natoms[0]=nloc（局部原子数），natoms[1]=nall（总原子数，含ghost原子）。用于推导atom_virial的输出shape，值依赖。</td>
+      <td>原子数张量，shape为(2 + ntypes,)。natoms[0]为局部原子数（描述项，调用方应保证其等于nloc），natoms[1]=nall（总原子数，含ghost原子）。用于推导atom_virial的输出shape；natoms[1]在数据可读时必须大于0。</td>
       <td>INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>virial</td>
       <td>输出</td>
-      <td>系统总位力张量，shape为(nframes, 9)，3x3矩阵展平为9元素。</td>
+      <td>系统总位力张量，shape为(nframes, 9)，3x3矩阵展平为9元素；数据类型与net_deriv一致。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>atom_virial</td>
       <td>输出</td>
-      <td>原子级位力张量，shape为(nframes, nall * 9)，每个原子9元素。</td>
+      <td>原子级位力张量，shape为(nframes, nall * 9)，每个原子9元素；数据类型与net_deriv一致。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
     </tr>
@@ -114,18 +114,18 @@ $$
 ## 约束说明
 
 - 确定性计算：默认确定性实现，帧间多核并行+idz 9线程并行+串行(i,j,μ)累加，不使用原子操作，多次运行结果bitwise一致。
-- net_deriv、in_deriv、rij三个浮点输入的dtype必须一致。
-- net_deriv、in_deriv、rij、nlist的第0维（nframes）必须一致。
-- natoms为值依赖输入，必须为const tensor（Const算子），否则atom_virial的shape[1]将被设为-1（动态shape）。
-- natoms的shape size必须大于等于3，即至少包含[nloc, nall, ...]三个元素。
-- nall（natoms[1]）必须大于0。
+- net_deriv、in_deriv、rij三个浮点输入的dtype必须一致；virial、atom_virial的数据类型由net_deriv推导，必须与net_deriv一致。
+- 输入net_deriv、in_deriv、rij、nlist的shape秩必须为2，natoms的shape秩必须为1；输出virial、atom_virial的shape秩必须为2；四输入net_deriv、in_deriv、rij、nlist在shape[0]取值已知时必须一致（nframes）。
+- nframes=0允许，输出为空张量；输入或输出的shape秩不满足上述要求、nframes取值非法（负值或超过INT32_MAX）、nloc<=0、atom_virial.shape[1]非正或非9的正整数倍，或net_deriv.shape[1]不能被ndescrpt整除时，校验失败并返回GRAPH_FAILED。
+- atom_virial.shape[1]必须为9的正整数倍（nall = atom_virial.shape[1] / 9必须大于0），且natoms[1]可读时必须大于0并等于nall。
+- natoms的dtype必须为INT32，shape size必须大于等于3（至少包含[nloc, nall, ...]三个元素）；natoms[0]与nloc相等为描述性约定，不作为拒绝条件。
 - virial的shape必须为[nframes, 9]。
-- atom_virial的shape[1]必须为9的倍数。
-- n_a_sel和n_r_sel必须大于等于0，且n_a_sel + n_r_sel必须大于0，同时满足`nloc * (n_a_sel + n_r_sel) * 4 == net_deriv.shape[1]`。
+- n_a_sel和n_r_sel必须大于等于0，且n_a_sel + n_r_sel必须大于0；`ndescrpt = (n_a_sel + n_r_sel) * 4`，`nloc = net_deriv.shape[1] / ndescrpt`必须为大于0的整数，且满足`nloc * (n_a_sel + n_r_sel) * 4 == net_deriv.shape[1]`（不能整除或nloc<=0时校验失败）。
+- n_a_sel与n_r_sel各自不得超过INT32_MAX，n_a_sel + n_r_sel不得超过INT32_MAX/4（536870911）；nall不得超过INT32_MAX/9（238609294）；Tiling写入int32的字段（needCoreNum、perCoreFrames、nframes、nloc、nall、nnei、nallX9、ndescrpt、avTileAtoms）均须在[0, INT32_MAX]范围内；`nloc * ndescrpt * 3`、`nloc * nnei * 3`、`nall * 9`、`nframes * nall * 9`、`nframes * shape[1]`等乘积须在int64范围内，溢出时校验失败。
+- UB容量与对齐：扣除128KB固定开销后的可用UB须至少容纳34个float（16个float余量加每原子18个float的sum/comp双缓冲），否则校验失败；原子分块avTileAtoms取nall、按可用UB计算的上限与int32上限的最小值，kernel按8元素对齐分配双缓冲；该分块不构成额外的nall上限，nall按块处理。
 - nlist中的邻居索引若为负值或大于等于nall，则该邻居被跳过（不参与累加）。
-- 输入仅支持2维（ND格式）。
-- 算子原型声明支持FLOAT、FLOAT16、DOUBLE三种数据类型，但本算子在Ascend 950PR&950DT系列产品、Ascend 960DT系列产品上仅支持FLOAT和FLOAT16，不支持DOUBLE（硬件AI Core计算单元不提供float64计算指令）。
-- 该算子仅在Ascend 950PR&950DT系列产品、Ascend 960DT系列产品上支持。
+- 算子原型声明支持FLOAT、FLOAT16、DOUBLE三种数据类型，本算子仅支持FLOAT和FLOAT16，不支持DOUBLE。
+- 上述校验失败时返回`GRAPH_FAILED`，并按校验类型记录错误码与参数日志（属性或数值越界为`EZ0026`，dtype不符为`EZ0020`/`EZ0021`，秩不符为`EZ0011`，shape关系不符为`EZ0008`/`EZ0009`/`EZ0010`，shape元素数不符为`EZ0015`，ubSize不足为`EZ0024`）。
 
 ## 调用说明
 

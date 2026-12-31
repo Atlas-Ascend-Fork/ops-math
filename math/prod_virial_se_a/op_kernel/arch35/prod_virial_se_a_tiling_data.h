@@ -27,7 +27,8 @@ struct ProdVirialSeATilingData {
     int32_t nnei = 0;            // 每原子邻居数（= n_a_sel + n_r_sel）
     int32_t nallX9 = 0;          // nall * 9，atom_virial 每帧元素数
     int32_t ndescrpt = 0;        // nnei * 4，每原子描述符数
-    int64_t atomVirialTotal = 0; // nframes * nall * 9，atom_virial 总元素数（清零用）
+    int64_t atomVirialTotal = 0; // nframes * nall * 9，atom_virial 总元素数
+    int32_t avTileAtoms = 0;     // 每块 UB 缓冲覆盖的最大原子数
 };
 
 #endif // PROD_VIRIAL_SE_A_TILING_DATA_H_

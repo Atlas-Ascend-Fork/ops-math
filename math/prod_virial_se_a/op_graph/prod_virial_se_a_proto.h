@@ -25,21 +25,27 @@ namespace ge {
  *@brief Computes the virial and atom virial for the se_a descriptor.
  *@par Inputs:
  *Five inputs, including:
- * @li net_deriv: A Tensor of network derivatives. Must be one of the following types: float16, float32.
- * @li in_deriv: A Tensor of input derivatives. Must be one of the following types: float16, float32.
- * @li rij: A Tensor of pairwise distances. Must be one of the following types: float16, float32.
- * @li nlist: A Tensor of neighbor list. Must be one of the following types: int32.
- * @li natoms: A Tensor of atom count. Must be one of the following types: int32. \n
-
+ * @li net_deriv: A 2D Tensor with shape [nframes, nloc * nnei * 4]. Must be one of the following types: float16,
+ * float32, float64.
+ * @li in_deriv: A 2D Tensor with shape [nframes, nloc * nnei * 4 * 3]. Must be one of the following types: float16,
+ * float32, float64.
+ * @li rij: A 2D Tensor with shape [nframes, nloc * nnei * 3]. Must be one of the following types: float16, float32,
+ * float64.
+ * @li nlist: A 2D Tensor with shape [nframes, nloc * nnei]. dtype is int32.
+ * @li natoms: A 1D Tensor with shape [2 + ntypes,]. dtype is int32. \n
+ *
  *@par Outputs:
  *Two outputs, including:
- * @li virial: A Tensor of virial. Must be one of the following types: float16, float32.
- * @li atom_virial: A Tensor of atom virial. Must be one of the following types: float16, float32. \n
-
+ * @li virial: A 2D Tensor with shape [nframes, 9]. Must be one of the following types: float16, float32, float64.
+ * @li atom_virial: A 2D Tensor with shape [nframes, nall * 9]. Must be one of the following types: float16, float32,
+ * float64. \n
+ *
  *@par Attributes:
- * @li n_a_sel: An Int attribute for the angular selection count.
- * @li n_r_sel: An Int attribute for the radial selection count. \n
-
+ *Two attributes, including:
+ * @li n_a_sel: A required int32. The value must be greater than or equal to 0.
+ * @li n_r_sel: A required int32. The value must be greater than or equal to 0. Additionally,
+ * the sum of n_a_sel and n_r_sel must be greater than 0. \n
+ *
  *@par Third-party framework compatibility
  *Compatible with the DeepMD-kit ProdVirialSeA operator.
  */

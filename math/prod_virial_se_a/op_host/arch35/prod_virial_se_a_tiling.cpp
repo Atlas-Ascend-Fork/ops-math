@@ -15,9 +15,12 @@
  * \brief Tiling implementation for prod_virial_se_a operator
  *
  * 帧间多核并行策略：以帧为核间切分单位，不同核处理不同帧。
- * 910b 兼容校验：nall>0、dtype一致、natoms size>=3、atom_virial%9、virial shape。
+ * 输入输出校验覆盖：非空元数据、dtype 白名单与输入输出一致性、rank、形状关系、
+ * int64 乘积范围与 int32 字段范围。
  */
 
+#include <limits>
+#include <string>
 #include "log/log.h"
 #include "register/op_impl_registry.h"
 #include "tiling/platform/platform_ascendc.h"
@@ -35,8 +38,54 @@ constexpr uint32_t DCACHE_SIZE = 128 * 1024;
 constexpr uint32_t STATIC_UB_ESTIMATE = 0;
 constexpr int64_t VIRIAL_DIM = 9;
 constexpr int64_t DESCRPT_PER_NEI = 4;
+constexpr size_t INPUT_NUM = 5;
+constexpr size_t OUTPUT_NUM = 2;
+constexpr size_t ATTR_IDX_NA_SEL = 0;
+constexpr size_t ATTR_IDX_NR_SEL = 1;
+// UB slack in floats: sum/comp double buffers have worst-case padding of 14 floats
+// after 8-element alignment, plus 2 floats of headroom.
+constexpr int64_t UB_SLACK_FLOATS = 16;
 
 struct ProdVirialSeACompileInfo {};
+
+struct AttrsInfo {
+    int64_t nASel = 0;
+    int64_t nRSel = 0;
+    int64_t nnei = 0;
+    int64_t ndescrpt = 0;
+};
+
+struct ShapeInfo {
+    int64_t nframes = 0;
+    int64_t nloc = 0;
+    int64_t nall = 0;
+    int64_t nallX9 = 0;
+};
+
+static bool CheckedMulNonNeg(int64_t a, int64_t b, int64_t& out)
+{
+    if (a < 0 || b < 0) {
+        return false;
+    }
+    if (a == 0 || b == 0) {
+        out = 0;
+        return true;
+    }
+    if (a > std::numeric_limits<int64_t>::max() / b) {
+        return false;
+    }
+    out = a * b;
+    return true;
+}
+
+static ge::graphStatus ValidateInt32Field(gert::TilingContext* context, const char* name, int64_t value)
+{
+    OP_CHECK_IF(value < 0 || value > static_cast<int64_t>(std::numeric_limits<int32_t>::max()),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(context->GetNodeName(), name, std::to_string(value).c_str(),
+                                                      "must be within [0, INT32_MAX]"),
+                return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
 
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
 {
@@ -52,33 +101,131 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus ValidateAttrsAndDtype(gert::TilingContext* context, int64_t nASel, int64_t nRSel)
+static ge::graphStatus CheckInputOutputNulls(gert::TilingContext* context)
+{
+    for (size_t i = 0; i < INPUT_NUM; ++i) {
+        OP_CHECK_NULL_WITH_CONTEXT(context, context->GetInputDesc(i));
+        OP_CHECK_NULL_WITH_CONTEXT(context, context->GetInputShape(i));
+    }
+    for (size_t i = 0; i < OUTPUT_NUM; ++i) {
+        OP_CHECK_NULL_WITH_CONTEXT(context, context->GetOutputDesc(i));
+        OP_CHECK_NULL_WITH_CONTEXT(context, context->GetOutputShape(i));
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus GetAndValidateAttrs(gert::TilingContext* context, AttrsInfo& attrsInfo)
 {
     const char* opName = context->GetNodeName();
-
-    OP_CHECK_IF(nASel < 0 || nRSel < 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                    opName, "n_a_sel, n_r_sel",
-                    ("n_a_sel=" + std::to_string(nASel) + ", n_r_sel=" + std::to_string(nRSel)).c_str(),
-                    "n_a_sel and n_r_sel must be >= 0"),
+    auto attrs = context->GetAttrs();
+    OP_CHECK_IF(attrs == nullptr,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "attrs", "nullptr", "failed to get attrs"),
                 return ge::GRAPH_FAILED);
-    OP_CHECK_IF(nASel + nRSel <= 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                    opName, "n_a_sel, n_r_sel",
-                    ("n_a_sel=" + std::to_string(nASel) + ", n_r_sel=" + std::to_string(nRSel)).c_str(),
-                    "n_a_sel + n_r_sel must be > 0"),
+    const int64_t* nASelPtr = attrs->GetAttrPointer<int64_t>(ATTR_IDX_NA_SEL);
+    const int64_t* nRSelPtr = attrs->GetAttrPointer<int64_t>(ATTR_IDX_NR_SEL);
+    OP_CHECK_IF(nASelPtr == nullptr,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "n_a_sel", "nullptr", "failed to get n_a_sel attr"),
                 return ge::GRAPH_FAILED);
+    OP_CHECK_IF(nRSelPtr == nullptr,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "n_r_sel", "nullptr", "failed to get n_r_sel attr"),
+                return ge::GRAPH_FAILED);
+    attrsInfo.nASel = *nASelPtr;
+    attrsInfo.nRSel = *nRSelPtr;
 
-    auto netDerivDtype = context->GetInputDesc(0)->GetDataType();
-    auto inDerivDtype = context->GetInputDesc(1)->GetDataType();
-    auto rijDtype = context->GetInputDesc(2)->GetDataType();
+    const int64_t maxInt32 = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
+    OP_CHECK_IF(
+        attrsInfo.nASel < 0 || attrsInfo.nRSel < 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            opName, "n_a_sel, n_r_sel",
+            ("n_a_sel=" + std::to_string(attrsInfo.nASel) + ", n_r_sel=" + std::to_string(attrsInfo.nRSel)).c_str(),
+            "n_a_sel and n_r_sel must be >= 0"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        attrsInfo.nASel > maxInt32 || attrsInfo.nRSel > maxInt32,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            opName, "n_a_sel, n_r_sel",
+            ("n_a_sel=" + std::to_string(attrsInfo.nASel) + ", n_r_sel=" + std::to_string(attrsInfo.nRSel)).c_str(),
+            "n_a_sel and n_r_sel must be <= INT32_MAX"),
+        return ge::GRAPH_FAILED);
+    const int64_t nnei = attrsInfo.nASel + attrsInfo.nRSel;
+    OP_CHECK_IF(
+        nnei <= 0,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            opName, "n_a_sel, n_r_sel",
+            ("n_a_sel=" + std::to_string(attrsInfo.nASel) + ", n_r_sel=" + std::to_string(attrsInfo.nRSel)).c_str(),
+            "n_a_sel + n_r_sel must be > 0"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        nnei > maxInt32 / DESCRPT_PER_NEI,
+        OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+            opName, "n_a_sel, n_r_sel",
+            ("n_a_sel=" + std::to_string(attrsInfo.nASel) + ", n_r_sel=" + std::to_string(attrsInfo.nRSel)).c_str(),
+            "n_a_sel + n_r_sel must be <= INT32_MAX / 4 so nnei * 4 fits in int32"),
+        return ge::GRAPH_FAILED);
+    attrsInfo.nnei = nnei;
+    attrsInfo.ndescrpt = nnei * DESCRPT_PER_NEI;
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus ValidateInputDtypes(gert::TilingContext* context)
+{
+    const char* opName = context->GetNodeName();
+    const auto netDerivDtype = context->GetInputDesc(0)->GetDataType();
+    OP_CHECK_IF(netDerivDtype != ge::DT_FLOAT && netDerivDtype != ge::DT_FLOAT16,
+                OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(opName, "net_deriv",
+                                                      ge::TypeUtils::DataTypeToSerialString(netDerivDtype).c_str(),
+                                                      "net_deriv dtype must be FLOAT or FLOAT16"),
+                return ge::GRAPH_FAILED);
+    const auto inDerivDtype = context->GetInputDesc(1)->GetDataType();
+    const auto rijDtype = context->GetInputDesc(2)->GetDataType();
     OP_CHECK_IF(netDerivDtype != inDerivDtype || netDerivDtype != rijDtype,
-                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(opName, "net_deriv, in_deriv and rij",
-                                                       (ge::TypeUtils::DataTypeToSerialString(netDerivDtype) + ", " +
-                                                        ge::TypeUtils::DataTypeToSerialString(inDerivDtype) + ", " +
-                                                        ge::TypeUtils::DataTypeToSerialString(rijDtype))
-                                                           .c_str(),
-                                                       "Dtypes of net_deriv, in_deriv and rij must be the same"),
+                OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(
+                    opName, "net_deriv, in_deriv and rij",
+                    (ge::TypeUtils::DataTypeToSerialString(netDerivDtype) + ", " +
+                     ge::TypeUtils::DataTypeToSerialString(inDerivDtype) + ", " +
+                     ge::TypeUtils::DataTypeToSerialString(rijDtype))
+                        .c_str(),
+                    "Dtypes of net_deriv, in_deriv and rij must be the same and be FLOAT or FLOAT16"),
+                return ge::GRAPH_FAILED);
+    const auto nlistDtype = context->GetInputDesc(3)->GetDataType();
+    OP_CHECK_IF(
+        nlistDtype != ge::DT_INT32,
+        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
+            opName, "nlist", ge::TypeUtils::DataTypeToSerialString(nlistDtype).c_str(), "nlist dtype must be INT32"),
+        return ge::GRAPH_FAILED);
+    const auto natomsDtype = context->GetInputDesc(4)->GetDataType();
+    OP_CHECK_IF(
+        natomsDtype != ge::DT_INT32,
+        OP_LOGE_FOR_INVALID_DTYPE_WITH_REASON(
+            opName, "natoms", ge::TypeUtils::DataTypeToSerialString(natomsDtype).c_str(), "natoms dtype must be INT32"),
+        return ge::GRAPH_FAILED);
+    const auto virialDtype = context->GetOutputDesc(0)->GetDataType();
+    const auto atomVirialDtype = context->GetOutputDesc(1)->GetDataType();
+    OP_CHECK_IF(
+        virialDtype != netDerivDtype || atomVirialDtype != netDerivDtype,
+        OP_LOGE_FOR_INVALID_DTYPES_WITH_REASON(opName, "virial and atom_virial",
+                                               (ge::TypeUtils::DataTypeToSerialString(virialDtype) + ", " +
+                                                ge::TypeUtils::DataTypeToSerialString(atomVirialDtype) +
+                                                "; net_deriv=" + ge::TypeUtils::DataTypeToSerialString(netDerivDtype))
+                                                   .c_str(),
+                                               "virial and atom_virial dtypes must equal net_deriv dtype"),
+        return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus ValidateInputRanks(gert::TilingContext* context)
+{
+    static const char* const names[] = {"net_deriv", "in_deriv", "rij", "nlist"};
+    const char* opName = context->GetNodeName();
+    for (size_t i = 0; i < 4; ++i) {
+        const int64_t dimNum = context->GetInputShape(i)->GetStorageShape().GetDimNum();
+        OP_CHECK_IF(dimNum != 2,
+                    OP_LOGE_FOR_INVALID_SHAPEDIM(opName, names[i], (std::to_string(dimNum) + "D").c_str(), "2D"),
+                    return ge::GRAPH_FAILED);
+    }
+    const int64_t natomsDimNum = context->GetInputShape(4)->GetStorageShape().GetDimNum();
+    OP_CHECK_IF(natomsDimNum != 1,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(opName, "natoms", (std::to_string(natomsDimNum) + "D").c_str(), "1D"),
                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -114,25 +261,105 @@ static ge::graphStatus ValidateInputDim0Consistency(gert::TilingContext* context
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus ValidateOutputShapes(gert::TilingContext* context, int64_t nframes, int64_t nall)
+static ge::graphStatus ValidateInputDim1AndDeriveNloc(gert::TilingContext* context, const AttrsInfo& attrsInfo,
+                                                      int64_t nframes, int64_t& nloc)
 {
     const char* opName = context->GetNodeName();
-
-    OP_CHECK_IF(nall <= 0,
-                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "atom_virial", std::to_string(nall).c_str(),
-                                                          "nall (natoms[1]) must be > 0"),
+    const auto& netDerivShape = context->GetInputShape(0)->GetStorageShape();
+    const int64_t netDerivDim1 = netDerivShape.GetDim(1);
+    const std::string netShapeStr = "[" + std::to_string(nframes) + ", " + std::to_string(netDerivDim1) + "]";
+    OP_CHECK_IF(netDerivDim1 % attrsInfo.ndescrpt != 0,
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    opName, "net_deriv", netShapeStr.c_str(),
+                    ("net_deriv.shape[1]=" + std::to_string(netDerivDim1) + " must be divisible by ndescrpt=" +
+                     std::to_string(attrsInfo.ndescrpt) + " (nnei*4), n_a_sel=" + std::to_string(attrsInfo.nASel) +
+                     ", n_r_sel=" + std::to_string(attrsInfo.nRSel))
+                        .c_str()),
+                return ge::GRAPH_FAILED);
+    nloc = netDerivDim1 / attrsInfo.ndescrpt;
+    OP_CHECK_IF(nloc <= 0,
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "nloc", std::to_string(nloc).c_str(),
+                                                      "nloc (net_deriv.shape[1] / ndescrpt) must be > 0"),
                 return ge::GRAPH_FAILED);
 
+    const auto& inDerivShape = context->GetInputShape(1)->GetStorageShape();
+    const auto& rijShape = context->GetInputShape(2)->GetStorageShape();
+    const auto& nlistShape = context->GetInputShape(3)->GetStorageShape();
+    const int64_t inDim1 = inDerivShape.GetDim(1);
+    const int64_t rijDim1 = rijShape.GetDim(1);
+    const int64_t nlistDim1 = nlistShape.GetDim(1);
+
+    int64_t nlocNdescrpt = 0;
+    int64_t expectedInDim1 = 0;
+    OP_CHECK_IF(
+        !CheckedMulNonNeg(nloc, attrsInfo.ndescrpt, nlocNdescrpt) || !CheckedMulNonNeg(nlocNdescrpt, 3, expectedInDim1),
+        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+            opName, "in_deriv", ("[" + std::to_string(nframes) + ", " + std::to_string(inDim1) + "]").c_str(),
+            "in_deriv.shape[1] expected size exceeds int64 range"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inDim1 != expectedInDim1,
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    opName, "in_deriv", ("[" + std::to_string(nframes) + ", " + std::to_string(inDim1) + "]").c_str(),
+                    ("in_deriv.shape[1] must equal nloc * ndescrpt * 3 = " + std::to_string(expectedInDim1)).c_str()),
+                return ge::GRAPH_FAILED);
+
+    int64_t nlocNnei = 0;
+    OP_CHECK_IF(!CheckedMulNonNeg(nloc, attrsInfo.nnei, nlocNnei),
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    opName, "rij", ("[" + std::to_string(nframes) + ", " + std::to_string(rijDim1) + "]").c_str(),
+                    "rij.shape[1] expected size exceeds int64 range"),
+                return ge::GRAPH_FAILED);
+    int64_t expectedRijDim1 = 0;
+    OP_CHECK_IF(!CheckedMulNonNeg(nlocNnei, 3, expectedRijDim1),
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    opName, "rij", ("[" + std::to_string(nframes) + ", " + std::to_string(rijDim1) + "]").c_str(),
+                    "rij.shape[1] expected size exceeds int64 range"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(rijDim1 != expectedRijDim1,
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    opName, "rij", ("[" + std::to_string(nframes) + ", " + std::to_string(rijDim1) + "]").c_str(),
+                    ("rij.shape[1] must equal nloc * nnei * 3 = " + std::to_string(expectedRijDim1)).c_str()),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(nlistDim1 != nlocNnei,
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    opName, "nlist", ("[" + std::to_string(nframes) + ", " + std::to_string(nlistDim1) + "]").c_str(),
+                    ("nlist.shape[1] must equal nloc * nnei = " + std::to_string(nlocNnei)).c_str()),
+                return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus ValidateOutputShapes(gert::TilingContext* context, int64_t nframes, ShapeInfo& shapeInfo)
+{
+    const char* opName = context->GetNodeName();
     const auto& atomVirialShape = context->GetOutputShape(1)->GetStorageShape();
-    OP_CHECK_IF(atomVirialShape.GetDim(1) % VIRIAL_DIM != 0,
-                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(opName, "atom_virial",
-                                                      ("[" + std::to_string(atomVirialShape.GetDim(0)) + ", " +
-                                                       std::to_string(atomVirialShape.GetDim(1)) + "]")
-                                                          .c_str(),
-                                                      "atom_virial.shape[1] must be divisible by 9"),
+    const int64_t avDimNum = atomVirialShape.GetDimNum();
+    OP_CHECK_IF(avDimNum != 2,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(opName, "atom_virial", (std::to_string(avDimNum) + "D").c_str(), "2D"),
+                return ge::GRAPH_FAILED);
+    const int64_t avDim0 = atomVirialShape.GetDim(0);
+    const int64_t avDim1 = atomVirialShape.GetDim(1);
+    const std::string avShapeStr = "[" + std::to_string(avDim0) + ", " + std::to_string(avDim1) + "]";
+    // atom_virial.shape[1] 须为正整数且为 9 的倍数（nall = atom_virial.shape[1] / 9）
+    OP_CHECK_IF(avDim1 <= 0 || avDim1 % VIRIAL_DIM != 0,
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(opName, "atom_virial", avShapeStr.c_str(),
+                                                      "atom_virial.shape[1] must be a positive multiple of 9"),
+                return ge::GRAPH_FAILED);
+    shapeInfo.nall = avDim1 / VIRIAL_DIM;
+    OP_CHECK_IF(shapeInfo.nall <= 0,
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "atom_virial", std::to_string(avDim1).c_str(),
+                                                          "nall (atom_virial.shape[1] / 9) must be > 0"),
+                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(avDim0 != nframes,
+                OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                    opName, "atom_virial", avShapeStr.c_str(),
+                    ("atom_virial.shape[0] must equal nframes=" + std::to_string(nframes)).c_str()),
                 return ge::GRAPH_FAILED);
 
     const auto& virialShape = context->GetOutputShape(0)->GetStorageShape();
+    const int64_t virialDimNum = virialShape.GetDimNum();
+    OP_CHECK_IF(virialDimNum != 2,
+                OP_LOGE_FOR_INVALID_SHAPEDIM(opName, "virial", (std::to_string(virialDimNum) + "D").c_str(), "2D"),
+                return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         virialShape.GetDim(0) != nframes || virialShape.GetDim(1) != VIRIAL_DIM,
         OP_LOGE_FOR_INVALID_SHAPE(
@@ -140,71 +367,70 @@ static ge::graphStatus ValidateOutputShapes(gert::TilingContext* context, int64_
             ("[" + std::to_string(virialShape.GetDim(0)) + ", " + std::to_string(virialShape.GetDim(1)) + "]").c_str(),
             ("[" + std::to_string(nframes) + ", " + std::to_string(VIRIAL_DIM) + "]").c_str()),
         return ge::GRAPH_FAILED);
+    OP_CHECK_IF(!CheckedMulNonNeg(shapeInfo.nall, VIRIAL_DIM, shapeInfo.nallX9),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "atom_virial", std::to_string(avDim1).c_str(),
+                                                      "nall * 9 exceeds int64 range"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& nframes, int64_t& nloc, int64_t& nall,
-                                         int64_t& nnei, int64_t& ndescrpt)
+static ge::graphStatus ValidateNatomsShape(gert::TilingContext* context)
 {
     const char* opName = context->GetNodeName();
-
-    const auto& netDerivShape = context->GetInputShape(0)->GetStorageShape();
-    nframes = netDerivShape.GetDim(0);
-    int64_t netDerivDim1 = netDerivShape.GetDim(1);
-
-    auto attrs = context->GetAttrs();
-    OP_CHECK_IF(attrs == nullptr,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "attrs", "nullptr", "failed to get attrs"),
-                return ge::GRAPH_FAILED);
-    const int64_t* nASelPtr = attrs->GetAttrPointer<int64_t>(0);
-    const int64_t* nRSelPtr = attrs->GetAttrPointer<int64_t>(1);
-    OP_CHECK_IF(nASelPtr == nullptr,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "n_a_sel", "nullptr", "failed to get n_a_sel attr"),
-                return ge::GRAPH_FAILED);
-    OP_CHECK_IF(nRSelPtr == nullptr,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "n_r_sel", "nullptr", "failed to get n_r_sel attr"),
-                return ge::GRAPH_FAILED);
-    int64_t nASel = *nASelPtr;
-    int64_t nRSel = *nRSelPtr;
-
-    OP_CHECK_IF(ValidateAttrsAndDtype(context, nASel, nRSel) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ValidateAttrsAndDtype failed"), return ge::GRAPH_FAILED);
-
-    OP_CHECK_IF(ValidateInputDim0Consistency(context, nframes) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ValidateInputDim0Consistency failed"), return ge::GRAPH_FAILED);
-
-    nnei = nASel + nRSel;
-    ndescrpt = nnei * DESCRPT_PER_NEI;
-
-    OP_CHECK_IF(ndescrpt == 0,
-                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
-                    opName, "ndescrpt", std::to_string(ndescrpt).c_str(),
-                    ("ndescrpt (nnei * 4) must not be 0, nnei=" + std::to_string(nnei)).c_str()),
-                return ge::GRAPH_FAILED);
-
-    OP_CHECK_IF(
-        netDerivDim1 % ndescrpt != 0,
-        OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
-            opName, "net_deriv", ("[" + std::to_string(nframes) + ", " + std::to_string(netDerivDim1) + "]").c_str(),
-            ("net_deriv.shape[1]=" + std::to_string(netDerivDim1) +
-             " must be divisible by ndescrpt=" + std::to_string(ndescrpt) +
-             " (nnei*4), n_a_sel=" + std::to_string(nASel) + ", n_r_sel=" + std::to_string(nRSel))
-                .c_str()),
-        return ge::GRAPH_FAILED);
-    nloc = netDerivDim1 / ndescrpt;
-
-    const auto& atomVirialShape = context->GetOutputShape(1)->GetStorageShape();
-    nall = atomVirialShape.GetDim(1) / VIRIAL_DIM;
-
-    OP_CHECK_IF(ValidateOutputShapes(context, nframes, nall) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "ValidateOutputShapes failed"), return ge::GRAPH_FAILED);
-
     const auto& natomsShape = context->GetInputShape(4)->GetStorageShape();
+    const int64_t shapeSize = natomsShape.GetShapeSize();
+    OP_CHECK_IF(shapeSize < 3,
+                OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "natoms", std::to_string(shapeSize).c_str(),
+                                                          "natoms size must be >= 3, i.e., at least [nloc, nall, ...]"),
+                return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus ValidateElementProducts(gert::TilingContext* context, int64_t nframes, int64_t nall,
+                                               int64_t& atomVirialTotal)
+{
+    const char* opName = context->GetNodeName();
+    int64_t tmp = 0;
+    OP_CHECK_IF(!CheckedMulNonNeg(nframes, nall, tmp) || !CheckedMulNonNeg(tmp, VIRIAL_DIM, atomVirialTotal),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(
+                    opName, "atomVirialTotal",
+                    ("nframes=" + std::to_string(nframes) + ", nall=" + std::to_string(nall)).c_str(),
+                    "nframes * nall * 9 exceeds int64 range"),
+                return ge::GRAPH_FAILED);
+    static const char* const names[] = {"net_deriv", "in_deriv", "rij", "nlist"};
+    int64_t totalElems = 0;
+    for (size_t i = 0; i < 4; ++i) {
+        const int64_t dim1 = context->GetInputShape(i)->GetStorageShape().GetDim(1);
+        OP_CHECK_IF(!CheckedMulNonNeg(nframes, dim1, totalElems),
+                    OP_LOGE_FOR_INVALID_SHAPE_WITH_REASON(
+                        opName, names[i], ("[" + std::to_string(nframes) + ", " + std::to_string(dim1) + "]").c_str(),
+                        "total element count exceeds int64 range"),
+                    return ge::GRAPH_FAILED);
+    }
+    OP_CHECK_IF(!CheckedMulNonNeg(nframes, VIRIAL_DIM, totalElems),
+                OP_LOGE_FOR_INVALID_VALUE_WITH_REASON(opName, "virial", std::to_string(nframes).c_str(),
+                                                      "nframes * 9 exceeds int64 range"),
+                return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus GetAndValidateShapes(gert::TilingContext* context, const AttrsInfo& attrsInfo,
+                                            ShapeInfo& shapeInfo, int64_t& atomVirialTotal)
+{
+    const char* opName = context->GetNodeName();
+    shapeInfo.nframes = context->GetInputShape(0)->GetStorageShape().GetDim(0);
+    OP_CHECK_IF(ValidateInputDim0Consistency(context, shapeInfo.nframes) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(opName, "ValidateInputDim0Consistency failed"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        natomsShape.GetShapeSize() < 3,
-        OP_LOGE_FOR_INVALID_SHAPESIZE_WITH_REASON(opName, "natoms", std::to_string(natomsShape.GetShapeSize()).c_str(),
-                                                  "natoms size must be >= 3, i.e., at least [nloc, nall, ...]"),
-        return ge::GRAPH_FAILED);
+        ValidateInputDim1AndDeriveNloc(context, attrsInfo, shapeInfo.nframes, shapeInfo.nloc) != ge::GRAPH_SUCCESS,
+        OP_LOGE_WITHOUT_REPORT(opName, "ValidateInputDim1AndDeriveNloc failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ValidateOutputShapes(context, shapeInfo.nframes, shapeInfo) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(opName, "ValidateOutputShapes failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ValidateNatomsShape(context) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(opName, "ValidateNatomsShape failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        ValidateElementProducts(context, shapeInfo.nframes, shapeInfo.nall, atomVirialTotal) != ge::GRAPH_SUCCESS,
+        OP_LOGE_WITHOUT_REPORT(opName, "ValidateElementProducts failed"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -219,52 +445,125 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus ValidateInt32TilingFields(gert::TilingContext* context, int64_t needCoreNum,
+                                                 int64_t perCoreFrames, const ShapeInfo& shapeInfo,
+                                                 const AttrsInfo& attrsInfo, int64_t avTileAtoms)
+{
+    struct Int32Field {
+        const char* name;
+        int64_t value;
+    };
+    const Int32Field fields[] = {
+        {"needCoreNum", needCoreNum}, {"perCoreFrames", perCoreFrames}, {"nframes", shapeInfo.nframes},
+        {"nloc", shapeInfo.nloc},     {"nall", shapeInfo.nall},         {"nnei", attrsInfo.nnei},
+        {"nallX9", shapeInfo.nallX9}, {"ndescrpt", attrsInfo.ndescrpt}, {"avTileAtoms", avTileAtoms},
+    };
+    for (const auto& field : fields) {
+        OP_CHECK_IF(ValidateInt32Field(context, field.name, field.value) != ge::GRAPH_SUCCESS,
+                    OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "%s exceeds int32 range", field.name),
+                    return ge::GRAPH_FAILED);
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus ComputeAvTileAtoms(gert::TilingContext* context, uint64_t ubSize, int64_t nall,
+                                          int64_t& availBytes, int64_t& avTileAtoms)
+{
+    const char* opName = context->GetNodeName();
+    OP_CHECK_IF(ubSize <= DCACHE_SIZE + STATIC_UB_ESTIMATE,
+                OP_LOGE_FOR_INVALID_VALUE(opName, "ubSize", std::to_string(ubSize).c_str(),
+                                          "greater than DCACHE_SIZE + STATIC_UB_ESTIMATE"),
+                return ge::GRAPH_FAILED);
+    const uint64_t avail = ubSize - DCACHE_SIZE - STATIC_UB_ESTIMATE;
+    const int64_t availFloats = static_cast<int64_t>(avail / sizeof(float));
+    const int64_t minFloatsPerAtom = 2 * VIRIAL_DIM;
+    OP_CHECK_IF(availFloats < UB_SLACK_FLOATS + minFloatsPerAtom,
+                OP_LOGE_FOR_INVALID_VALUE(opName, "ubSize", std::to_string(availFloats).c_str(),
+                                          "local memory is insufficient for one atom tile"),
+                return ge::GRAPH_FAILED);
+    int64_t maxTileAtoms = (availFloats - UB_SLACK_FLOATS) / minFloatsPerAtom;
+    const int64_t maxInt32 = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
+    const int64_t maxTileByInt32 = (maxInt32 - UB_SLACK_FLOATS) / minFloatsPerAtom;
+    if (maxTileAtoms > maxTileByInt32) {
+        maxTileAtoms = maxTileByInt32;
+    }
+    avTileAtoms = (nall < maxTileAtoms) ? nall : maxTileAtoms;
+    availBytes = static_cast<int64_t>(avail);
+    return ge::GRAPH_SUCCESS;
+}
+
 static ge::graphStatus ProdVirialSeATilingFunc(gert::TilingContext* context)
 {
     OP_LOGD(context, "Enter TilingProdVirialSeA");
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
     OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetPlatformInfo failed"), return ge::GRAPH_FAILED);
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "GetPlatformInfo failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(CheckInputOutputNulls(context) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "Input or output metadata is null"),
+                return ge::GRAPH_FAILED);
 
-    int64_t nframes = 0, nloc = 0, nall = 0, nnei = 0, ndescrpt = 0;
-    OP_CHECK_IF(GetShapeAttrsInfo(context, nframes, nloc, nall, nnei, ndescrpt) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetShapeAttrsInfo failed"), return ge::GRAPH_FAILED);
+    AttrsInfo attrsInfo;
+    OP_CHECK_IF(GetAndValidateAttrs(context, attrsInfo) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "GetAndValidateAttrs failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ValidateInputDtypes(context) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ValidateInputDtypes failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ValidateInputRanks(context) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ValidateInputRanks failed"), return ge::GRAPH_FAILED);
 
-    int64_t perCoreFrames = Ops::Base::CeilDiv(nframes, coreNum);
-    if (perCoreFrames < 1) {
-        perCoreFrames = 1;
+    ShapeInfo shapeInfo;
+    int64_t atomVirialTotal = 0;
+    OP_CHECK_IF(GetAndValidateShapes(context, attrsInfo, shapeInfo, atomVirialTotal) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "GetAndValidateShapes failed"), return ge::GRAPH_FAILED);
+    int64_t perCoreFrames = 1;
+    int64_t needCoreNum = 0;
+    if (shapeInfo.nframes > 0) {
+        perCoreFrames = Ops::Base::CeilDiv(shapeInfo.nframes, coreNum);
+        if (perCoreFrames < 1) {
+            perCoreFrames = 1;
+        }
+        needCoreNum = Ops::Base::CeilDiv(shapeInfo.nframes, perCoreFrames);
     }
-    int64_t needCoreNum = Ops::Base::CeilDiv(nframes, perCoreFrames);
+
+    int64_t availBytes = 0;
+    int64_t avTileAtoms = 0;
+    OP_CHECK_IF(ComputeAvTileAtoms(context, ubSize, shapeInfo.nall, availBytes, avTileAtoms) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ComputeAvTileAtoms failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ValidateInt32TilingFields(context, needCoreNum, perCoreFrames, shapeInfo, attrsInfo, avTileAtoms) !=
+                    ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "ValidateInt32TilingFields failed"),
+                return ge::GRAPH_FAILED);
 
     ProdVirialSeATilingData* tiling = context->GetTilingData<ProdVirialSeATilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(memset_s(tiling, sizeof(ProdVirialSeATilingData), 0, sizeof(ProdVirialSeATilingData)) != EOK,
-                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+                OP_LOGE(context->GetNodeName(), "set tiling data error"), return ge::GRAPH_FAILED);
     tiling->needCoreNum = static_cast<int32_t>(needCoreNum);
     tiling->perCoreFrames = static_cast<int32_t>(perCoreFrames);
-    tiling->nframes = static_cast<int32_t>(nframes);
-    tiling->nloc = static_cast<int32_t>(nloc);
-    tiling->nall = static_cast<int32_t>(nall);
-    tiling->nnei = static_cast<int32_t>(nnei);
-    tiling->nallX9 = static_cast<int32_t>(nall * VIRIAL_DIM);
-    tiling->ndescrpt = static_cast<int32_t>(ndescrpt);
-    tiling->atomVirialTotal = nframes * nall * VIRIAL_DIM;
+    tiling->nframes = static_cast<int32_t>(shapeInfo.nframes);
+    tiling->nloc = static_cast<int32_t>(shapeInfo.nloc);
+    tiling->nall = static_cast<int32_t>(shapeInfo.nall);
+    tiling->nnei = static_cast<int32_t>(attrsInfo.nnei);
+    tiling->nallX9 = static_cast<int32_t>(shapeInfo.nallX9);
+    tiling->ndescrpt = static_cast<int32_t>(attrsInfo.ndescrpt);
+    tiling->atomVirialTotal = atomVirialTotal;
+    tiling->avTileAtoms = static_cast<int32_t>(avTileAtoms);
 
-    context->SetBlockDim(static_cast<int32_t>(needCoreNum));
-
-    OP_CHECK_IF(ubSize <= DCACHE_SIZE + STATIC_UB_ESTIMATE,
-                OP_LOGE_FOR_INVALID_VALUE(context->GetNodeName(), "ubSize", std::to_string(ubSize).c_str(),
-                                          "greater than DCACHE_SIZE + STATIC_UB_ESTIMATE"),
-                return ge::GRAPH_FAILED);
-    auto res = context->SetLocalMemorySize(static_cast<uint32_t>(ubSize - DCACHE_SIZE - STATIC_UB_ESTIMATE));
-    OP_CHECK_IF(res != ge::GRAPH_SUCCESS, OP_LOGE(context, "SetLocalMemorySize failed"), return ge::GRAPH_FAILED);
-
-    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize failed"),
+    const int64_t blockDimVal = (needCoreNum > 0) ? needCoreNum : 1;
+    auto blockRet = context->SetBlockDim(static_cast<uint32_t>(blockDimVal));
+    OP_CHECK_IF(blockRet != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "SetBlockDim failed"),
                 return ge::GRAPH_FAILED);
 
-    context->SetTilingKey(GET_TPL_TILING_KEY(PROD_VIRIAL_SE_A_TPL_SCH_MODE_DEFAULT));
+    auto res = context->SetLocalMemorySize(static_cast<uint32_t>(availBytes));
+    OP_CHECK_IF(res != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "SetLocalMemorySize failed"),
+                return ge::GRAPH_FAILED);
 
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
+                OP_LOGE_WITHOUT_REPORT(context->GetNodeName(), "GetWorkspaceSize failed"), return ge::GRAPH_FAILED);
+
+    auto keyRet = context->SetTilingKey(GET_TPL_TILING_KEY(PROD_VIRIAL_SE_A_TPL_SCH_MODE_DEFAULT));
+    OP_CHECK_IF(keyRet != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "SetTilingKey failed"),
+                return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
