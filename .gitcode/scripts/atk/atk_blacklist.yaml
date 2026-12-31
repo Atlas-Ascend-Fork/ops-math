@@ -1,0 +1,18 @@
+# ATK 用例黑名单：列出的 JSON 不参与 ATK 执行。
+# 路径相对于仓库根目录。
+# 初始记录：配套 executor_*.py 中 import onnx 或 tensorflow/tf 的 ATK 用例（共 15 条）。
+- conversion/slice/tests/st/aclnnSlice/atk_aclnnSlice.json
+- conversion/strided_slice_assign_v2/tests/st/aclnnStridedSliceAssignV2/atk_aclnnStridedSliceAssignV2.json
+- conversion/strided_slice_v3/tests/st/aclnnSliceV2/atk_aclnnSliceV2.json
+- math/add_n/tests/st/aclnnAddN/atk_aclnnAddN.json
+- math/cumsum/tests/st/aclnnCumsumV2/atk_aclnnCumsumV2.json
+- math/reduce_max/tests/st/aclnnGlobalMaxPool/atk_aclnnGlobalMaxPool.json
+- random/dsa_gen_bit_mask/tests/st/aclnnDropout/atk_aclnnDropout.json
+- random/dsa_gen_bit_mask/tests/st/aclnnDropoutGenMask/atk_aclnnDropoutGenMask.json
+- random/dsa_gen_bit_mask/tests/st/aclnnDropoutGenMaskV2/atk_aclnnDropoutGenMaskV2.json
+- random/dsa_random_normal/tests/st/aclnnInplaceNormal/atk_aclnnInplaceNormal.json
+- random/dsa_random_normal/tests/st/aclnnInplaceNormalTensor/atk_aclnnInplaceNormalTensor.json
+- random/dsa_random_uniform/tests/st/aclnnInplaceRandom/atk_aclnnInplaceRandom.json
+- random/dsa_random_uniform/tests/st/aclnnInplaceRandomTensor/atk_aclnnInplaceRandomTensor.json
+- random/dsa_random_uniform/tests/st/aclnnInplaceUniform/atk_aclnnInplaceUniform.json
+- random/dsa_random_uniform/tests/st/aclnnInplaceUniformTensor/atk_aclnnInplaceUniformTensor.json

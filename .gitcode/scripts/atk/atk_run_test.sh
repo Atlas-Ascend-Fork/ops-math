@@ -14,7 +14,11 @@
 #   bash atk_run_test.sh <pkg_file> <test_result> [strict_mode]
 #     pkg_file:    已落盘的 single.tar.gz 绝对路径
 #     test_result: 结果目录, 存放 xlsx 报告与 result.txt
-#     strict_mode: 用例失败是否阻断流水, 0=只告警(默认), 1=流水失败
+#     strict_mode: 用例失败是否阻断流水, 1=流水失败(默认), 0=只告警
+#
+# 行为:
+#   - atk_blacklist.yaml 中记录的 JSON(配套 executor_*.py import onnx 或
+#     tensorflow/tf)不执行, 在汇总中记为 SKIP
 #
 # 环境要求:
 #   - 镜像内已安装 atk(python wheel) 及依赖 pytz
@@ -47,18 +51,36 @@ safe_rm_rf() {
 }
 
 # 心跳: 用例执行期间每 60s 打一条日志, 防止 CI 判定无输出超时
+heartbeat_pid=""
+
 start_heartbeat() {
   touch "${TEST_RESULT}/heartbeat_flag"
   (
+    sleep_pid=""
+    trap 'if [ -n "${sleep_pid}" ]; then kill "${sleep_pid}" 2>/dev/null || true; fi; exit 0' TERM
     while [ -f "${TEST_RESULT}/heartbeat_flag" ]; do
-      sleep 60
+      sleep 60 &
+      sleep_pid=$!
+      wait "${sleep_pid}" || exit 0
+      sleep_pid=""
       if [ -f "${TEST_RESULT}/heartbeat_flag" ]; then
         log_info "Testing $1 is still running..."
       fi
     done
   ) &
+  heartbeat_pid=$!
 }
-stop_heartbeat() { safe_rm_rf "${TEST_RESULT}/heartbeat_flag"; }
+
+# 仅删标志文件不够: 下一例会重建同一路径, 仍在 sleep 的旧心跳醒来后会
+# 继续用旧用例路径打印。必须回收子 shell。
+stop_heartbeat() {
+  safe_rm_rf "${TEST_RESULT}/heartbeat_flag"
+  if [ -n "${heartbeat_pid}" ]; then
+    kill "${heartbeat_pid}" 2>/dev/null || true
+    wait "${heartbeat_pid}" 2>/dev/null || true
+    heartbeat_pid=""
+  fi
+}
 
 # ==============================
 # 参数与常量
@@ -69,11 +91,12 @@ readonly REPO_PATH=$(cd "${SCRIPT_DIR}/../../.." && pwd)
 readonly REPO_NAME=$(basename "${REPO_PATH}")
 readonly PKG_FILE=$1
 readonly TEST_RESULT=$2
-# 用例结果是否阻断流水: 0=只告警, 1=失败则脚本非 0 退出
+# 用例结果是否阻断流水: 1=失败则脚本非 0 退出(默认), 0=只告警
 # 两种模式都会跑完全部用例并输出汇总, 便于一次看全
-readonly STRICT_MODE=${3:-0}
+readonly STRICT_MODE=${3:-1}
 readonly TEST_CASE_ROOT=$(dirname "${TEST_RESULT}")/test_case
 readonly PKG_DIR=$(dirname "${PKG_FILE}")
+readonly ATK_BLACKLIST_FILE="${SCRIPT_DIR}/atk_blacklist.yaml"
 
 if [ "${STRICT_MODE}" != "0" ] && [ "${STRICT_MODE}" != "1" ]; then
   log_error "strict_mode must be 0 or 1, got '${STRICT_MODE}'"
@@ -88,7 +111,7 @@ readonly PASS_PATTERN="|          0           | 100.0  |     Pass     |"
 
 mkdir -p "${TEST_RESULT}"
 
-trap 'safe_rm_rf "${TEST_RESULT}/heartbeat_flag"' EXIT
+trap 'stop_heartbeat' EXIT
 
 log_info "repo_path:   ${REPO_PATH}"
 log_info "pkg_file:    ${PKG_FILE}"
@@ -274,6 +297,7 @@ done
 log_info ">>>>>>>>>>>>>>>>>>>>>>> Static check <<<<<<<<<<<<<<<<<<<<<<<<<<<"
 if ! printf '%s\n' "${OP_NAMES[@]}" | python3 "${SCRIPT_DIR}/atk_check.py" -p "${REPO_PATH}" --ops -; then
   log_error "static check failed"
+  echo "fail" > "${TEST_RESULT}/result.txt"
   exit 1
 fi
 
@@ -311,9 +335,31 @@ case_list=()
 if [ -d "${TEST_CASE_ROOT}/user_case" ]; then
   mapfile -t case_list < <(find "${TEST_CASE_ROOT}/user_case" -type f -name "*.json" | sort)
 fi
+total_case_count=${#case_list[@]}
+log_info "ATK total cases: ${total_case_count}"
 
+blacklist_skipped=()
+if [ ${#case_list[@]} -gt 0 ] && [ -f "${ATK_BLACKLIST_FILE}" ]; then
+  filtered_case_list=()
+  for case in "${case_list[@]}"; do
+    rel_case=${case#"${TEST_CASE_ROOT}"/user_case/}
+    repo_rel=$(printf '%s\n' "${rel_case}" | sed 's|^\([^/]*/[^/]*\)/st/|\1/tests/st/|')
+    if grep -Fq -- "- ${repo_rel}" "${ATK_BLACKLIST_FILE}"; then
+      log_info "ATK JSON is blacklisted, skip: ${rel_case}"
+      blacklist_skipped+=("${rel_case}")
+    else
+      filtered_case_list+=("${case}")
+    fi
+  done
+  case_list=("${filtered_case_list[@]}")
+fi
+
+run_case_count=${#case_list[@]}
+log_info "ATK cases: total=${total_case_count}, skipped(blacklist)=${#blacklist_skipped[@]}, to_run=${run_case_count}"
+for item in "${blacklist_skipped[@]}"; do
+  log_info "SKIP ${item}"
+done
 if [ ${#case_list[@]} -eq 0 ]; then
-  log_warn "case_list is null"
   log_warn "No test cases to run. Exiting."
   echo "pass" > "${TEST_RESULT}/result.txt"
   exit 0
@@ -333,8 +379,11 @@ ls "${PKG_EXTRACT}"
 # ==============================
 pass_count=0
 fail_count=0
-skip_count=0
+skip_count=${#blacklist_skipped[@]}
 case_status_list=()
+for item in "${blacklist_skipped[@]}"; do
+  case_status_list+=("SKIP ${item}")
+done
 for case in "${case_list[@]}"; do
   log_info "current case is ${case}"
   start_heartbeat "${case}"
@@ -389,6 +438,7 @@ fi
 
 if [ ${fail_count} -gt 0 ] || [ ${xlsx_failed} -eq 1 ]; then
   if [ "${STRICT_MODE}" = "1" ]; then
+    echo "fail" > "${TEST_RESULT}/result.txt"
     log_error "ATK test failed (fail: ${fail_count}, xlsx_failed: ${xlsx_failed})"
     exit 1
   fi

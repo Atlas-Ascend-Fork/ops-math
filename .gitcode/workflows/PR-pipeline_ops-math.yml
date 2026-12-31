@@ -423,7 +423,7 @@ stages:
               WORKSPACE=${{ steps.process_checkout.outputs.path }}
               bash ${WORKSPACE}/.gitcode/scripts/atk/atk_run_test.sh \
                 ${WORKSPACE}/atk_workspace/${PKG_FILE} \
-                ${WORKSPACE}/atk_workspace/result
+                ${WORKSPACE}/atk_workspace/result 1
 
         if: env.TARGET_BRANCH == 'master'
         runs-on: ['self-hosted','npu=2','smoke=204']
